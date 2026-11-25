@@ -2,6 +2,10 @@ import { type SQL, sql } from 'drizzle-orm'
 import { check } from 'drizzle-orm/sqlite-core'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 
+// Job and run vocabularies belong to the pipeline logic in src/core; the schema reuses them.
+export { JOB_STAGES } from '../../core/runs/plan'
+export { JOB_STATUSES, RUN_STATUSES } from '../../core/runs/stepper'
+
 /**
  * Every enum is stored as text and guarded by a CHECK constraint (design doc
  * 4.1). The value lists live here so the schema, the zod schemas and the UI
@@ -17,25 +21,6 @@ export const SNAPSHOT_KINDS = ['listing', 'detail'] as const
 export const PRICE_STATUSES = ['ok', 'hidden', 'range', 'unavailable', 'parse_failed'] as const
 export const AVAILABILITIES = ['in_stock', 'out_of_stock', 'limited', 'unknown'] as const
 export const RUN_TRIGGERS = ['manual', 'scheduled'] as const
-export const RUN_STATUSES = ['running', 'awaiting_decision', 'succeeded', 'failed', 'cancelled'] as const
-export const JOB_STAGES = [
-  'acquire',
-  'extract',
-  'normalize',
-  'match',
-  'simulate_costs',
-  'compare',
-  'recommend',
-] as const
-export const JOB_STATUSES = [
-  'queued',
-  'running',
-  'succeeded',
-  'partial',
-  'failed',
-  'blocked',
-  'cancelled',
-] as const
 export const FETCH_TASK_STATUSES = ['pending', 'done', 'failed', 'blocked', 'skipped'] as const
 export const MATCH_TYPES = ['exact', 'equivalent', 'comparable', 'undetermined'] as const
 export const MATCH_METHODS = ['upc', 'brand_model', 'attributes', 'llm'] as const

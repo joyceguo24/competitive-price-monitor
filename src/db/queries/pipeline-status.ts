@@ -1,0 +1,122 @@
+import { buildRunPlan } from '@/core/runs/plan'
+import { ACTIVE_RUN_STATUSES, type RunStatus, type StepView, summarizeStepper } from '@/core/runs/stepper'
+import type { Executor } from '../connection'
+import { type Category, createCategoryRepository } from '../repositories/categories'
+import { createJobRepository } from '../repositories/jobs'
+import { createPipelineRunRepository, type PipelineRun } from '../repositories/pipeline-runs'
+import { createRetailerCategoryRepository } from '../repositories/retailer-categories'
+import { createRetailerRepository } from '../repositories/retailers'
+
+/**
+ * Everything the pipeline page shows, read in one place. Both the page and
+ * its polling endpoint use this, so they can never disagree.
+ */
+
+export type RunSummary = Readonly<{
+  id: number
+  status: RunStatus
+  trigger: PipelineRun['trigger']
+  startedAt: number
+  finishedAt: number | null
+}>
+
+/** The "Categories" step of the stepper: configuration, not a job. */
+export type SetupCheck = Readonly<{ isReady: boolean; issues: readonly string[] }>
+
+export type PipelineStatus = Readonly<{
+  category: Readonly<{ slug: string; name: string; isActive: boolean }>
+  setup: SetupCheck
+  /** The latest run, or null before the first one. */
+  run: RunSummary | null
+  steps: readonly StepView[]
+  /** True while the latest run still has work to do, which is when the page polls. */
+  isActive: boolean
+  /** True while a cancel is waiting for the worker to end the job in hand. */
+  isCancelling: boolean
+  history: readonly RunSummary[]
+  /** Server time of this reading, epoch milliseconds. */
+  asOf: number
+}>
+
+const toSummary = (run: PipelineRun): RunSummary => ({
+  id: run.id,
+  status: run.status,
+  trigger: run.trigger,
+  startedAt: run.startedAt,
+  finishedAt: run.finishedAt,
+})
+
+/** The run-level category shown by default: the first top-level one. */
+export function findDefaultCategorySlug(executor: Executor): string | null {
+  const roots = createCategoryRepository(executor)
+    .findAll()
+    .filter((category) => category.parentId === null)
+  return roots[0]?.slug ?? null
+}
+
+function collectSubtreeIds(executor: Executor, root: Category): ReadonlySet<number> {
+  const categories = createCategoryRepository(executor)
+  const visit = (id: number, seen: ReadonlySet<number>): ReadonlySet<number> =>
+    seen.has(id)
+      ? seen
+      : categories
+          .findChildren(id)
+          .reduce<ReadonlySet<number>>((known, child) => visit(child.id, known), new Set([...seen, id]))
+  return visit(root.id, new Set<number>())
+}
+
+function checkSetup(executor: Executor, category: Category): SetupCheck {
+  const retailers = createRetailerRepository(executor)
+    .findAll()
+    .filter((retailer) => retailer.isActive)
+  const entries = createRetailerCategoryRepository(executor)
+  const subtree = collectSubtreeIds(executor, category)
+  const issues = [
+    ...(category.isActive ? [] : [`${category.name} is switched off`]),
+    ...(retailers.length === 0 ? ['No retailer is switched on'] : []),
+    ...retailers.flatMap((retailer) => {
+      const hasEntry = entries
+        .findByRetailer(retailer.id)
+        .some((entry) => entry.isActive && subtree.has(entry.categoryId))
+      return [
+        ...(retailer.storeId === null ? [`${retailer.name} has no store set`] : []),
+        ...(hasEntry ? [] : [`${retailer.name} has no entry point for ${category.name}`]),
+      ]
+    }),
+  ]
+  return { isReady: issues.length === 0, issues }
+}
+
+export function loadPipelineStatus(
+  executor: Executor,
+  categorySlug: string,
+  now: number,
+  historyLimit: number,
+): PipelineStatus | null {
+  const category = createCategoryRepository(executor).findBySlug(categorySlug)
+  if (category === null) return null
+  const history = createPipelineRunRepository(executor).findRecentByCategory(category.id, historyLimit)
+  const latest = history[0] ?? null
+  const retailers = createRetailerRepository(executor)
+    .findAll()
+    .filter((retailer) => retailer.isActive)
+  const jobs = latest === null ? [] : createJobRepository(executor).findByRun(latest.id)
+  const isActive = latest !== null && ACTIVE_RUN_STATUSES.includes(latest.status)
+  const steps = summarizeStepper({
+    // Before the first run, show the plan a run would follow.
+    plan: latest?.config.plan ?? buildRunPlan(retailers),
+    jobs,
+    runStatus: latest?.status ?? 'running',
+    now,
+  })
+  return {
+    category: { slug: category.slug, name: category.name, isActive: category.isActive },
+    setup: checkSetup(executor, category),
+    run: latest === null ? null : toSummary(latest),
+    steps,
+    isActive,
+    isCancelling: isActive && jobs.some((job) => job.cancelRequested),
+    history: history.map(toSummary),
+    asOf: now,
+  }
+}

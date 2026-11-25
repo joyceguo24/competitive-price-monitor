@@ -6,6 +6,11 @@ export type DbErrorCode =
   | 'invalid_input'
   | 'not_found'
   | 'category_cycle'
+  | 'run_already_active'
+  | 'nothing_to_run'
+  | 'run_not_active'
+  | 'worker_already_running'
+  | 'nested_transaction'
 
 /** A database-layer failure with a typed code (design doc 14.2). */
 export class DbError extends Error {

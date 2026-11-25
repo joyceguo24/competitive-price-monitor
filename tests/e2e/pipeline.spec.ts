@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test'
+
+const JOB_STEPS = ['Collect', 'Match', 'Compare', 'Recommend'] as const
+const RUN_TIMEOUT_MS = 60_000
+/** More than two polling intervals. */
+const IDLE_WATCH_MS = 5_000
+
+test.describe.configure({ mode: 'serial' })
+
+test('before the first run the stepper shows the plan and what setup lacks', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Pipeline' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('No run yet for Batteries.')
+  await expect(page.getByRole('list', { name: 'Pipeline steps' }).getByRole('heading', { level: 3 })).toHaveText([
+    'Categories',
+    ...JOB_STEPS,
+  ])
+  await expect(page.getByRole('listitem', { name: 'Categories: Needs attention' })).toContainText(
+    "Lowe's has no store set",
+  )
+  for (const step of JOB_STEPS) {
+    await expect(page.getByRole('listitem', { name: `${step}: Not started` })).toBeVisible()
+  }
+  await expect(page.getByText('No runs yet. Start one above.')).toBeVisible()
+})
+
+test('starting a run drives every step to done without a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start run' }).click()
+
+  await expect(page.getByRole('status')).toContainText('Run 1: Running')
+  await expect(page.getByRole('button', { name: 'Cancel run' })).toBeVisible()
+  // The worker picks the job up and reports progress through the polling endpoint.
+  await expect(page.getByRole('listitem', { name: 'Collect: Running' })).toContainText(/of 6 jobs/)
+  await expect(page.getByText('The background worker is not running')).toHaveCount(0)
+
+  await expect(page.getByRole('status')).toContainText('Run 1: Succeeded', { timeout: RUN_TIMEOUT_MS })
+  for (const step of JOB_STEPS) {
+    await expect(page.getByRole('listitem', { name: `${step}: Done` })).toBeVisible()
+  }
+  await expect(page.getByRole('listitem', { name: 'Collect: Done' })).toContainText('6 of 6 jobs')
+  const history = page.getByRole('region', { name: 'Run history' })
+  await expect(history.getByRole('row')).toHaveCount(2)
+  await expect(history.getByRole('row').nth(1)).toContainText('Succeeded')
+  await expect(page.getByRole('button', { name: 'Start new run' })).toBeEnabled()
+
+  // Once the run has ended the page stops asking for status.
+  const polls: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/pipeline/status')) polls.push(request.url())
+  })
+  await page.waitForTimeout(IDLE_WATCH_MS)
+  expect(polls).toHaveLength(0)
+})
+
+test('a run can be cancelled, and a new one started after it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start new run' }).click()
+  await expect(page.getByRole('status')).toContainText('Run 2: Running')
+  await expect(page.getByRole('listitem', { name: 'Collect: Running' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cancel run' }).click()
+  await expect(page.getByRole('status')).toContainText('Run 2: Cancelled', { timeout: RUN_TIMEOUT_MS })
+  await expect(page.getByRole('listitem', { name: 'Collect: Cancelled' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: 'Match: Not started' })).toBeVisible()
+  const history = page.getByRole('region', { name: 'Run history' })
+  await expect(history.getByRole('row').nth(1)).toContainText('Cancelled')
+  await expect(history.getByRole('row').nth(2)).toContainText('Succeeded')
+  await expect(page.getByRole('button', { name: 'Start new run' })).toBeEnabled()
+})
+
+test('the status endpoint answers in the standard envelope and validates its input', async ({ request }) => {
+  const ok = await request.get('/api/pipeline/status?category=batteries')
+  expect(ok.status()).toBe(200)
+  expect(ok.headers()['cache-control']).toBe('no-store')
+  const body = await ok.json()
+  expect(body).toMatchObject({
+    success: true,
+    data: { category: { slug: 'batteries' }, isActive: false, workerRunning: true, run: { id: 2, status: 'cancelled' } },
+  })
+  expect(body.data.steps).toHaveLength(4)
+
+  const invalid = await request.get('/api/pipeline/status?category=Not%20Valid')
+  expect(invalid.status()).toBe(400)
+  expect(await invalid.json()).toEqual({ success: false, error: 'That category is not valid' })
+
+  const unknown = await request.get('/api/pipeline/status?category=no-such')
+  expect(unknown.status()).toBe(404)
+  expect(await unknown.json()).toEqual({ success: false, error: 'That category does not exist' })
+})

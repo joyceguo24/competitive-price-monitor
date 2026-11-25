@@ -19,6 +19,33 @@ export const pacingSchema = z.object({
 })
 export type Pacing = z.infer<typeof pacingSchema>
 
+const JOB_STAGE_VALUES = ['acquire', 'extract', 'normalize', 'match', 'simulate_costs', 'compare', 'recommend'] as const
+const JOB_STEP_VALUES = ['collect', 'match', 'compare', 'recommend'] as const
+
+/** `pipeline_runs.config_snapshot`: what the run was started with, so a past run stays explainable. */
+export const runConfigSnapshotSchema = z.object({
+  schema_version: z.literal(1),
+  plan: z
+    .array(
+      z.object({
+        stage: z.enum(JOB_STAGE_VALUES),
+        retailerId: z.number().int().positive().nullable(),
+        step: z.enum(JOB_STEP_VALUES),
+      }),
+    )
+    .min(1),
+  strategy_config_ids: z.array(z.number().int().positive()),
+  defaults: z.record(z.string(), z.unknown()),
+})
+export type RunConfigSnapshot = z.infer<typeof runConfigSnapshotSchema>
+
+/** `jobs.params`: where the job sits in its run's plan. */
+export const jobParamsSchema = z.object({
+  schema_version: z.literal(1),
+  plan_index: z.number().int().nonnegative(),
+})
+export type JobParams = z.infer<typeof jobParamsSchema>
+
 export function parseJsonColumn<T>(schema: z.ZodType<T>, text: string, column: string): T {
   try {
     return schema.parse(JSON.parse(text))

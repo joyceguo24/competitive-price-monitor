@@ -5,13 +5,15 @@ import { DbError } from '../errors'
 import { categories } from '../schema'
 import { SLUG_PATTERN, type UpsertOutcome } from './retailers'
 
+export const MAX_PRIORITY = 999
+
 const categoryInputSchema = z.object({
   slug: z.string().regex(SLUG_PATTERN),
   name: z.string().trim().min(1),
   /** Slug of the parent category, or null for a root. */
   parentSlug: z.string().regex(SLUG_PATTERN).nullable(),
   matchingProfile: z.string().regex(SLUG_PATTERN),
-  priority: z.number().int().min(0),
+  priority: z.number().int().min(0).max(MAX_PRIORITY),
   isActive: z.boolean(),
 })
 
@@ -64,6 +66,31 @@ export function createCategoryRepository(executor: Executor) {
         .where(eq(categories.parentId, parentId))
         .orderBy(asc(categories.priority), asc(categories.slug))
         .all(),
+
+    setActive: (id: number, isActive: boolean, now: number): Category => {
+      const category = executor
+        .update(categories)
+        .set({ isActive, updatedAt: now })
+        .where(eq(categories.id, id))
+        .returning()
+        .get()
+      if (category === undefined) throw new DbError('not_found', `Category ${id} does not exist`)
+      return category
+    },
+
+    setPriority: (id: number, priority: number, now: number): Category => {
+      if (!Number.isInteger(priority) || priority < 0 || priority > MAX_PRIORITY) {
+        throw new DbError('invalid_input', `Priority must be a whole number from 0 to ${MAX_PRIORITY}`)
+      }
+      const category = executor
+        .update(categories)
+        .set({ priority, updatedAt: now })
+        .where(eq(categories.id, id))
+        .returning()
+        .get()
+      if (category === undefined) throw new DbError('not_found', `Category ${id} does not exist`)
+      return category
+    },
 
     /** Inserts or updates by slug. A row that already holds these values is left untouched. */
     upsertBySlug: (input: CategoryInput, now: number): Readonly<{ category: Category; outcome: UpsertOutcome }> => {

@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 const PORT = 3210
 const BASE_URL = `http://127.0.0.1:${PORT}`
-const E2E_DATABASE = 'data/e2e/pricing-e2e.db'
+const E2E_DATA_DIR = 'data/e2e'
+const E2E_DATABASE = `${E2E_DATA_DIR}/pricing-e2e.db`
 
 /**
  * Dashboard end-to-end tests. They run the app against a freshly migrated and
@@ -21,10 +22,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `rm -rf data/e2e && npm run setup && npx next dev --port ${PORT} --hostname 127.0.0.1`,
+    // The web app and the worker together, exactly as the dev command starts them.
+    command: `rm -rf ${E2E_DATA_DIR} && npm run setup && npm run dev -- --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: false,
+    // Ask politely, so the worker hands back its job and gives up its lease.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     timeout: 120_000,
-    env: { DATABASE_PATH: E2E_DATABASE },
+    env: { DATABASE_PATH: E2E_DATABASE, DATA_DIR: E2E_DATA_DIR },
   },
 })

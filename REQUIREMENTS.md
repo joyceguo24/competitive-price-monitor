@@ -1,6 +1,6 @@
 # Pricing Intelligence Agent — Requirements & Discovery Doc
 
-> **Status:** Revision 2.1 — Phase 0 scope and decisions are fixed. The feasibility spike (P0.0) and the foundation (P0.1) are done; the build continues at P0.2.
+> **Status:** Revision 2.1 — Phase 0 scope and decisions are fixed. The feasibility spike (P0.0), the foundation (P0.1) and the dashboard shell with the job runner (P0.2) are done; the build continues at P0.3.
 > **Last Updated:** 2026-11-24
 > **Owner:** Joyce
 > **Design doc:** [Engineering Design & Implementation Plan](https://claude.ai/artifact/LMqwjFQXjCJN9dPv18pmF4)
@@ -487,7 +487,7 @@ The steps below replace 0a–0f from revision 1. The main change is the order: t
 |------|------|-----|-----------|
 | **P0.0** | Feasibility spike (throwaway) — **DONE 2026-11-24** | — new | A one-page findings note: acquisition mode per retailer, where each field can be read, and saved pages to use as test fixtures. Outcome: Home Depot through SerpApi, Lowe's by CSV. Original gate: If neither browser nor assisted mode works for Lowe's, stop and re-plan |
 | **P0.1** | Foundation: repo, scaffold, schema, seeds, config, test setup — **DONE 2026-11-24** | 0a | A fresh clone installs, migrates, seeds and passes tests |
-| **P0.2** | Dashboard shell + job runner (web app and worker) | 0b | Starting a run from the dashboard drives a no-op job through every state; killing the worker mid-job and restarting resumes it; cancel works |
+| **P0.2** | Dashboard shell + job runner (web app and worker) — **DONE 2026-11-24** | 0b | Starting a run from the dashboard drives a no-op job through every state; killing the worker mid-job and restarting resumes it; cancel works |
 | **P0.3** | Acquisition layer + Home Depot through SerpApi (#20) | 0d | A real Home Depot batteries run completes inside the monthly call budget; every response is archived and checked for store 6891; an interrupted run resumes without repeating calls; a quota or API error stops the job with a clear state |
 | **P0.4** | Lowe's from the hand-entered CSV | 0c | The CSV imports with row-level validation errors shown in the dashboard; re-importing the same file changes nothing; a new week's prices add observations only |
 | **P0.5** | Normalization | — new | Exit criterion 2 below, checked on the full Home Depot run and the Lowe's sample after P0.4 |
@@ -629,7 +629,8 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 5. ~~P0.0: Feasibility spike~~ DONE (2026-11-24) — Home Depot through SerpApi (#20); results and test fixtures in `docs/spike/P0.0-findings.md` and `spike/fixtures/serpapi/`
 6. **Joyce: start the Lowe's CSV** — template at `data/lowes-batteries-template.csv`; can run in parallel with step 7
 7. ~~P0.1 foundation~~ — done 2026-11-24 (`README.md` has the setup commands)
-8. **P0.2 → P0.8** — in the order given in Section 10, each step closed by its exit gate
+8. ~~P0.2 dashboard shell and job runner~~ — done 2026-11-24 (the pipeline steps run placeholder jobs until each real stage is built)
+9. **P0.3 → P0.8** — in the order given in Section 10, each step closed by its exit gate
 
 Do **not** start with "Phase 0a: `npx create-next-app`" from the old handoff note. That order is superseded by Section 10.
 
