@@ -1,0 +1,10 @@
+{
+  "name": "pricing-agent-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "P0.0 feasibility spike. Throwaway: nothing here ships.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
