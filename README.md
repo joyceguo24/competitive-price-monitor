@@ -8,7 +8,9 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation) and P0.2 (dashboard and job runner) are done. The dashboard has all seven pages, and a pipeline run can be started, watched and cancelled. The four pipeline steps still run placeholder jobs that do no work: collecting real Home Depot prices is the next step (P0.3).
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner) and P0.3 (collecting Home Depot prices) are done. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, and the Products page lists what was collected. The first real run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+
+Collecting and parsing Home Depot are real. The Lowe's steps and the later steps (normalize, match, compare, recommend) still run placeholder jobs that do no work: importing the Lowe's price sheet is the next step (P0.4).
 
 ## Setup
 
@@ -27,6 +29,26 @@ Only one worker works at a time. The working one holds a lease in the database a
 
 The dashboard has no sign-in, so it listens on this computer only (`127.0.0.1`).
 
+## Collecting Home Depot prices
+
+Collection needs a SerpApi key in `.env.local` (`SERPAPI_KEY=`). Without one, the Home Depot collection job fails with `missing_api_key` and nothing is called.
+
+One run makes about 20 search calls (one "batteries" search, 24 products a page, paged to the end) and up to 25 product calls for items that have never had one. The remaining product calls are made by later runs.
+
+| Rule | What happens |
+|---|---|
+| Store | Every call is pinned to store 6891. A response for any other store stops the job as `wrong_store` and nothing from it is used. |
+| Budget | The job counts its calls for the calendar month and asks SerpApi what the account has left. If a run needs more than is left, it does not start: the job ends as `budget_exhausted` and the run waits for a decision. |
+| Pacing | At least 2 seconds between calls, and under 50 calls an hour. |
+| Resume | Every response is saved under `data/raw/` before it is used. A run that was interrupted continues from the calls already saved and never repeats one. |
+| Failures | A timeout or server error is retried twice. If at least 9 search pages in 10 and 9 calls in 10 succeeded, the run continues with a warning; otherwise it stops for a decision. A search stops after three failed pages in a row, and no product calls are spent on a run that lacks its search pages. |
+| Parser check | If fewer than 9 products in 10 can be read, or more than 1 in 5 comes without a price, the job fails as `parser_drift` and writes nothing. |
+| Stock | When store 6891 has none, Home Depot reports a nearby store's stock instead. That is recorded as out of stock at store 6891, not as in stock. If most product responses in a run report another store's stock for products the search shows at store 6891, the job fails as `wrong_store`. |
+| Delisting | A product missing from two complete searches in a row is marked delisted. A search that was cut short, came back empty or held an unreadable product delists nothing, and a change that would delist more than 1 active product in 5 at once is held back and reported. |
+| Re-parsing | Every response is kept, so a run can be parsed again without a new call. Parsing an older run again never overwrites newer values. |
+
+The Lowe's steps are still placeholders until the price-sheet import is built (P0.4).
+
 ## Commands
 
 | Command | What it does |
@@ -40,7 +62,7 @@ The dashboard has no sign-in, so it listens on this computer only (`127.0.0.1`).
 | `npm run db:seed` | Loads retailers, categories, entry points and strategies. Running it twice changes nothing. |
 | `npm run db:generate` | Generates a new migration after a schema change in `src/db/schema/`. |
 | `npm run check` | Lint, type check, and unit and integration tests with coverage. |
-| `npm run test:e2e` | Browser tests of the dashboard and the worker against a throwaway database. Uses the installed Chrome. |
+| `npm run test:e2e` | Browser tests of the dashboard and the worker against a throwaway database. Uses the installed Chrome. Collection answers from saved responses in `tests/fixtures/replay/`; no test can reach the live API. |
 
 ## Where data comes from
 
@@ -57,8 +79,10 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 |---|---|
 | `src/core/` | Pure logic: money in integer cents, barcodes, text, pricing settings, the run plan and stepper status. Imports nothing else from the app. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
-| `src/db/` | Schema, migrations check, connection, repositories, seed, the job queue and the run state machine (`run-control.ts`). |
-| `src/pipeline/` | The worker: job runner and stages. The stages are placeholders until P0.3 onward. |
+| `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
+| `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, and the archive under `data/raw/`. |
+| `src/extract/` | Pure parsers: response text in, typed products and prices out. No network, no database. |
+| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot are real (`stages/`); the later stages are placeholders until P0.5 onward. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
 | `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, and the combined dev command. |
 | `drizzle/` | Generated SQL migrations. Committed. |

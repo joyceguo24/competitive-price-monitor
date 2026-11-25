@@ -1,0 +1,103 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import type { Executor } from '@/db/connection'
+import { createSnapshotRepository, type Snapshot } from '@/db/repositories/snapshots'
+import { redactSecrets } from '@/lib/logger'
+
+/**
+ * The archive of raw responses (design doc 5.2): acquire once, parse many
+ * times. A response is written to disk before anything reads it, files are
+ * named by the hash of their content and never changed, and credentials are
+ * removed before the hash is taken.
+ */
+
+export type SnapshotCapture = Readonly<{
+  retailerId: number
+  retailerSlug: string
+  kind: Snapshot['kind']
+  /** The request without its key. */
+  url: string
+  body: string
+  storeIdSeen: string | null
+  capturedAt: number
+  captureMode: Snapshot['captureMode']
+}>
+
+/** A file the archive was asked to touch lies outside its folder. */
+export class SnapshotPathError extends Error {
+  constructor() {
+    super('An archive path leaves the archive folder')
+    this.name = 'SnapshotPathError'
+  }
+}
+
+export class SnapshotIntegrityError extends Error {
+  constructor(snapshotId: number) {
+    super(`Archived response ${snapshotId} does not match its recorded hash`)
+    this.name = 'SnapshotIntegrityError'
+  }
+}
+
+export type SnapshotStore = Readonly<{
+  /** Writes the file, then the index row. `executor` lets the row join the caller's transaction. */
+  save: (executor: Executor, capture: SnapshotCapture) => Snapshot
+  /** Reads an archived response, refusing one whose content no longer matches its hash. */
+  read: (snapshot: Snapshot) => string
+}>
+
+const hashOf = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex')
+
+const monthFolder = (at: number): string => new Date(at).toISOString().slice(0, 7)
+
+const FOLDER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export function createSnapshotStore(rawDirectory: string): SnapshotStore {
+  const root = path.resolve(rawDirectory)
+  /** The absolute path of an archive file, refusing anything that would land outside the archive. */
+  const locate = (relativePath: string): string => {
+    const target = path.resolve(root, relativePath)
+    if (!target.startsWith(`${root}${path.sep}`)) throw new SnapshotPathError()
+    return target
+  }
+
+  const writeOnce = (relativePath: string, content: string): void => {
+    const target = locate(relativePath)
+    mkdirSync(path.dirname(target), { recursive: true })
+    // Write beside the target and rename: a crash can leave a stray temp file, never half a response.
+    const temporary = `${target}.${process.pid}.tmp`
+    writeFileSync(temporary, content, 'utf8')
+    renameSync(temporary, target)
+  }
+
+  return Object.freeze({
+    save: (executor: Executor, capture: SnapshotCapture): Snapshot => {
+      if (!FOLDER_NAME.test(capture.retailerSlug)) throw new SnapshotPathError()
+      const body = redactSecrets(capture.body)
+      const url = redactSecrets(capture.url)
+      const contentHash = hashOf(body)
+      const snapshots = createSnapshotRepository(executor)
+      const existing = snapshots.findByHashAndUrl(contentHash, url)
+      if (existing !== null) return existing
+      const relativePath = path.posix.join(capture.retailerSlug, monthFolder(capture.capturedAt), `${capture.kind}-${contentHash}.json`)
+      writeOnce(relativePath, body)
+      return snapshots.insertOrGet({
+        retailerId: capture.retailerId,
+        kind: capture.kind,
+        url,
+        path: relativePath,
+        contentHash,
+        byteSize: Buffer.byteLength(body, 'utf8'),
+        storeIdSeen: capture.storeIdSeen,
+        capturedAt: capture.capturedAt,
+        captureMode: capture.captureMode,
+      })
+    },
+
+    read: (snapshot: Snapshot): string => {
+      const body = readFileSync(locate(snapshot.path), 'utf8')
+      if (hashOf(body) !== snapshot.contentHash) throw new SnapshotIntegrityError(snapshot.id)
+      return body
+    },
+  })
+}

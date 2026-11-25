@@ -22,6 +22,9 @@ const TEST_TIMEOUT_MS = 90_000
 const CONTENDERS = 4
 const PLAN_LENGTH = 10
 
+/** A spawned worker answers from saved responses and has no key: a test can never reach the live data API. */
+const OFFLINE = { ACQUIRE_REPLAY_DIR: 'tests/fixtures/replay/homedepot', SERPAPI_KEY: '' } as const
+
 describe('worker process', () => {
   let directory: string
   let databasePath: string
@@ -30,7 +33,7 @@ describe('worker process', () => {
 
   const startWorker = (): ChildProcess => {
     const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/worker.ts'], {
-      env: { ...process.env, DATABASE_PATH: databasePath, DATA_DIR: directory },
+      env: { ...process.env, ...OFFLINE, DATABASE_PATH: databasePath, DATA_DIR: directory },
       stdio: ['ignore', 'pipe', 'ignore'],
     })
     child.stdout?.setEncoding('utf8')
@@ -106,7 +109,7 @@ describe('worker process', () => {
     'exits with an error when its work fails, even if something it started is still running',
     async () => {
       const child = spawn(process.execPath, ['--import', 'tsx', 'tests/fixtures/failing-script.ts'], {
-        env: { ...process.env, DATABASE_PATH: databasePath, DATA_DIR: directory },
+        env: { ...process.env, ...OFFLINE, DATABASE_PATH: databasePath, DATA_DIR: directory },
         stdio: 'ignore',
       })
       children = [...children, child]

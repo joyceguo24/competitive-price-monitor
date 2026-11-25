@@ -5,7 +5,7 @@ import { assertMigrationsCurrent } from '@/db/migrations'
 import { createPipelineRunRepository } from '@/db/repositories/pipeline-runs'
 import { startRun } from '@/db/run-control'
 import { createLogger } from '@/lib/logger'
-import { createNoopHandlers } from '@/pipeline/noop-stage'
+import { createStageHandlers } from '@/pipeline/stages/handlers'
 import { runWorker } from '@/pipeline/worker'
 import { runScript, shutdownSignal } from './run-script'
 
@@ -20,21 +20,22 @@ const categorySlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
  *
  *   npm run pipeline:run -- batteries
  */
-void runScript('pipeline:run', async (handle) => {
+void runScript('pipeline:run', async (handle, env) => {
   assertMigrationsCurrent(handle.sqlite)
+  const log = createLogger((line) => process.stderr.write(line))
   const slug = categorySlugSchema.parse(process.argv[2] ?? DEFAULT_CATEGORY)
   const run = startRun(handle.db, slug, Date.now(), 'scheduled')
   try {
     await runWorker({
       db: handle.db,
-      handlers: createNoopHandlers(DEFAULTS.worker.noopStage),
+      handlers: createStageHandlers({ db: handle.db, env, log }),
       mode: 'drain',
       signal: shutdownSignal(),
       pollIntervalMs: DEFAULTS.worker.pollIntervalMs,
       heartbeatIntervalMs: DEFAULTS.worker.heartbeatIntervalMs,
       jobTimeoutMs: DEFAULTS.worker.jobTimeoutMs,
       stageExitGraceMs: DEFAULTS.worker.stageExitGraceMs,
-      log: createLogger((line) => process.stderr.write(line)),
+      log,
     })
   } catch (error) {
     // The long-lived worker holds the lease: it will work the run we queued.

@@ -26,7 +26,7 @@ describe('seedDatabase', () => {
 
   it('loads two retailers, the batteries tree, the entries and two strategies', () => {
     const summary = seedDatabase(database.db, FIXED_NOW)
-    expect(summary).toEqual({ inserted: 23, updated: 0, unchanged: 0 })
+    expect(summary).toEqual({ inserted: 14, updated: 0, unchanged: 0 })
 
     const retailerRepository = createRetailerRepository(database.db)
     const lowes = retailerRepository.findBySlug('lowes')
@@ -56,8 +56,8 @@ describe('seedDatabase', () => {
     const entryRepository = createRetailerCategoryRepository(database.db)
     expect(entryRepository.findByRetailer(lowes?.id ?? 0)).toHaveLength(1)
     const homeDepotEntries = entryRepository.findByRetailer(homeDepot?.id ?? 0)
-    expect(homeDepotEntries).toHaveLength(10)
-    expect(homeDepotEntries[0].entryUrl).toBe('serpapi:home_depot?q=AA%20batteries')
+    // One search for the whole category: Home Depot's filter tokens do not narrow an API search.
+    expect(homeDepotEntries.map((entry) => entry.entryUrl)).toEqual(['serpapi:home_depot?q=batteries'])
 
     expect(createStrategyConfigRepository(database.db).findActive().map((row) => row.name)).toEqual([
       'Match',
@@ -69,7 +69,7 @@ describe('seedDatabase', () => {
     seedDatabase(database.db, FIXED_NOW)
     const before = dump(database)
     const summary = seedDatabase(database.db, FIXED_NOW + 86_400_000)
-    expect(summary).toEqual({ inserted: 0, updated: 0, unchanged: 23 })
+    expect(summary).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
     expect(dump(database)).toEqual(before)
   })
 

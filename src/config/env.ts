@@ -9,6 +9,7 @@ import { z } from 'zod'
 export const LLM_MODELS = ['claude-opus-5-5', 'claude-haiku-5-5'] as const
 
 const MAX_LLM_RUN_CAP_USD = 100
+const MAX_DETAIL_CALLS_PER_RUN = 250
 
 const optionalSecret = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -23,6 +24,8 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: optionalSecret,
   SERPAPI_KEY: optionalSecret,
   SERPAPI_MONTHLY_CALL_BUDGET: z.coerce.number().int().positive().default(250),
+  SERPAPI_MAX_DETAIL_CALLS_PER_RUN: z.coerce.number().int().nonnegative().max(MAX_DETAIL_CALLS_PER_RUN).optional(),
+  ACQUIRE_REPLAY_DIR: optionalSecret,
   SIMULATION_SEED: z.coerce.number().int().nonnegative().default(20261124),
 })
 
@@ -34,6 +37,10 @@ export type AppEnv = Readonly<{
   anthropicApiKey: string | undefined
   serpApiKey: string | undefined
   serpApiMonthlyCallBudget: number
+  /** Overrides the default cap on product calls per run. */
+  serpApiMaxDetailCallsPerRun: number | undefined
+  /** When set, collection answers from saved responses in this folder instead of the network. */
+  acquireReplayDir: string | undefined
   simulationSeed: number
 }>
 
@@ -63,6 +70,8 @@ export function loadEnv(source: Readonly<Record<string, string | undefined>> = p
     anthropicApiKey: values.ANTHROPIC_API_KEY,
     serpApiKey: values.SERPAPI_KEY,
     serpApiMonthlyCallBudget: values.SERPAPI_MONTHLY_CALL_BUDGET,
+    serpApiMaxDetailCallsPerRun: values.SERPAPI_MAX_DETAIL_CALLS_PER_RUN,
+    acquireReplayDir: values.ACQUIRE_REPLAY_DIR,
     simulationSeed: values.SIMULATION_SEED,
   })
 }

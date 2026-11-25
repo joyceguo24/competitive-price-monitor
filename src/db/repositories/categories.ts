@@ -59,6 +59,22 @@ export function createCategoryRepository(executor: Executor) {
     findById,
     findBySlug,
 
+    /** The category and every active category below it. */
+    findActiveSubtreeIds: (rootId: number): readonly number[] => {
+      // `path` guards against a parent loop in the data, which SQLite cannot rule out.
+      const below = (id: number, path: ReadonlySet<number>): readonly number[] => [
+        id,
+        ...executor
+          .select()
+          .from(categories)
+          .where(eq(categories.parentId, id))
+          .all()
+          .filter((child) => child.isActive && !path.has(child.id))
+          .flatMap((child) => below(child.id, new Set([...path, child.id]))),
+      ]
+      return below(rootId, new Set([rootId]))
+    },
+
     findChildren: (parentId: number): readonly Category[] =>
       executor
         .select()

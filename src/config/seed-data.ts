@@ -73,6 +73,7 @@ type SeedEntry = Readonly<{
 }>
 
 const SERPAPI_SEARCH = 'serpapi:home_depot?q='
+const COMPETITOR_SEARCH_QUERY = 'batteries'
 
 /**
  * Where each category is collected from. Home Depot entries are keyword
@@ -87,25 +88,15 @@ export const SEED_RETAILER_CATEGORIES: readonly SeedEntry[] = [
     entryUrl: 'import:lowes/batteries',
     label: 'Hand-entered price sheet (data/import/lowes/)',
   },
-  ...(
-    [
-      ['batteries-aa', 'AA batteries'],
-      ['batteries-aaa', 'AAA batteries'],
-      ['batteries-c', 'C batteries'],
-      ['batteries-d', 'D batteries'],
-      ['batteries-9v', '9V batteries'],
-      ['batteries-coin-button', 'coin button cell batteries'],
-      ['batteries-specialty', 'CR123A batteries'],
-      ['batteries-specialty', '23A batteries'],
-      ['batteries-specialty', 'N batteries'],
-      ['batteries-specialty', 'AAAA batteries'],
-    ] as const
-  ).map(([categorySlug, query]) => ({
+  {
+    // One search, paged to the end. Home Depot's category filter tokens do not
+    // narrow an API search (checked live, P0.3), so subcategories are assigned
+    // from product attributes in the normalize step instead.
     retailerSlug: COMPETITOR_RETAILER_SLUG,
-    categorySlug,
-    entryUrl: `${SERPAPI_SEARCH}${encodeURIComponent(query)}`,
-    label: `Search: ${query}`,
-  })),
+    categorySlug: BATTERIES_SLUG,
+    entryUrl: `${SERPAPI_SEARCH}${encodeURIComponent(COMPETITOR_SEARCH_QUERY)}`,
+    label: `Search: ${COMPETITOR_SEARCH_QUERY}`,
+  },
 ]
 
 const SHARED_STRATEGY_PARAMS: StrategyParams = {

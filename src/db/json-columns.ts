@@ -46,6 +46,17 @@ export const jobParamsSchema = z.object({
 })
 export type JobParams = z.infer<typeof jobParamsSchema>
 
+/** What a detail response said about a product, in the source's own words. Normalized in P0.5. */
+export const rawAttributesSchema = z.object({
+  schema_version: z.literal(1),
+  source: z.string().min(1),
+  specifications: z.record(z.string(), z.string()),
+  pack_quantity: z.number().int().positive().nullable(),
+  store_sku: z.string().nullable(),
+  upc_raw: z.string().nullable(),
+})
+export type RawAttributes = z.infer<typeof rawAttributesSchema>
+
 export function parseJsonColumn<T>(schema: z.ZodType<T>, text: string, column: string): T {
   try {
     return schema.parse(JSON.parse(text))

@@ -1,0 +1,94 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import path from 'node:path'
+import { createDirectoryReplaySource } from '@/acquire/replay-directory'
+import { createSerpApiSource } from '@/acquire/serpapi-source'
+import { createSnapshotStore } from '@/acquire/snapshot-store'
+import { DEFAULTS } from '@/config/defaults'
+import type { AppEnv } from '@/config/env'
+import type { Db } from '@/db/connection'
+import { createRetailerRepository } from '@/db/repositories/retailers'
+import type { Logger } from '@/lib/logger'
+import { createNoopHandlers } from '../noop-stage'
+import type { StageHandler, StageHandlers } from '../stage'
+import { createAcquireStage } from './acquire'
+import { createExtractStage } from './extract'
+import type { ConnectProvider } from './provider'
+
+/** The stages the worker runs. Stages not built yet stay placeholders (normalize onward: P0.5 to P0.7). */
+
+export type StageHandlerOptions = Readonly<{ db: Db; env: AppEnv; log: Logger; now?: () => number }>
+
+const RAW_FOLDER = 'raw'
+
+export function createProviderConnector(env: AppEnv, log: Logger): ConnectProvider {
+  const { serpApi } = DEFAULTS
+  return (retailer) => {
+    if (env.acquireReplayDir !== undefined) {
+      log.warn('acquire_replay_mode', { retailer: retailer.slug, note: 'answering from saved responses, not the network' })
+      return { source: createDirectoryReplaySource(env.acquireReplayDir), fetchAllowance: null, minDelayMs: 0 }
+    }
+    if (env.serpApiKey === undefined) return null
+    // A retailer may ask for a slower pace, never a faster one.
+    const minDelayMs = Math.max(serpApi.minDelayMs, retailer.pacing?.min_delay_ms ?? 0)
+    const source = createSerpApiSource({
+      apiKey: env.serpApiKey,
+      allowedHosts: retailer.allowedHosts,
+      timeoutMs: serpApi.requestTimeoutMs,
+      maxResponseBytes: serpApi.maxResponseBytes,
+      transientRetries: serpApi.transientRetries,
+      // A retry is a call like any other: it keeps the pace.
+      retryDelayMs: Math.max(serpApi.retryDelayMs, minDelayMs),
+      log,
+    })
+    return { source, fetchAllowance: source.fetchAllowance, minDelayMs }
+  }
+}
+
+export function createStageHandlers(options: StageHandlerOptions): StageHandlers {
+  const { db, env, log } = options
+  const { serpApi } = DEFAULTS
+  const now = options.now ?? Date.now
+  const snapshots = createSnapshotStore(path.join(env.dataDir, RAW_FOLDER))
+  const acquire = createAcquireStage({
+    db,
+    snapshots,
+    connect: createProviderConnector(env, log),
+    limits: {
+      monthlyBudget: env.serpApiMonthlyCallBudget,
+      hourlyLimit: serpApi.hourlyCallLimit,
+      pageSize: serpApi.pageSize,
+      maxPagesPerQuery: serpApi.maxPagesPerQuery,
+      estimatedPagesPerQuery: serpApi.estimatedPagesPerQuery,
+      maxDetailCallsPerRun: env.serpApiMaxDetailCallsPerRun ?? serpApi.maxDetailCallsPerRun,
+      minDoneRatioBps: serpApi.minDoneRatioBps,
+      maxFailedPagesInRow: serpApi.maxFailedPagesInRow,
+    },
+    now,
+    sleep: (ms, signal) => delay(ms, undefined, { signal }).then(() => undefined),
+    log,
+  })
+  const extract = createExtractStage({
+    db,
+    snapshots,
+    minParseYieldBps: serpApi.minParseYieldBps,
+    maxHiddenPriceBps: serpApi.maxHiddenPriceBps,
+    maxStockElsewhereBps: serpApi.maxStockElsewhereBps,
+    minStockSample: serpApi.minStockSample,
+    maxDelistShareBps: serpApi.maxDelistShareBps,
+    pageSize: serpApi.pageSize,
+    now,
+    log,
+  })
+  const placeholders = createNoopHandlers(DEFAULTS.worker.noopStage)
+  // Prices entered by hand are imported in P0.4; until then that retailer's steps stay placeholders.
+  const forApiRetailers = (real: StageHandler, placeholder: StageHandler): StageHandler => (context) => {
+    const retailerId = context.job.retailerId
+    const retailer = retailerId === null ? null : createRetailerRepository(db).findById(retailerId)
+    return retailer?.acquireMode === 'api' ? real(context) : placeholder(context)
+  }
+  return Object.freeze({
+    ...placeholders,
+    acquire: forApiRetailers(acquire, placeholders.acquire),
+    extract: forApiRetailers(extract, placeholders.extract),
+  })
+}

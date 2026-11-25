@@ -5,6 +5,8 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 // Job and run vocabularies belong to the pipeline logic in src/core; the schema reuses them.
 export { JOB_STAGES } from '../../core/runs/plan'
 export { JOB_STATUSES, RUN_STATUSES } from '../../core/runs/stepper'
+// Price vocabularies belong to the extractors' output in src/core.
+export { AVAILABILITIES, PRICE_STATUSES } from '../../core/prices/price-fact'
 
 /**
  * Every enum is stored as text and guarded by a CHECK constraint (design doc
@@ -18,8 +20,6 @@ export const ACQUIRE_MODES = ['api', 'import'] as const
 export const SELLER_TYPES = ['first_party', 'third_party', 'unknown'] as const
 export const PRODUCT_STATUSES = ['active', 'delisted'] as const
 export const SNAPSHOT_KINDS = ['listing', 'detail'] as const
-export const PRICE_STATUSES = ['ok', 'hidden', 'range', 'unavailable', 'parse_failed'] as const
-export const AVAILABILITIES = ['in_stock', 'out_of_stock', 'limited', 'unknown'] as const
 export const RUN_TRIGGERS = ['manual', 'scheduled'] as const
 export const FETCH_TASK_STATUSES = ['pending', 'done', 'failed', 'blocked', 'skipped'] as const
 export const MATCH_TYPES = ['exact', 'equivalent', 'comparable', 'undetermined'] as const

@@ -1,0 +1,50 @@
+import { z } from 'zod'
+import { PRICE_STATUSES } from '@/core/prices/price-fact'
+import type { ProductFilters } from '@/db/queries/product-list'
+
+/**
+ * The Products page keeps its filters and the open product in the address,
+ * so a view can be bookmarked. Everything in an address is untrusted: a
+ * value that does not validate is ignored, never passed on.
+ */
+
+const MAX_BRAND_LENGTH = 100
+/** The open product's panel. Row links point at it, so opening a product moves the reader to it. */
+export const PRODUCT_DETAIL_ID = 'product-detail'
+const first = (value: unknown): unknown => (Array.isArray(value) ? value[0] : value)
+const id = z.preprocess(first, z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)).optional().catch(undefined)
+
+const schema = z.object({
+  retailer: id,
+  brand: z.preprocess(first, z.string().trim().min(1).max(MAX_BRAND_LENGTH)).optional().catch(undefined),
+  status: z.preprocess(first, z.enum(PRICE_STATUSES)).optional().catch(undefined),
+  product: id,
+})
+
+export type RawSearchParams = Readonly<Record<string, string | string[] | undefined>>
+
+export type ProductView = Readonly<{ filters: ProductFilters; productId: number | undefined }>
+
+export function parseProductView(raw: RawSearchParams): ProductView {
+  const parsed = schema.parse(raw)
+  return {
+    filters: {
+      ...(parsed.retailer === undefined ? {} : { retailerId: parsed.retailer }),
+      ...(parsed.brand === undefined ? {} : { brand: parsed.brand }),
+      ...(parsed.status === undefined ? {} : { priceStatus: parsed.status }),
+    },
+    productId: parsed.product,
+  }
+}
+
+/** The address of the Products page for a set of filters, optionally with one product open. */
+export function productsHref(filters: ProductFilters, productId?: number): string {
+  const params = new URLSearchParams({
+    ...(filters.retailerId === undefined ? {} : { retailer: String(filters.retailerId) }),
+    ...(filters.brand === undefined ? {} : { brand: filters.brand }),
+    ...(filters.priceStatus === undefined ? {} : { status: filters.priceStatus }),
+    ...(productId === undefined ? {} : { product: String(productId) }),
+  })
+  const query = params.toString()
+  return query === '' ? '/products' : `/products?${query}`
+}

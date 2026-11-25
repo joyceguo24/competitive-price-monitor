@@ -1,6 +1,7 @@
 import { type AppEnv, loadEnv } from '@/config/env'
 import { loadEnvFiles } from '@/config/load-env-files'
 import { type DatabaseHandle, openDatabase } from '@/db/connection'
+import { describeError } from '@/lib/logger'
 
 const FAILURE = 1
 
@@ -18,7 +19,7 @@ export async function runScript(name: string, body: ScriptBody): Promise<void> {
       handle.close()
     }
   } catch (error) {
-    const detail = error instanceof Error ? error.message : 'unknown error'
+    const detail = describeError(error)
     process.stderr.write(`${name} failed: ${detail}\n`)
     // Exit outright: whatever failed may have left something running (a stage
     // that will not stop), and that must not keep a useless process alive.

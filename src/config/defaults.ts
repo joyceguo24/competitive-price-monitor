@@ -19,12 +19,39 @@ export const DEFAULTS = Object.freeze({
     minDelayMs: 2_000,
     /** The free plan's hourly ceiling. */
     hourlyCallLimit: 50,
+    /** The most the provider returns per page. */
     pageSize: 24,
     /** Stop paginating one query after this many pages. */
-    maxPagesPerQuery: 10,
+    maxPagesPerQuery: 25,
+    /** Pages a query is assumed to need before its first response says how many there are. */
+    estimatedPagesPerQuery: 20,
+    /** Product (detail) calls one run may make; the rest wait for later runs. */
+    maxDetailCallsPerRun: 25,
+    /** A run with at least this share of its calls done carries on with a warning; below it, it stops for a decision. */
+    minDoneRatioBps: 9_000,
+    /** A search stops after this many of its pages failed one after another: the provider is not answering. */
+    maxFailedPagesInRow: 3,
     /** Retries for a transient failure (timeout, 5xx). */
     transientRetries: 2,
+    /** Wait before the first retry; doubled for each one after. */
+    retryDelayMs: 2_000,
     requestTimeoutMs: 60_000,
+    /** A response larger than this is refused, not stored. Real ones are under 200 KB. */
+    maxResponseBytes: 5_000_000,
+    /** The run's product responses must yield the required fields for at least this share, or the parser has drifted. */
+    minParseYieldBps: 9_000,
+    /** More products than this share without a price means the parser has lost the price field. */
+    maxHiddenPriceBps: 2_000,
+    /**
+     * A few products are stocked only at a nearby store. If more than this
+     * share of a run's product responses report another store's stock, the
+     * calls are not being answered for our store.
+     */
+    maxStockElsewhereBps: 5_000,
+    /** The check above needs at least this many product responses to mean anything. */
+    minStockSample: 5,
+    /** A run that would delist more than this share of the active products delists none and says so. */
+    maxDelistShareBps: 2_000,
   }),
   pricing: Object.freeze({
     floorMarginBps: 1_500,
@@ -60,6 +87,10 @@ export const DEFAULTS = Object.freeze({
     /** How often the pipeline page asks for status while a run is in progress. */
     statusPollMs: 2_000,
     runHistoryLimit: 10,
+    /** Rows the Products page shows at once; the filters narrow the rest. */
+    productListLimit: 500,
+    /** Price observations shown in a product's detail. */
+    productHistoryLimit: 10,
   }),
 })
 

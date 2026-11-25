@@ -40,9 +40,9 @@ describe('loadCategoryOverview', () => {
     const total = (overview: typeof before) =>
       overview.categories.reduce((sum, row) => sum + row.entryCounts.reduce((a, b) => a + b, 0), 0)
     expect(before.categories.every((row) => row.entryCounts.length === before.retailers.length)).toBe(true)
-    expect(total(before)).toBe(11)
+    expect(total(before)).toBe(2)
     database.sqlite.prepare('update retailer_categories set is_active = 0 where id = 1').run()
-    expect(total(loadCategoryOverview(database.db))).toBe(10)
+    expect(total(loadCategoryOverview(database.db))).toBe(1)
   })
 
   it('follows a priority change and keeps children under their parent', () => {

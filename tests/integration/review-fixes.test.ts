@@ -68,7 +68,7 @@ describe('applyMigrations', () => {
     expect(database.sqlite.pragma('foreign_keys', { simple: true })).toBe(1)
     expect(createRetailerRepository(database.db).findAll()).toHaveLength(2)
     const homeDepot = createRetailerRepository(database.db).findBySlug('homedepot')
-    expect(createRetailerCategoryRepository(database.db).findByRetailer(homeDepot?.id ?? 0)).toHaveLength(10)
+    expect(createRetailerCategoryRepository(database.db).findByRetailer(homeDepot?.id ?? 0)).toHaveLength(1)
   })
 
   it('restores foreign keys and reports failure when a migration breaks', () => {
@@ -89,7 +89,7 @@ describe('applyMigrations', () => {
 
   it('refuses a migration that leaves a row pointing at nothing', () => {
     seedDatabase(database.db, FIXED_NOW)
-    const folder = folderWithExtraMigration('DELETE FROM `categories` WHERE `slug` = \'batteries-aa\';', 1)
+    const folder = folderWithExtraMigration('DELETE FROM `categories` WHERE `slug` = \'batteries\';', 1)
     expect(() => applyMigrations(database, folder)).toThrow(/broken foreign key/)
   })
 })
@@ -196,9 +196,9 @@ describe('seed retirement', () => {
 
     const summary = seedDatabase(database.db, FIXED_NOW + 1)
 
-    expect(summary).toEqual({ inserted: 0, updated: 2, unchanged: 23 })
+    expect(summary).toEqual({ inserted: 0, updated: 2, unchanged: 14 })
     expect(database.db.select().from(retailerCategories).where(eq(retailerCategories.id, stale.id)).get()?.isActive).toBe(false)
     expect(createStrategyConfigRepository(database.db).findActive().map((row) => row.name)).toEqual(['Match', 'Beat by 5%'])
-    expect(seedDatabase(database.db, FIXED_NOW + 2)).toEqual({ inserted: 0, updated: 0, unchanged: 23 })
+    expect(seedDatabase(database.db, FIXED_NOW + 2)).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
   })
 })
