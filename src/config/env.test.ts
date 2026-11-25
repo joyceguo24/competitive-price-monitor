@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { EnvError, loadEnv } from './env'
+
+describe('loadEnv', () => {
+  it('applies defaults when nothing is set', () => {
+    const env = loadEnv({})
+    expect(env).toEqual({
+      databasePath: 'data/pricing.db',
+      dataDir: 'data',
+      llmModel: 'claude-opus-5-5',
+      llmRunCapUsd: 5,
+      anthropicApiKey: undefined,
+      serpApiKey: undefined,
+      serpApiMonthlyCallBudget: 250,
+      simulationSeed: 20261124,
+    })
+  })
+
+  it('reads and coerces every variable', () => {
+    const env = loadEnv({
+      DATABASE_PATH: '/tmp/x.db',
+      DATA_DIR: '/tmp/data',
+      LLM_MODEL: 'claude-haiku-5-5',
+      LLM_RUN_CAP_USD: '2.5',
+      ANTHROPIC_API_KEY: 'test-anthropic',
+      SERPAPI_KEY: 'test-serpapi',
+      SERPAPI_MONTHLY_CALL_BUDGET: '1000',
+      SIMULATION_SEED: '7',
+    })
+    expect(env.databasePath).toBe('/tmp/x.db')
+    expect(env.llmModel).toBe('claude-haiku-5-5')
+    expect(env.llmRunCapUsd).toBe(2.5)
+    expect(env.anthropicApiKey).toBe('test-anthropic')
+    expect(env.serpApiKey).toBe('test-serpapi')
+    expect(env.serpApiMonthlyCallBudget).toBe(1000)
+    expect(env.simulationSeed).toBe(7)
+  })
+
+  it('treats blank optional keys as unset', () => {
+    const env = loadEnv({ ANTHROPIC_API_KEY: '', SERPAPI_KEY: '   ' })
+    expect(env.anthropicApiKey).toBeUndefined()
+    expect(env.serpApiKey).toBeUndefined()
+  })
+
+  it('returns a frozen object', () => {
+    expect(Object.isFrozen(loadEnv({}))).toBe(true)
+  })
+
+  it('names every bad variable without echoing its value', () => {
+    const attempt = () =>
+      loadEnv({ LLM_RUN_CAP_USD: 'secret-looking-value', SERPAPI_MONTHLY_CALL_BUDGET: '-3', SIMULATION_SEED: '1.5' })
+    expect(attempt).toThrow(EnvError)
+    try {
+      attempt()
+    } catch (error) {
+      const envError = error as EnvError
+      expect([...envError.variables].sort()).toEqual([
+        'LLM_RUN_CAP_USD',
+        'SERPAPI_MONTHLY_CALL_BUDGET',
+        'SIMULATION_SEED',
+      ])
+      expect(envError.message).not.toContain('secret-looking-value')
+    }
+  })
+
+  it('rejects an LLM model outside the allowed list', () => {
+    expect(() => loadEnv({ LLM_MODEL: 'some-other-model' })).toThrow(EnvError)
+  })
+})
