@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
@@ -9,7 +10,11 @@ import { expect, type Page, test } from '@playwright/test'
  */
 
 const RUN_TIMEOUT_MS = 60_000
-const IMPORT_FOLDER = path.join('data', 'e2e', 'import', 'lowes')
+/** An idle run page looks again every 10 seconds; the added jobs take well under a second each. */
+const ADDED_JOB_TIMEOUT_MS = 20_000
+const E2E_DATA_DIR = path.join('data', 'e2e')
+const E2E_DATABASE = path.join(E2E_DATA_DIR, 'pricing-e2e.db')
+const IMPORT_FOLDER = path.join(E2E_DATA_DIR, 'import', 'lowes')
 const HEADER = 'observed_date,store_number,item_number,product_url,title,brand,model_number,upc,price,was_price,in_stock'
 const row = (item: string, title: string, price: string, date = '2026-11-17'): string =>
   `${date},1234,${item},https://www.lowes.com/pd/test/${item},${title},Testcell,T-${item},,${price},,yes`
@@ -99,6 +104,30 @@ test("a second week's sheet adds prices, and flags one that moved a long way", a
   await expect(history.nth(1)).toContainText('$0.99')
   await expect(history.nth(1)).toContainText('Needs confirmation')
   await expect(history.nth(2)).not.toContainText('Needs confirmation')
+})
+
+test('the page of an ended run follows a job added to it, without a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: /^Details of run \d+$/ }).first().click()
+  await expect(page).toHaveURL(/\/runs\/\d+$/)
+  const runId = /\/runs\/(\d+)$/.exec(page.url())?.[1] ?? ''
+  const rows = page.getByRole('region', { name: 'Jobs' }).getByRole('row')
+  await expect(rows.first()).toBeVisible()
+  const before = await rows.count()
+  await expect(page.getByText('This page updates by itself.')).toHaveCount(0)
+
+  // Normalize again from the command line, as after a rule change. The worker is running, so the jobs are left to it.
+  // The command gets the same throwaway database as the app, has no key, and makes no call.
+  const env = { ...process.env, DATABASE_PATH: E2E_DATABASE, DATA_DIR: E2E_DATA_DIR, SERPAPI_KEY: '', LOWES_STORE_NUMBER: '1234', LOWES_IMPORT_SOURCE: 'folder' }
+  const output = await new Promise<string>((resolve, reject) => {
+    execFile(process.execPath, ['--import', 'tsx', 'scripts/renormalize-run.ts', runId], { env, cwd: process.cwd() }, (error, stdout) => (error === null ? resolve(stdout) : reject(error)))
+  })
+  expect(output).toContain(E2E_DATABASE)
+
+  // One normalize job per retailer is added, and each reaches its end while the page stays open.
+  await expect(rows).toHaveCount(before + 2, { timeout: ADDED_JOB_TIMEOUT_MS })
+  await expect(rows.filter({ hasText: /Waiting|Running/ })).toHaveCount(0, { timeout: ADDED_JOB_TIMEOUT_MS })
+  await expect(page.getByText('This page updates by itself.')).toHaveCount(0)
 })
 
 test('a run number that does not exist, or is not a number, is answered plainly', async ({ page }) => {

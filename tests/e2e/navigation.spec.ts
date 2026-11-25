@@ -43,6 +43,17 @@ test('settings shows the seeded strategies and thresholds', async ({ page }) => 
   await expect(page.getByText('The database is not set up')).toHaveCount(0)
 })
 
+test("a run's activity endpoint validates the run number and answers plainly", async ({ request }) => {
+  const invalid = await request.get('/api/runs/abc/activity')
+  expect(invalid.status()).toBe(400)
+  expect(await invalid.json()).toEqual({ success: false, error: 'That run number is not valid' })
+  const missing = await request.get('/api/runs/999999/activity')
+  expect(missing.status()).toBe(404)
+  expect(await missing.json()).toEqual({ success: false, error: 'That run does not exist' })
+  const foreign = await request.get('/api/runs/1/activity', { headers: { host: 'evil.example:3210' }, maxRedirects: 0 })
+  expect(foreign.status()).toBe(403)
+})
+
 test('a request that arrives under another host name is refused', async ({ request }) => {
   for (const path of ['/', '/categories', '/api/pipeline/status']) {
     const foreign = await request.get(path, { headers: { host: 'evil.example:3210' }, maxRedirects: 0 })

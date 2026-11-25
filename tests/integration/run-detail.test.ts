@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadProductDetail, loadProductList } from '@/db/queries/product-list'
-import { loadRunDetail } from '@/db/queries/run-detail'
+import { loadRunActivity, loadRunDetail } from '@/db/queries/run-detail'
 import { createProductRepository } from '@/db/repositories/products'
 import { createJobRepository, type Job } from '@/db/repositories/jobs'
 import { createImportAcquireStage } from '@/pipeline/stages/import-acquire'
@@ -86,6 +86,25 @@ describe('run details', () => {
     const detail = loadRunDetail(db(), await importRun(), 4)
     expect(detail?.sheets[0]).toMatchObject({ issueCount: 6, rowsRejected: 6 })
     expect(detail?.sheets[0].issues.map((issue) => issue.line)).toEqual([2, 3, 4, 5])
+  })
+
+  it('says whether a job of the run is in hand, with a mark that changes whenever a job is added or changes', async () => {
+    const runId = await importRun()
+    // The run has not ended, but no job is waiting or working: nothing is in hand.
+    const idle = loadRunActivity(db(), runId)
+    expect(idle).toMatchObject({ isBusy: false })
+    expect(loadRunDetail(db(), runId, 50)?.activity).toEqual(idle)
+
+    const added = createJobRepository(db()).enqueue({ pipelineRunId: runId, stage: 'normalize', retailerId: harness.lowes.id, planIndex: 2 }, harness.now())
+    const waiting = loadRunActivity(db(), runId)
+    expect(waiting?.isBusy).toBe(true)
+    expect(waiting?.mark).not.toBe(idle?.mark)
+
+    settle(added, { status: 'succeeded' })
+    const done = loadRunActivity(db(), runId)
+    expect(done?.isBusy).toBe(false)
+    expect(new Set([idle?.mark, waiting?.mark, done?.mark]).size).toBe(3)
+    expect(loadRunActivity(db(), 999)).toBeNull()
   })
 
   it('has nothing for a run that does not exist, and no sheets for a run that read none', async () => {

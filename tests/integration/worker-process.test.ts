@@ -21,6 +21,8 @@ const WAIT_MS = 30_000
 const TEST_TIMEOUT_MS = 90_000
 const CONTENDERS = 4
 const PLAN_LENGTH = 10
+/** Stages still served by the placeholder, which works in timed steps. Take a stage off this list when it becomes real. */
+const SLOW_STAGES: readonly string[] = ['simulate_costs', 'compare', 'recommend']
 
 /** A spawned worker answers from saved responses and has no key: a test can never reach the live data API. */
 const OFFLINE = { ACQUIRE_REPLAY_DIR: 'tests/fixtures/replay/homedepot', SERPAPI_KEY: '' } as const
@@ -75,8 +77,10 @@ describe('worker process', () => {
         const run = startRun(handle.db, 'batteries', Date.now())
 
         const first = startWorker()
-        // Early in a job, so the kill cannot land in the gap between two jobs.
-        const isEarlyInAJob = () => jobs.findByRun(run.id).some((job) => job.status === 'running' && job.progressDone <= 1)
+        // Early in a job that takes about a second, so the kill cannot land in the gap between two jobs.
+        // The collect jobs answer from saved responses and end within milliseconds: a kill aimed at one can miss it.
+        const isEarlyInAJob = () =>
+          jobs.findByRun(run.id).some((job) => SLOW_STAGES.includes(job.stage) && job.status === 'running' && job.progressDone <= 1)
         await expect.poll(isEarlyInAJob, { timeout: WAIT_MS, interval: 20 }).toBe(true)
         first.kill('SIGKILL')
         await exited(first)

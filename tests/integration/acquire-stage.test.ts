@@ -21,6 +21,8 @@ import {
   STORE_ID,
 } from './stage-helpers'
 
+const MINUTE_MS = 60_000
+
 describe('acquire stage', () => {
   let harness: StageHarness
   const tasks = (runId: number) => createFetchTaskRepository(harness.database.db).findByRun(runId, harness.homeDepot.id)
@@ -297,6 +299,65 @@ describe('acquire stage', () => {
     })
     // The two that were never tried stay pending: a job that takes over this run would still make them.
     expect([count(job.pipelineRunId, 'failed'), count(job.pipelineRunId, 'pending')]).toEqual([3, 2])
+  })
+
+  it('stops making product calls once the job has run long, and goes on with the prices', async () => {
+    const job = harness.startJob('acquire')
+    // The provider answers, but each product call takes six minutes.
+    const source = catalogSource(productIds(10), (request) => {
+      if (request.kind === 'detail') harness.advance(6 * MINUTE_MS)
+      return undefined
+    })
+    const result = await createAcquireStage(harness.acquireDeps(source, { limits: { softJobLimitMs: 10 * MINUTE_MS } }))(harness.context(job))
+    expect(result).toMatchObject({
+      status: 'partial',
+      errorCode: 'out_of_time',
+      errorDetail: 'Product calls were stopped because the job had run for 12 minutes; 3 of 5 are left for a later run',
+      stats: { calls: 3, tasks: 6, tasks_done: 3, listing_pages: 1, product_calls: 2 },
+    })
+    expect([count(job.pipelineRunId, 'failed'), count(job.pipelineRunId, 'pending')]).toEqual([0, 3])
+  })
+
+  it('stops a search that runs long, keeps the pages it has, and plans no product call', async () => {
+    const job = harness.startJob('acquire')
+    const source = catalogSource(productIds(200), () => {
+      harness.advance(6 * MINUTE_MS)
+      return undefined
+    })
+    const result = await createAcquireStage(harness.acquireDeps(source, { limits: { softJobLimitMs: 10 * MINUTE_MS } }))(harness.context(job))
+    expect(result).toMatchObject({
+      status: 'blocked',
+      errorCode: 'out_of_time',
+      errorDetail: 'The search was stopped because the job had run for 12 minutes, with 2 of 9 expected pages',
+      stats: { calls: 2, listing_pages: 2, listing_pages_expected: 9 },
+    })
+    expect(tasks(job.pipelineRunId).map((task) => `${task.kind}:${task.status}`)).toEqual(['listing:done', 'listing:done', 'listing:pending'])
+  })
+
+  it('leaves every product call for a later run when the search used up the time', async () => {
+    const job = harness.startJob('acquire')
+    const source = catalogSource(productIds(30), () => {
+      harness.advance(6 * MINUTE_MS)
+      return undefined
+    })
+    const result = await createAcquireStage(harness.acquireDeps(source, { limits: { softJobLimitMs: 10 * MINUTE_MS } }))(harness.context(job))
+    expect(result).toMatchObject({
+      status: 'partial',
+      errorCode: 'out_of_time',
+      errorDetail: 'No product call was made because the job had run for 12 minutes; 30 are left for a later run',
+      stats: { calls: 2, tasks: 2, listing_pages: 2, product_calls: 0, product_calls_deferred: 30 },
+    })
+  })
+
+  it('does not report a lack of time when the search ran long but no product call was wanted', async () => {
+    const job = harness.startJob('acquire')
+    const source = catalogSource(productIds(30), () => {
+      harness.advance(6 * MINUTE_MS)
+      return undefined
+    })
+    const first = await createAcquireStage(harness.acquireDeps(source, { limits: { softJobLimitMs: 10 * MINUTE_MS, maxDetailCallsPerRun: 0 } }))(harness.context(job))
+    // The cap, not the clock, is why none was made: that is the plan, not a gap.
+    expect(first).toMatchObject({ status: 'succeeded', stats: { product_calls: 0, product_calls_deferred: 30 } })
   })
 
   it('keeps making product calls while the timeouts are not one after another', async () => {

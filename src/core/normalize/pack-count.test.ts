@@ -37,6 +37,15 @@ describe('findPackCount', () => {
     ['Quick Charger with 4 AAA eneloop Rechargeable Batteries Included', 4],
     ['Procell AA Alkaline Batteries 24/Box', 24],
     ['Rayovac D Batteries, 4/Pack', 4],
+    // A named pack with its count after it, and a strip of coin cells.
+    ['Energizer MAX AA Batteries Value Pack 48', 48],
+    ['AA Alkaline Batteries, Bulk Pack of 100', 100],
+    ['Duracell AAA Family Pack 24', 24],
+    ['3-Volt 68 mAh Lithium Coin 5 Tear Strip', 5],
+    ['CR2032 Lithium Coin Batteries 5-Tear Strip', 5],
+    ['Lithium Coin Batteries, Tear Strip of 5', 5],
+    ['Energizer AA Batteries Value Pack 48 Count', 48],
+    ['Energizer AA Batteries (Value Pack 48)', 48],
     // A count after a hyphen, with its pack word apart.
     ['14.4v Battery for iRobot Roomba Vacuum Cleaner-2 Pack', 2],
   ] as const)('%j -> %i', (title, expected) => {
@@ -54,6 +63,18 @@ describe('findPackCount', () => {
     'eneloop pro Power Pack Includes 8AA, 2AAA Ni-MH Rechargeable Batteries',
     'Lithium Polymer Rechargeable Battery Pack for FL60R LED Headlamps',
     '8.4V NIMH 2300mAh Custom Packs Battery AA-EZBATT',
+    // "Pack" followed by a capacity, a voltage or a model number is not a count.
+    'NiMH Battery Pack 2000 mAh',
+    'Value Pack 12V Lantern Battery',
+    'Rechargeable Battery Value Pack 3000mAh',
+    'Power Pack 18650',
+    // After a named pack, only a number that ends the title or is followed by a count word is a count.
+    'Energizer Value Pack 9-Volt Batteries',
+    'Value Pack 12-Volt Lantern Battery',
+    'Value Pack 2032 Lithium Coin Batteries',
+    'Flashlight Value Pack 2000 Lumens',
+    'Value Pack 10 Hours Runtime Lantern Battery',
+    'Lithium Coin Batteries Value Pack 2032',
     // A count inside a model number is not read.
     'HDX AA Batteries 7151-60PK',
     'Energizer E91BP-24ct',

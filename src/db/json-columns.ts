@@ -1,3 +1,4 @@
+import { DEFAULTS } from '@/config/defaults'
 import { ATTRIBUTE_SOURCES, CHEMISTRIES, PERFORMANCE_TIERS, RECHARGEABLE_VALUES, SIZES } from '@/core/normalize/types'
 import { z } from 'zod'
 import { DbError } from './errors'
@@ -15,7 +16,7 @@ export type AllowedHosts = z.infer<typeof allowedHostsSchema>
 
 export const pacingSchema = z.object({
   schema_version: z.literal(1),
-  min_delay_ms: z.number().int().nonnegative(),
+  min_delay_ms: z.number().int().nonnegative().max(DEFAULTS.serpApi.maxPacingDelayMs),
   max_pages_per_query: z.number().int().positive(),
 })
 export type Pacing = z.infer<typeof pacingSchema>

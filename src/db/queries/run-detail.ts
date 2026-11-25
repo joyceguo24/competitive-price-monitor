@@ -56,6 +56,9 @@ export type SheetReport = Readonly<{
   issues: readonly SheetIssueView[]
 }>
 
+/** Whether a job of the run is in hand, and a mark that differs whenever a job was added or changed status. */
+export type RunActivity = Readonly<{ isBusy: boolean; mark: string }>
+
 export type RunDetail = Readonly<{
   run: Readonly<{
     id: number
@@ -67,6 +70,7 @@ export type RunDetail = Readonly<{
   }>
   jobs: readonly RunJob[]
   sheets: readonly SheetReport[]
+  activity: RunActivity
 }>
 
 const statsOf = (text: string | null): Readonly<Record<string, number>> => {
@@ -84,6 +88,24 @@ const toIssue = (issue: SheetIssueState): SheetIssueView => ({
   message: issue.message,
   needsConfirmation: issue.severity === 'warning' && issue.confirmedAt === null && issue.isObservationCurrent,
 })
+
+const BUSY: readonly JobStatus[] = ['queued', 'running']
+
+/**
+ * A run that has not ended is not thereby busy: one waiting for a decision
+ * has no job in hand. And an ended run can be busy: a job can be added to it.
+ */
+const activityOf = (rows: readonly Readonly<{ id: number; status: JobStatus }>[]): RunActivity => ({
+  isBusy: rows.some((job) => BUSY.includes(job.status)),
+  mark: rows.map((job) => `${job.id}:${job.status}`).join(','),
+})
+
+/** What a run's open page asks for to learn whether it is out of date. Null when the run does not exist. */
+export function loadRunActivity(executor: Executor, runId: number): RunActivity | null {
+  if (createPipelineRunRepository(executor).findById(runId) === null) return null
+  const rows = executor.select({ id: jobs.id, status: jobs.status }).from(jobs).where(eq(jobs.pipelineRunId, runId)).orderBy(asc(jobs.id)).all()
+  return activityOf(rows)
+}
 
 export function loadRunDetail(executor: Executor, runId: number, issueLimit: number): RunDetail | null {
   const run = createPipelineRunRepository(executor).findById(runId)
@@ -129,5 +151,6 @@ export function loadRunDetail(executor: Executor, runId: number, issueLimit: num
       finishedAt: job.finishedAt,
     })),
     sheets: imports.findByRun(runId).map(toSheet),
+    activity: activityOf(jobRows),
   }
 }

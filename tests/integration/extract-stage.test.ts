@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createReplaySource, type ReplaySource } from '@/acquire/replay-source'
 import { SourceError } from '@/acquire/source'
@@ -195,6 +195,17 @@ describe('extract stage', () => {
     const detailCalls = second.requests().filter((url) => url.includes('product_id')).map((url) => url.match(/product_id=(\d+)/)?.[1])
     expect(detailCalls).toEqual(['100001', '100003', '100005'])
     expect(product('100001')).toMatchObject({ listingTitle: 'AA Batteries, new pack' })
+  })
+
+  it('spends its product calls first on compared products that are missing an attribute', async () => {
+    const first = await run(catalogSource(productIds(6)), 0)
+    db().update(products).set({ inScope: true, attributesComplete: true }).run()
+    db().update(products).set({ attributesComplete: false }).where(inArray(products.externalId, ['100003', '100005'])).run()
+    const second = catalogSource(productIds(6))
+    await nextRun(second, first.runId, 3)
+    const detailCalls = second.requests().filter((url) => url.includes('product_id')).map((url) => url.match(/product_id=(\d+)/)?.[1])
+    // The two with a gap go first; the room that is left goes to the others in the order the search showed them.
+    expect(detailCalls).toEqual(['100003', '100005', '100000'])
   })
 
   it('marks a product delisted only after it is missing from two complete searches in a row, and revives it when seen', async () => {

@@ -37,7 +37,7 @@ The dashboard has no sign-in, so it listens on this computer only (`127.0.0.1`).
 
 Collection needs a SerpApi key in `.env.local` (`SERPAPI_KEY=`). Without one, the Home Depot collection job fails with `missing_api_key` and nothing is called.
 
-One run makes about 20 search calls (one "batteries" search, 24 products a page, paged to the end) and up to 25 product calls for items that have never had one. The remaining product calls are made by later runs.
+One run makes about 20 search calls (one "batteries" search, 24 products a page, paged to the end) and up to 25 product calls for items that have never had one. The remaining product calls are made by later runs. Compared products that are missing an attribute get theirs first, because the product call is the only source of a specification table. To spend more calls in one run, set `SERPAPI_MAX_DETAIL_CALLS_PER_RUN` in `.env.local`.
 
 | Rule | What happens |
 |---|---|
@@ -46,6 +46,7 @@ One run makes about 20 search calls (one "batteries" search, 24 products a page,
 | Pacing | At least 2 seconds between calls, and under 50 calls an hour. |
 | Resume | Every response is saved under `data/raw/` before it is used. A run that was interrupted continues from the calls already saved and never repeats one. |
 | Failures | A timeout or server error is retried twice. Prices come from the search pages: if at least 9 search pages in 10 succeeded, the run continues, with a warning when any call failed; otherwise it stops for a decision. A search stops after three failed pages in a row, and no product calls are spent on a run that lacks its search pages. Product calls stop for the run after three failed in a row; those products are tried again in a later run. |
+| Time | A collect job that has run for 20 minutes makes no further call, so a provider that answers slowly cannot hold it until the 30-minute job limit fails the run. If the search pages are in hand, the run goes on with their prices (`out_of_time`, "Done, with gaps") and the product calls wait for a later run. If the search itself ran out of time, the run stops for a decision; the pages it saved can still be parsed with `npm run pipeline:reparse`. |
 | Parser check | If fewer than 9 products in 10 can be read, or more than 1 in 5 comes without a price, the job fails as `parser_drift` and writes nothing. |
 | Stock | When store 6891 has none, Home Depot reports a nearby store's stock instead. That is recorded as out of stock at store 6891, not as in stock. If most product responses in a run report another store's stock for products the search shows at store 6891, the job fails as `wrong_store`. |
 | Delisting | A product missing from two complete searches in a row is marked delisted. A search that was cut short, came back empty or held an unreadable product delists nothing, and a change that would delist more than 1 active product in 5 at once is held back and reported. |
@@ -92,7 +93,7 @@ After prices are collected, each product gets a typed record: size, chemistry, w
 | Sources | The specification table is used first, then a typed field from the retailer (pack quantity, brand), then the title. The title only fills a gap; it never overrides. |
 | Conflicts | When two sources disagree on size, chemistry or pack count, the higher one is kept, the product is marked, and any match involving it will go to review. |
 | Unknown | A value no source gives stays unknown. Nothing is guessed. A plain "lithium" is settled only by whether the cell is rechargeable. |
-| Pack count | Read from wording such as "24-Pack", "24 Count", "24 per Pack" or "2 packs of 12". A total beats a pack size: "(36-Pack), 2-Pack, 72-Count" is 72. A voltage, capacity or model number is never read as a count. With no count anywhere, the count is 1 and marked as assumed. |
+| Pack count | Read from wording such as "24-Pack", "24 Count", "24 per Pack", "Value Pack 48" or "2 packs of 12". A total beats a pack size: "(36-Pack), 2-Pack, 72-Count" is 72. A voltage, capacity or model number is never read as a count. With no count anywhere, the count is 1 and marked as assumed. |
 | Inferences | Three sources only fill a gap and never override: a size name that fixes the chemistry (CR is lithium), a model number whose prefix is known (Energizer E91 is an alkaline AA), and the product line (Coppertop is alkaline). |
 | Scope | A product is compared unless a rule names what else it is: a charger, a set sold with a charger or device, an accessory, a device, a power-tool battery, a vehicle or lead-acid battery, a battery pack made for one device, a pack of several sizes, or a size that is not compared. Those products are kept, with the reason. |
 | Complete | A compared product needs a known size, chemistry, rechargeable flag and pack count to be matched. If fewer than 95 in 100 have them, the job ends "Done, with gaps". |
@@ -110,7 +111,7 @@ The rules and dictionaries are in `src/core/normalize/`: brands and lines in `br
 | `npm run worker` | The worker alone. Only one works at a time; a second one stands by and takes over if the first stops. |
 | `npm run pipeline:run -- batteries` | Starts one run for a category, works it to the end, and exits. For a scheduler. |
 | `npm run pipeline:reparse -- 2` | Parses an ended run's saved responses again and exits. Makes no call. The run keeps its status; the parse job is added to its page. |
-| `npm run pipeline:renormalize -- 3` | Normalizes every product again and exits. Makes no call, and writes only the products whose result changed. The jobs are added to the page of the ended run that is named; any ended run will do. |
+| `npm run pipeline:renormalize -- 3` | Normalizes every product again and exits. Makes no call, and writes only the products whose result changed. The jobs are added to the page of the ended run that is named; any ended run will do. An open run page shows added jobs by itself, within about 10 seconds. |
 | `npm run setup` | Applies migrations, then loads the reference data. Safe to repeat. |
 | `npm run db:migrate` | Applies the SQL migrations in `drizzle/`. |
 | `npm run db:seed` | Loads retailers, categories, entry points and strategies. Running it twice changes nothing. |

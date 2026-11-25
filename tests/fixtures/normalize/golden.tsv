@@ -402,7 +402,7 @@ homedepot	Rayovac	A1604-2TFUS	Fusion 9-Volt Batteries, Alkaline 9-Volt Batteries
 homedepot	Rayovac	A1604-2TJ	High Energy 9V Batteries (2-Pack), Alkaline 9 Volt Batteries	in_scope	9V	2	title	alkaline	no	high-energy
 homedepot	Rayovac	KECR2025-6G	2025 Lithium Coin Batteries (6-Pack)	in_scope	CR2025	6	title	lithium_primary	no	
 homedepot	Rayovac	KECR2032-8G	2032 Lithium Coin Batteries (8-Pack)	in_scope	CR2032	8	title	lithium_primary	no	
-homedepot	Renata	88100	3-Volt 68 mAh Lithium Coin 5 Tear Strip	in_scope	unknown	1	assumed_single	unknown	unknown	
+homedepot	Renata	88100	3-Volt 68 mAh Lithium Coin 5 Tear Strip	in_scope	unknown	5	title	unknown	unknown	
 homedepot	Ring	B08CKJV9Z6	Charging Station for Quick Release Battery Pack	charger	unknown	1	assumed_single	unknown	unknown	
 homedepot	SKYSHALO	CYCDQ10A2FL0FII02001V5-S609	Marine 2-Bank 10A 12V Charger, IP68 Waterproof, for Lithium-Ion NCM, Lead-Acid Batteries RV	charger	unknown	1	assumed_single	li_ion	yes	
 homedepot	SKYSHALO	CYCDQ10A3FL0F2GIR001V5-S606	Marine Battery Charger 3-Bank 10A 12V Onboard Boat Charger IP68 Waterproof Smart On-Board Battery Charger	charger	unknown	1	assumed_single	unknown	unknown	

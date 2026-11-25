@@ -9,10 +9,11 @@ import { canonicalizeText } from '../text/text'
  * Signals come at two levels. A total says how many cells there are
  * ("72 Count", "24 per Pack", "40-Batteries Total", "24 AA Batteries",
  * "2 packs of 12", "2 x 12 Pack"). A pack says how many are in one pack
- * ("36-Pack", "Pack of 24", "4/Pack"). A total wins over a pack when the two
- * fit together: "(36-Pack) … 2-Pack, 72-Count" is 72 cells. Signals that do
- * not fit together ("24 Count (Pack of 2)", "12 Pack plus 4 bonus") are
- * reported as ambiguous, never resolved by a guess.
+ * ("36-Pack", "Pack of 24", "4/Pack", "Value Pack 48", "5 Tear Strip"). A
+ * total wins over a pack when the two fit together: "(36-Pack) … 2-Pack,
+ * 72-Count" is 72 cells. Signals that do not fit together ("24 Count (Pack of
+ * 2)", "12 Pack plus 4 bonus") are reported as ambiguous, never resolved by a
+ * guess.
  */
 
 export type PackCountFound =
@@ -26,6 +27,8 @@ const NUMBER = String.raw`(?<![a-z0-9.]|[a-z0-9]-)(\d{1,4})`
 const AFTER_NUMBER = String.raw`(?![a-z0-9.])`
 const END = String.raw`(?![a-z0-9])`
 const PACK_WORD = String.raw`(?:packs?|pk)`
+const NAMED_PACK = String.raw`(?:value|bulk|family|mega|jumbo|club|economy)`
+const COUNT_ENDS_HERE = String.raw`(?=\s*(?:$|[),;]|-?\s*(?:count|ct|batteries|cells|pieces|pcs)(?![a-z0-9])))`
 const SIZE_WORD = String.raw`(?:aaaa|aaa|aa|c|d|9v|9-volt)(?:'?s)?`
 
 const pattern = (source: string): RegExp => new RegExp(source, 'g')
@@ -62,6 +65,12 @@ const PACK_PATTERNS: readonly RegExp[] = [
   pattern(String.raw`${NUMBER}\s*-?\s*${PACK_WORD}${END}`),
   pattern(String.raw`${NUMBER}\s*/\s*(?:${PACK_WORD}|box|card)${END}`),
   pattern(String.raw`(?<![a-z0-9])(?:pack|set)\s+of\s+(\d{1,4})${AFTER_NUMBER}`),
+  // "Value Pack 48": a named pack with its count after it. The number must end the title or the bracket, or be
+  // followed by a count word: "Value Pack 9-Volt", "Value Pack 2032 Lithium" and "Value Pack 2000 Lumens" name no count.
+  pattern(String.raw`(?<![a-z0-9])${NAMED_PACK}\s+pack\s+(\d{1,3})${COUNT_ENDS_HERE}`),
+  // "5 Tear Strip", "5-Tear Strip", "Tear Strip of 5": coin cells sold as a strip.
+  pattern(String.raw`${NUMBER}[\s-]tear\s+strip${END}`),
+  pattern(String.raw`(?<![a-z0-9])tear\s+strip\s+of\s+(\d{1,4})${AFTER_NUMBER}`),
 ]
 
 const distinctAscending = (values: readonly number[]): readonly number[] =>

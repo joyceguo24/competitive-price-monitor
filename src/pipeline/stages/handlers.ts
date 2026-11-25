@@ -68,6 +68,7 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
       minDoneRatioBps: serpApi.minDoneRatioBps,
       maxFailedPagesInRow: serpApi.maxFailedPagesInRow,
       maxFailedDetailCallsInRow: serpApi.maxFailedDetailCallsInRow,
+      softJobLimitMs: serpApi.softJobLimitMs,
     },
     now,
     sleep: (ms, signal) => delay(ms, undefined, { signal }).then(() => undefined),

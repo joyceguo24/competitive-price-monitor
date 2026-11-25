@@ -10,6 +10,7 @@ import { loadRunDetail } from '@/db/queries/run-detail'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { readDatabase } from '../../_lib/web-data'
 import { RUN_STATUS_LABELS } from '../../_pipeline/run-history'
+import { RunAutoRefresh } from './run-auto-refresh'
 import { RunJobs } from './run-jobs'
 import { SheetReports } from './sheet-reports'
 
@@ -41,7 +42,8 @@ async function RunSection({ params }: RunParams) {
   const detail = readDatabase((tx) => ({ found: loadRunDetail(tx, runId.data, DEFAULTS.dashboard.importIssueLimit) }))
   if (detail === null) return <SetupNeeded />
   if (detail.found === null) return <NotFound />
-  const { run, jobs, sheets } = detail.found
+  const { run, jobs, sheets, activity } = detail.found
+  const { statusPollMs, idleRunPollMs } = DEFAULTS.dashboard
   const took = run.finishedAt === null ? null : formatDuration(run.finishedAt - run.startedAt)
   return (
     <div className="flex flex-col gap-8">
@@ -49,6 +51,7 @@ async function RunSection({ params }: RunParams) {
         Run {run.id} for {run.categoryName}: {RUN_STATUS_LABELS[run.status]}. Started {formatDateTime(run.startedAt)}
         {took === null ? '.' : `, took ${took}.`}
       </p>
+      <RunAutoRefresh runId={run.id} activity={activity} pollMs={activity.isBusy ? statusPollMs : idleRunPollMs} />
       <section aria-labelledby="sheets-heading" className="flex flex-col gap-3">
         <h2 id="sheets-heading" className="text-lg font-medium">
           Price sheets

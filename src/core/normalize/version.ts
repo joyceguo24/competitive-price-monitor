@@ -4,4 +4,4 @@
  * line or a model prefix changes: a product normalized by an older version is
  * then normalized again, from its stored title and specification table.
  */
-export const NORMALIZER_VERSION = 1
+export const NORMALIZER_VERSION = 2

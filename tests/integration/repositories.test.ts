@@ -84,6 +84,7 @@ describe('retailer repository', () => {
     ['a base URL that is not a URL', { baseUrl: 'homedepot' }],
     ['an unknown acquire mode', { acquireMode: 'browser' }],
     ['a negative delay', { pacing: { min_delay_ms: -1, max_pages_per_query: 10 } }],
+    ['a delay so long that one call with its retries would not fit in a job', { pacing: { min_delay_ms: 30_001, max_pages_per_query: 10 } }],
   ])('rejects %s', (_label, override) => {
     const repository = createRetailerRepository(database.db)
     const attempt = () => repository.upsertBySlug({ ...homeDepot, ...override } as RetailerInput, FIXED_NOW)

@@ -15,6 +15,7 @@ import { extractProduct } from '@/extract/homedepot/product'
 import { extractSearchPage, type ListingPage } from '@/extract/homedepot/search'
 import { describeError, type Logger } from '@/lib/logger'
 import type { StageContext, StageHandler, StageResult } from '../stage'
+import { orderDetailCandidates } from './detail-plan'
 import { expectedPageCount, type PagingLimits, searchKeyOf, typicalTotal } from './discovery'
 import type { AcquireProvider, ConnectProvider } from './provider'
 
@@ -36,6 +37,8 @@ export type AcquireLimits = Readonly<{
   minDoneRatioBps: number
   maxFailedPagesInRow: number
   maxFailedDetailCallsInRow: number
+  /** A job that has run this long makes no further call, so it ends by itself inside the worker's hard limit. */
+  softJobLimitMs: number
 }>
 
 export type AcquireDeps = Readonly<{
@@ -49,6 +52,7 @@ export type AcquireDeps = Readonly<{
 }>
 
 const HOUR_MS = 60 * 60 * 1000
+const MINUTE_MS = 60 * 1000
 const BPS = 10_000
 const HTTP_OK_FROM = 200
 const HTTP_OK_TO = 299
@@ -68,6 +72,10 @@ type Session = {
   detailsDeferred: number
   /** How many product calls went unanswered since the last usable product response. */
   detailsFailedInRow: number
+  /** When this job began, for its time limit. */
+  readonly startedAt: number
+  /** Set when the job stopped calling for lack of time: how long it had run, and what it was collecting. Null while it has time. */
+  outOfTime: Readonly<{ afterMs: number; during: FetchTask['kind'] }> | null
 }
 
 type Work = Readonly<{
@@ -352,7 +360,22 @@ function onDetail(work: Work, task: FetchTask, response: SourceResponse): StageR
   return null
 }
 
-/** Adds product calls for items that never had one, or whose listing title changed, up to the run's cap. */
+/**
+ * A provider that answers, but slowly, could hold a job until the worker's
+ * hard limit stops it and fails the run. So the job watches its own clock:
+ * past the soft limit it makes no further call and ends with what it has.
+ */
+const isOutOfTime = (work: Work): boolean => work.deps.now() - work.session.startedAt >= work.deps.limits.softJobLimitMs
+
+/** Records, once, that the job stopped calling for lack of time. */
+const noteOutOfTime = (work: Work, during: FetchTask['kind']): void => {
+  work.session.outOfTime ??= { afterMs: work.deps.now() - work.session.startedAt, during }
+}
+
+/**
+ * Adds product calls for items that never had one, or whose listing title
+ * changed, up to the run's cap. Compared products missing an attribute go first.
+ */
 function planDetails(work: Work): void {
   const { deps, retailer, session } = work
   const known = new Map(
@@ -362,23 +385,28 @@ function planDetails(work: Work): void {
   )
   // An earlier job of this run may have planned some already; they must not use up the room again.
   const planned = new Set(tasksOf(work).flatMap((task) => (task.kind === 'detail' ? [task.url] : [])))
-  const candidates = [...session.seen].filter(([externalId, title]) => {
-    const product = known.get(externalId)
-    if (planned.has(detailRequest(externalId, work.store)) || product?.inScope === false) return false
-    return product === undefined || product.detailsFetchedAt === null || product.listingTitle !== title
+  const wanted = [...session.seen].flatMap(([externalId, title]) => {
+    const product = known.get(externalId) ?? null
+    if (planned.has(detailRequest(externalId, work.store)) || product?.inScope === false) return []
+    const isWanted = product === null || product.detailsFetchedAt === null || product.listingTitle !== title
+    return isWanted ? [{ externalId, known: product }] : []
   })
-  const room = Math.max(0, Math.min(deps.limits.maxDetailCallsPerRun - planned.size, session.callsLeft))
+  const candidates = orderDetailCandidates(wanted)
+  const allowed = Math.max(0, Math.min(deps.limits.maxDetailCallsPerRun - planned.size, session.callsLeft))
+  // A job that used up its time on the search plans none: every product call waits for a later run.
+  const room = isOutOfTime(work) ? 0 : allowed
+  if (room < Math.min(allowed, candidates.length)) noteOutOfTime(work, 'detail')
   session.detailsDeferred = Math.max(0, candidates.length - room)
   assertStillOurs(work)
   writeTransaction(deps.db, (tx) => {
     const tasks = createFetchTaskRepository(tx)
-    candidates.slice(0, room).forEach(([externalId]) =>
+    candidates.slice(0, room).forEach(({ externalId, known: product }) =>
       tasks.ensure({
         pipelineRunId: work.runId,
         retailerId: retailer.id,
         url: detailRequest(externalId, work.store),
         kind: 'detail',
-        productId: known.get(externalId)?.id ?? null,
+        productId: product?.id ?? null,
       }),
     )
   })
@@ -401,6 +429,10 @@ async function drain(work: Work, kind: FetchTask['kind']): Promise<StageResult |
     const task = all.find((candidate) => candidate.kind === kind && candidate.status === 'pending')
     work.context.reportProgress(all.filter((candidate) => candidate.status !== 'pending').length, all.length)
     if (task === undefined || (kind === 'detail' && hasGivenUpOnDetails(work))) return null
+    if (isOutOfTime(work)) {
+      noteOutOfTime(work, kind)
+      return null
+    }
     const outcome = await call(work, task)
     if (outcome.kind === 'stop') return outcome.result
     if (outcome.kind === 'task_failed') {
@@ -433,20 +465,32 @@ function tallyPages(work: Work, all: readonly FetchTask[]): PageTally {
 }
 
 /** What is missing from the run, in words. */
-function describeGap(work: Work, all: readonly FetchTask[], doneCount: number, whenAllDone: string): string {
-  if (doneCount === all.length) return whenAllDone
-  if (!hasGivenUpOnDetails(work)) return `${all.length - doneCount} of ${all.length} calls did not succeed`
+function describeGap(work: Work, all: readonly FetchTask[], pages: PageTally): string {
   const details = all.filter((task) => task.kind === 'detail')
   const left = details.filter((task) => task.status !== 'done').length
   const failedInRow = work.deps.limits.maxFailedDetailCallsInRow
-  return `Product calls were stopped after ${failedInRow} went unanswered one after another; ${left} of ${details.length} are left for a later run`
+  if (hasGivenUpOnDetails(work)) {
+    return `Product calls were stopped after ${failedInRow} went unanswered one after another; ${left} of ${details.length} are left for a later run`
+  }
+  const { outOfTime, detailsDeferred } = work.session
+  if (outOfTime !== null) {
+    const ranFor = `because the job had run for ${Math.floor(outOfTime.afterMs / MINUTE_MS)} minutes`
+    if (outOfTime.during === 'listing') return `The search was stopped ${ranFor}, with ${pages.pagesDone} of ${pages.pagesExpected} expected pages`
+    return details.length > 0
+      ? `Product calls were stopped ${ranFor}; ${left} of ${details.length} are left for a later run`
+      : `No product call was made ${ranFor}; ${detailsDeferred} are left for a later run`
+  }
+  const doneCount = all.filter((task) => task.status === 'done').length
+  if (doneCount === all.length) return `The search ended after ${pages.pagesDone} of ${pages.pagesExpected} expected pages`
+  return `${all.length - doneCount} of ${all.length} calls did not succeed`
 }
 
 function conclude(work: Work): StageResult {
   const all = tasksOf(work)
   if (all.length === 0) return failed('nothing_to_collect', 'This retailer has no active search for the category')
   const done = all.filter((task) => task.status === 'done')
-  const { pagesDone, pagesExpected, hasEnoughPages } = tallyPages(work, all)
+  const pages = tallyPages(work, all)
+  const { pagesDone, pagesExpected, hasEnoughPages } = pages
   const stats = {
     calls: work.session.callsMade,
     tasks: all.length,
@@ -457,14 +501,15 @@ function conclude(work: Work): StageResult {
     product_calls_deferred: work.session.detailsDeferred,
     products_seen: work.session.seen.size,
   }
-  if (done.length === all.length && hasEnoughPages) return { status: 'succeeded', stats }
-  const errorDetail = describeGap(work, all, done.length, `The search ended after ${pagesDone} of ${pagesExpected} expected pages`)
+  const ranOutOfTime = work.session.outOfTime !== null && !hasGivenUpOnDetails(work)
+  if (done.length === all.length && hasEnoughPages && !ranOutOfTime) return { status: 'succeeded', stats }
+  const errorDetail = describeGap(work, all, pages)
   // The prices come from the search pages. With those in hand the run goes on,
   // whatever became of the product calls: a product that got none is tried
   // again in a later run. Without them the run cannot be used.
   return hasEnoughPages
-    ? { status: 'partial', stats, errorCode: 'calls_failed', errorDetail }
-    : { status: 'blocked', stats, errorCode: 'incomplete', errorDetail }
+    ? { status: 'partial', stats, errorCode: ranOutOfTime ? 'out_of_time' : 'calls_failed', errorDetail }
+    : { status: 'blocked', stats, errorCode: ranOutOfTime ? 'out_of_time' : 'incomplete', errorDetail }
 }
 
 async function collect(work: Work, rootCategoryId: number): Promise<StageResult> {
@@ -509,6 +554,8 @@ export function createAcquireStage(deps: AcquireDeps): StageHandler {
       failedInRow: new Map(),
       detailsDeferred: 0,
       detailsFailedInRow: 0,
+      startedAt: deps.now(),
+      outOfTime: null,
     }
     const store = { storeId: retailer.storeId, zip: retailer.storeZip }
     const paging = {

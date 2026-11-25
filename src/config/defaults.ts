@@ -17,6 +17,8 @@ export const DEFAULTS = Object.freeze({
   serpApi: Object.freeze({
     /** Minimum gap between two calls. */
     minDelayMs: 2_000,
+    /** The slowest pace a retailer's settings may ask for. Longer, and one call with its retries would not fit in a job. */
+    maxPacingDelayMs: 30_000,
     /** The free plan's hourly ceiling. */
     hourlyCallLimit: 50,
     /** The most the provider returns per page. */
@@ -33,6 +35,12 @@ export const DEFAULTS = Object.freeze({
     maxFailedPagesInRow: 3,
     /** Product calls stop for the run after this many failed one after another; the products are tried again in a later run. */
     maxFailedDetailCallsInRow: 3,
+    /**
+     * A collect job that has run this long makes no further call and ends with
+     * what it has. It must leave room under `worker.jobTimeoutMs` for one last
+     * call with all its retries, at the slowest pace allowed (about five minutes).
+     */
+    softJobLimitMs: 20 * 60 * 1_000,
     /** Retries for a transient failure (timeout, 5xx). */
     transientRetries: 2,
     /** Wait before the first retry; doubled for each one after. */
@@ -114,6 +122,8 @@ export const DEFAULTS = Object.freeze({
   dashboard: Object.freeze({
     /** How often the pipeline page asks for status while a run is in progress. */
     statusPollMs: 2_000,
+    /** How often a run's page looks again while none of its jobs is busy: a job can be added to an ended run. */
+    idleRunPollMs: 10_000,
     runHistoryLimit: 10,
     /** Rows the Products page shows at once; the filters narrow the rest. */
     productListLimit: 500,
