@@ -5,6 +5,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`
 const E2E_DATA_DIR = 'data/e2e'
 const E2E_DATABASE = `${E2E_DATA_DIR}/pricing-e2e.db`
 const E2E_REPLAY_DIR = 'tests/fixtures/replay/homedepot'
+const E2E_LOWES_STORE = '1234'
 
 /**
  * Dashboard end-to-end tests. They run the app against a freshly migrated and
@@ -31,6 +32,14 @@ export default defineConfig({
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     timeout: 120_000,
     // Collection answers from saved responses, and the key is blanked: these tests cannot reach the live data API.
-    env: { DATABASE_PATH: E2E_DATABASE, DATA_DIR: E2E_DATA_DIR, ACQUIRE_REPLAY_DIR: E2E_REPLAY_DIR, SERPAPI_KEY: '' },
+    // The Lowe's store is a made-up number: the price sheets these tests import are written by the tests themselves.
+    env: {
+      DATABASE_PATH: E2E_DATABASE,
+      DATA_DIR: E2E_DATA_DIR,
+      ACQUIRE_REPLAY_DIR: E2E_REPLAY_DIR,
+      SERPAPI_KEY: '',
+      LOWES_STORE_NUMBER: E2E_LOWES_STORE,
+      LOWES_IMPORT_SOURCE: 'folder',
+    },
   },
 })

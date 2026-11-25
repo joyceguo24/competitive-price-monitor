@@ -5,12 +5,12 @@ import { usePathname } from 'next/navigation'
 import { isActiveRoute, NAV_ITEMS } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
-export function NavLinks() {
-  const pathname = usePathname()
+/** The sidebar links. `pathname` is null while the address is not known yet: no link is marked then. */
+function NavList({ pathname }: Readonly<{ pathname: string | null }>) {
   return (
     <ul className="flex flex-row gap-1 overflow-x-auto md:flex-col">
       {NAV_ITEMS.map((item) => {
-        const isActive = isActiveRoute(item.href, pathname)
+        const isActive = pathname !== null && isActiveRoute(item.href, pathname)
         return (
           <li key={item.href}>
             <Link
@@ -30,4 +30,17 @@ export function NavLinks() {
       })}
     </ul>
   )
+}
+
+export function NavLinks() {
+  return <NavList pathname={usePathname()} />
+}
+
+/**
+ * Shown while a page whose address has a variable part (a run's number) is
+ * prepared: the address is only known per request, so the links come first
+ * and the current one is marked a moment later.
+ */
+export function NavLinksFallback() {
+  return <NavList pathname={null} />
 }

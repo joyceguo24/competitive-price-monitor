@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
 import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
 
 function Facts({ product }: Readonly<{ product: ProductDetail }>) {
+  // A price sheet gives a date, not a time.
+  const seen = product.isHandEntered ? formatDate : formatDateTime
   const facts: readonly (readonly [string, string])[] = [
     ['Retailer', product.retailerName],
     ['Item number', product.externalId],
@@ -14,9 +16,11 @@ function Facts({ product }: Readonly<{ product: ProductDetail }>) {
     ['Model', product.model ?? 'Unknown'],
     ['Barcode (GTIN-14)', product.upc ?? 'Not known'],
     ['Pack quantity', product.packQuantity === null ? 'Not known' : String(product.packQuantity)],
-    ['First seen', formatDateTime(product.firstSeenAt)],
-    ['Last seen', formatDateTime(product.lastSeenAt)],
-    ['Product details fetched', product.detailsFetchedAt === null ? 'Not yet' : formatDateTime(product.detailsFetchedAt)],
+    ['First seen', seen(product.firstSeenAt)],
+    ['Last seen', seen(product.lastSeenAt)],
+    ...(product.isHandEntered
+      ? []
+      : ([['Product details fetched', product.detailsFetchedAt === null ? 'Not yet' : formatDateTime(product.detailsFetchedAt)]] as const)),
     ...Object.entries(product.specifications),
   ]
   return (
@@ -48,11 +52,14 @@ function History({ product }: Readonly<{ product: ProductDetail }>) {
       <tbody>
         {product.history.map((row) => (
           <tr key={row.id} className="border-t">
-            <td className="py-1.5 pr-4">{formatDateTime(row.observedAt)}</td>
-            <td className="py-1.5 pr-4 tabular-nums">{priceText(row)}</td>
+            <td className="py-1.5 pr-4">{product.isHandEntered ? formatDate(row.observedAt) : formatDateTime(row.observedAt)}</td>
+            <td className="py-1.5 pr-4 tabular-nums">
+              {priceText(row)}
+              {row.needsConfirmation && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs">Needs confirmation</span>}
+            </td>
             <td className="py-1.5 pr-4 tabular-nums">{row.regularPriceCents === null ? '' : moneyText(row.regularPriceCents)}</td>
             <td className="py-1.5 pr-4">{AVAILABILITY_LABELS[row.availability]}</td>
-            <td className="py-1.5">{PAGE_KIND_LABELS[row.pageKind]}</td>
+            <td className="py-1.5">{product.isHandEntered ? 'Price sheet' : PAGE_KIND_LABELS[row.pageKind]}</td>
           </tr>
         ))}
       </tbody>
@@ -80,11 +87,15 @@ export function ProductDetailPanel({ product, filters }: DetailProps) {
       </div>
       <Facts product={product} />
       <History product={product} />
-      <p className="text-sm">
-        <a href={product.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-          Open on the retailer&apos;s site
-        </a>
-      </p>
+      {product.isSimulated ? (
+        <p className="text-sm text-muted-foreground">A made-up row for development. It is not a real product and has no page to open.</p>
+      ) : (
+        <p className="text-sm">
+          <a href={product.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            Open on the retailer&apos;s site
+          </a>
+        </p>
+      )}
     </section>
   )
 }

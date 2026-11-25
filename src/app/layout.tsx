@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { NavLinks } from '@/components/nav-links'
+import { Suspense } from 'react'
+import { NavLinks, NavLinksFallback } from '@/components/nav-links'
 import './globals.css'
 
 const geistSans = Geist({
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <aside className="shrink-0 border-b bg-sidebar p-4 md:w-56 md:border-r md:border-b-0">
           <p className="mb-4 px-3 text-sm font-semibold tracking-tight">Pricing Intelligence</p>
           <nav aria-label="Main">
-            <NavLinks />
+            <Suspense fallback={<NavLinksFallback />}>
+              <NavLinks />
+            </Suspense>
           </nav>
         </aside>
         <main className="min-w-0 flex-1 px-6 py-8 md:px-10">

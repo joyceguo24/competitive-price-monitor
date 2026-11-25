@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Executor } from '@/db/connection'
 import { createSnapshotRepository, type Snapshot } from '@/db/repositories/snapshots'
-import { redactSecrets } from '@/lib/logger'
+import { redactSecrets, redactSecretValues } from '@/lib/logger'
 
 /**
  * The archive of raw responses (design doc 5.2): acquire once, parse many
@@ -22,7 +22,11 @@ export type SnapshotCapture = Readonly<{
   storeIdSeen: string | null
   capturedAt: number
   captureMode: Snapshot['captureMode']
+  /** The archive file's extension. Responses are JSON; a price sheet is kept as the CSV it is. */
+  extension?: ArchiveExtension
 }>
+
+export type ArchiveExtension = 'json' | 'csv'
 
 /** A file the archive was asked to touch lies outside its folder. */
 export class SnapshotPathError extends Error {
@@ -47,6 +51,21 @@ export type SnapshotStore = Readonly<{
 }>
 
 const hashOf = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex')
+
+/**
+ * The hash a body will be archived under. Credentials are removed first, so
+ * this is the hash of what is stored, not of the bytes that arrived.
+ */
+export const contentHashOf = (body: string, captureMode: Snapshot['captureMode']): string => hashOf(storedBody(body, captureMode))
+
+/**
+ * A body as it is archived. A response may quote the request, key and all, so
+ * anything shaped like a credential goes. A hand-entered sheet was never near
+ * a request: only the configured credentials themselves are removed from it,
+ * and the rest is kept exactly as it was saved.
+ */
+const storedBody = (body: string, captureMode: Snapshot['captureMode']): string =>
+  captureMode === 'import' ? redactSecretValues(body) : redactSecrets(body)
 
 const monthFolder = (at: number): string => new Date(at).toISOString().slice(0, 7)
 
@@ -73,13 +92,14 @@ export function createSnapshotStore(rawDirectory: string): SnapshotStore {
   return Object.freeze({
     save: (executor: Executor, capture: SnapshotCapture): Snapshot => {
       if (!FOLDER_NAME.test(capture.retailerSlug)) throw new SnapshotPathError()
-      const body = redactSecrets(capture.body)
+      const body = storedBody(capture.body, capture.captureMode)
       const url = redactSecrets(capture.url)
       const contentHash = hashOf(body)
       const snapshots = createSnapshotRepository(executor)
       const existing = snapshots.findByHashAndUrl(contentHash, url)
       if (existing !== null) return existing
-      const relativePath = path.posix.join(capture.retailerSlug, monthFolder(capture.capturedAt), `${capture.kind}-${contentHash}.json`)
+      const fileName = `${capture.kind}-${contentHash}.${capture.extension ?? 'json'}`
+      const relativePath = path.posix.join(capture.retailerSlug, monthFolder(capture.capturedAt), fileName)
       writeOnce(relativePath, body)
       return snapshots.insertOrGet({
         retailerId: capture.retailerId,

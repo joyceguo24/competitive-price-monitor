@@ -31,11 +31,19 @@ const SECRET_PARAMETER = /\b(api_key|apikey|key|token|access_token)=[^&\s"']+/gi
 
 /** Removes anything that looks like a credential from text that is about to be stored or shown. */
 export function redactSecrets(text: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
-  const withoutParameters = text.replace(SECRET_PARAMETER, `$1=${REDACTED}`)
+  return redactSecretValues(text.replace(SECRET_PARAMETER, `$1=${REDACTED}`), env)
+}
+
+/**
+ * Removes only the configured credentials themselves. For text a person typed,
+ * such as a price sheet, where `key=` in a link or a title is ordinary content
+ * and must be kept exactly as it was saved.
+ */
+export function redactSecretValues(text: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
   return SECRET_ENV_NAMES.reduce((result, name) => {
     const value = env[name]?.trim()
     return value === undefined || value === '' ? result : result.replaceAll(value, REDACTED)
-  }, withoutParameters)
+  }, text)
 }
 
 /** A short, single-line description of anything thrown, with credentials removed. */

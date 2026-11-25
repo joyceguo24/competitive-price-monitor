@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { Executor } from '../connection'
 import { rawAttributesSchema, serializeJsonColumn } from '../json-columns'
 import { products } from '../schema'
@@ -29,6 +29,18 @@ export type DetailFields = ListingFields &
       upc_raw: string | null
     }>
   }>
+
+/** What one row of a hand-entered price sheet says about a product. */
+export type SheetFields = Readonly<{
+  externalId: string
+  title: string
+  url: string
+  brandRaw: string | null
+  modelRaw: string | null
+  upc: string | null
+  /** True for a made-up development row. */
+  isSimulated: boolean
+}>
 
 export type ProductScope = Readonly<{ retailerId: number; categoryId: number | null }>
 
@@ -128,6 +140,62 @@ export function createProductRepository(executor: Executor) {
         .where(eq(products.id, existing.id))
         .returning()
         .get()
+    },
+
+    /**
+     * Inserts a product first named in a price sheet, or brings it up to date.
+     * The sheet is all that is known about such a product, so its title and
+     * link win; an empty cell never blanks a brand, model or barcode already
+     * on file. A row older than what is on file changes only when the product
+     * was first seen. `seenAt` is the row's date; `now` is when this is written.
+     */
+    upsertFromSheet: (scope: ProductScope, fields: SheetFields, seenAt: number, now: number): Product => {
+      const existing = findByExternalId(scope.retailerId, fields.externalId)
+      if (existing === null) {
+        return executor
+          .insert(products)
+          .values({ ...fields, ...scope, listingTitle: fields.title, firstSeenAt: seenAt, lastSeenAt: seenAt, createdAt: now, updatedAt: now })
+          .returning()
+          .get()
+      }
+      if (seenAt < existing.lastSeenAt) {
+        if (seenAt >= existing.firstSeenAt) return existing
+        return executor
+          .update(products)
+          .set({ firstSeenAt: seenAt, categoryId: existing.categoryId ?? scope.categoryId, updatedAt: now })
+          .where(eq(products.id, existing.id))
+          .returning()
+          .get()
+      }
+      return executor
+        .update(products)
+        .set({
+          title: fields.title,
+          listingTitle: fields.title,
+          url: fields.url,
+          brandRaw: fields.brandRaw ?? existing.brandRaw,
+          modelRaw: fields.modelRaw ?? existing.modelRaw,
+          upc: fields.upc ?? existing.upc,
+          categoryId: existing.categoryId ?? scope.categoryId,
+          status: seenAt > existing.lastSeenAt ? 'active' : existing.status,
+          lastSeenAt: seenAt,
+          updatedAt: now,
+        })
+        .where(eq(products.id, existing.id))
+        .returning()
+        .get()
+    },
+
+    /** How many products of a retailer are real, and how many are made-up development rows. */
+    countBySimulated: (retailerId: number): Readonly<{ real: number; simulated: number }> => {
+      const rows = executor
+        .select({ isSimulated: products.isSimulated, count: sql<number>`count(*)` })
+        .from(products)
+        .where(eq(products.retailerId, retailerId))
+        .groupBy(products.isSimulated)
+        .all()
+      const countOf = (isSimulated: boolean): number => rows.find((row) => row.isSimulated === isSimulated)?.count ?? 0
+      return { real: countOf(false), simulated: countOf(true) }
     },
 
     /**

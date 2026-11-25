@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { RunStatus } from '@/core/runs/stepper'
 import type { RunSummary } from '@/db/queries/pipeline-status'
 import { formatDateTime, formatDuration } from '@/lib/format'
@@ -33,7 +34,11 @@ export function RunHistory({ history, asOf }: Readonly<{ history: readonly RunSu
       <tbody>
         {history.map((run) => (
           <tr key={run.id} className="border-t">
-            <td className="py-1.5 pr-4 tabular-nums">{run.id}</td>
+            <td className="py-1.5 pr-4 tabular-nums">
+              <Link href={`/runs/${run.id}`} className="underline underline-offset-4" aria-label={`Details of run ${run.id}`}>
+                {run.id}
+              </Link>
+            </td>
             <td className="py-1.5 pr-4">{formatDateTime(run.startedAt)}</td>
             <td className="py-1.5 pr-4 tabular-nums">{formatDuration((run.finishedAt ?? asOf) - run.startedAt)}</td>
             <td className="py-1.5 pr-4">{TRIGGER_LABELS[run.trigger]}</td>

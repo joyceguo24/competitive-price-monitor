@@ -12,7 +12,8 @@ export type FetchTaskInput = Readonly<{
   productId?: number | null
 }>
 
-export type FetchSuccess = Readonly<{ jobId: number; snapshotId: number; httpStatus: number; fetchedAt: number }>
+/** `httpStatus` is null for an imported file: nothing was called, so nothing counts against a call budget. */
+export type FetchSuccess = Readonly<{ jobId: number; snapshotId: number; httpStatus: number | null; fetchedAt: number }>
 export type FetchFailure = Readonly<{
   jobId: number
   status: 'failed' | 'blocked' | 'pending'
@@ -67,6 +68,15 @@ export function createFetchTaskRepository(executor: Executor) {
           fetchedAt: success.fetchedAt,
           attempts: sql`${fetchTasks.attempts} + 1`,
         })
+        .where(eq(fetchTasks.id, id))
+        .run()
+    },
+
+    /** Settles a task that needed no work, such as a file whose content was imported before. */
+    markSkipped: (id: number, skip: Readonly<{ jobId: number; outcomeCode: string }>): void => {
+      executor
+        .update(fetchTasks)
+        .set({ status: 'skipped', jobId: skip.jobId, outcomeCode: skip.outcomeCode, httpStatus: null })
         .where(eq(fetchTasks.id, id))
         .run()
     },

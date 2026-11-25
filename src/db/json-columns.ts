@@ -46,6 +46,9 @@ export const jobParamsSchema = z.object({
 })
 export type JobParams = z.infer<typeof jobParamsSchema>
 
+/** What a finished job counted (`jobs.stats`): whole numbers by name. */
+export const jobStatsSchema = z.object({ schema_version: z.literal(1) }).catchall(z.number())
+
 /** What a detail response said about a product, in the source's own words. Normalized in P0.5. */
 export const rawAttributesSchema = z.object({
   schema_version: z.literal(1),

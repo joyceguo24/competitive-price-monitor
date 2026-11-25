@@ -50,7 +50,7 @@ function describeProgress(step: StepView): string | null {
   return `${jobs}. ${stage}${tasks}`
 }
 
-function JobStep({ step, index }: Readonly<{ step: StepView; index: number }>) {
+function JobStep({ step, index, runId }: Readonly<{ step: StepView; index: number; runId: number | null }>) {
   const statusLabel = STATUS_LABELS[step.status]
   const progress = describeProgress(step)
   const duration = formatDuration(step.durationMs)
@@ -61,7 +61,19 @@ function JobStep({ step, index }: Readonly<{ step: StepView; index: number }>) {
       </div>
       {progress !== null && <p className="text-xs text-muted-foreground">{progress}</p>}
       {duration !== null && <p className="text-xs text-muted-foreground tabular-nums">{duration}</p>}
-      {step.hasWarning && <p className="text-xs">Finished with gaps: some items could not be collected.</p>}
+      {step.hasWarning && (
+        <p className="text-xs">
+          Finished with something to check: an item was left out, or a price needs confirming.
+          {runId === null ? null : (
+            <>
+              {' '}
+              <Link href={`/runs/${runId}`} className="underline underline-offset-4">
+                See the details
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       {step.status === 'stalled' && (
         <p className="text-xs text-destructive">No sign of life from the worker for over a minute.</p>
       )}
@@ -100,12 +112,12 @@ function SetupStep({ setup }: Readonly<{ setup: SetupCheck }>) {
 }
 
 /** The five pipeline steps: the category setup, then the four that run jobs. */
-export function Stepper({ setup, steps }: Readonly<{ setup: SetupCheck; steps: readonly StepView[] }>) {
+export function Stepper({ setup, steps, runId }: Readonly<{ setup: SetupCheck; steps: readonly StepView[]; runId: number | null }>) {
   return (
     <ol aria-label="Pipeline steps" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <SetupStep setup={setup} />
       {steps.map((step, position) => (
-        <JobStep key={step.key} step={step} index={position + 2} />
+        <JobStep key={step.key} step={step} index={position + 2} runId={runId} />
       ))}
     </ol>
   )

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import { createProductRepository } from '@/db/repositories/products'
 import { products } from '@/db/schema'
 import { createLogger, silentLogger } from '@/lib/logger'
 import { createProviderConnector, createStageHandlers } from '@/pipeline/stages/handlers'
-import { createStageHarness, type StageHarness } from './stage-helpers'
+import { createStageHarness, LOWES_STORE, sheetText, type StageHarness } from './stage-helpers'
 
 const REPLAY_DIR = 'tests/fixtures/replay/homedepot'
 const never = new AbortController().signal
@@ -84,15 +84,39 @@ describe('stage handlers', () => {
     expect(createProductRepository(harness.database.db).findByExternalId(harness.homeDepot.id, '100232088')?.upc).toBe('00039800068194')
   })
 
-  it("keeps the hand-entered retailer's steps as placeholders, and the later steps too", async () => {
-    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger })
+  it("reads the hand-entered retailer's price sheets from the data folder, without a key or a call", async () => {
+    harness.setStore(harness.lowes, LOWES_STORE)
+    mkdirSync(path.join(dataDir, 'import', 'lowes'), { recursive: true })
+    writeFileSync(path.join(dataDir, 'import', 'lowes', 'week-1.csv'), sheetText([{ item_number: '1001' }, { item_number: '1002', price: 'x' }]))
+    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger, now: harness.now })
     const lowesJob = harness.startJob('acquire', harness.lowes)
-    const ticks = { ticks: DEFAULTS.worker.noopStage.ticks }
-    expect(await handlers.acquire(harness.context(lowesJob))).toEqual({ status: 'succeeded', stats: ticks })
-    expect(await handlers.extract(harness.context(harness.jobOf(lowesJob.pipelineRunId, 'extract', harness.lowes)))).toEqual({
-      status: 'succeeded',
-      stats: ticks,
+    expect(await handlers.acquire(harness.context(lowesJob))).toMatchObject({ status: 'succeeded', stats: { files_new: 1 } })
+    const extractJob = harness.jobOf(lowesJob.pipelineRunId, 'extract', harness.lowes)
+    expect(await handlers.extract(harness.context(extractJob))).toMatchObject({
+      status: 'partial',
+      errorCode: 'rows_rejected',
+      stats: { rows_imported: 1, rows_rejected: 1 },
     })
+    expect(createProductRepository(harness.database.db).findByExternalId(harness.lowes.id, '1001')?.isSimulated).toBe(false)
+  })
+
+  it('reads only the made-up sheet when LOWES_IMPORT_SOURCE is simulated', async () => {
+    mkdirSync(path.join(dataDir, 'simulated'), { recursive: true })
+    copyFileSync('data/simulated/lowes-batteries-simulated.csv', path.join(dataDir, 'simulated', 'lowes-batteries-simulated.csv'))
+    harness.advance(24 * 60 * 60 * 1000)
+    const handlers = createStageHandlers({ db: harness.database.db, env: env({ LOWES_IMPORT_SOURCE: 'simulated' }), log: silentLogger, now: harness.now })
+    const lowesJob = harness.startJob('acquire', harness.lowes)
+    expect(await handlers.acquire(harness.context(lowesJob))).toMatchObject({ status: 'succeeded', stats: { files_new: 1 } })
+    const extractJob = harness.jobOf(lowesJob.pipelineRunId, 'extract', harness.lowes)
+    expect(await handlers.extract(harness.context(extractJob))).toMatchObject({ status: 'succeeded', stats: { rows_imported: 154 } })
+  })
+
+  it('keeps the later steps as placeholders, and a job that names no retailer too', async () => {
+    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger })
+    const job = harness.startJob('acquire')
+    const ticks = { ticks: DEFAULTS.worker.noopStage.ticks }
+    expect(await handlers.acquire(harness.context({ ...job, retailerId: null }))).toEqual({ status: 'succeeded', stats: ticks })
+    expect(await handlers.normalize(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
     expect(Object.keys(handlers).sort()).toEqual(['acquire', 'compare', 'extract', 'match', 'normalize', 'recommend', 'simulate_costs'])
   })
 

@@ -4,6 +4,7 @@ import type { Executor } from '../connection'
 import { parseJsonColumn, rawAttributesSchema } from '../json-columns'
 import { createPriceObservationRepository, type PriceObservation } from '../repositories/price-observations'
 import { createRetailerRepository } from '../repositories/retailers'
+import { createSheetImportRepository } from '../repositories/sheet-imports'
 import { priceObservations, products, retailers } from '../schema'
 
 /** What the Products page shows: every collected product with its latest price, and one product in full. */
@@ -57,9 +58,14 @@ export type ProductDetail = ProductRow &
     firstSeenAt: number
     lastSeenAt: number
     detailsFetchedAt: number | null
+    /** True when the retailer's prices are typed into a price sheet rather than collected. */
+    isHandEntered: boolean
     /** Current observations, newest first. */
-    history: readonly PriceObservation[]
+    history: readonly PriceHistoryRow[]
   }>
+
+/** One recorded price. `needsConfirmation`: the import flagged it and nobody has confirmed it yet. */
+export type PriceHistoryRow = PriceObservation & Readonly<{ needsConfirmation: boolean }>
 
 /** The newest observation of a product that no later parser version has replaced. */
 const latestObservation = sql`${priceObservations.id} = (
@@ -175,6 +181,7 @@ export function loadProductDetail(executor: Executor, productId: number, history
   const row = joined(executor).where(eq(products.id, productId)).orderBy(desc(products.id)).get()
   const product = executor.select().from(products).where(eq(products.id, productId)).get()
   if (row === undefined || product === undefined) return null
+  const warnings = createSheetImportRepository(executor)
   const raw = product.rawAttributes === null ? null : parseJsonColumn(rawAttributesSchema, product.rawAttributes, 'products.raw_attributes')
   return {
     ...toRow(row),
@@ -186,6 +193,9 @@ export function loadProductDetail(executor: Executor, productId: number, history
     firstSeenAt: product.firstSeenAt,
     lastSeenAt: product.lastSeenAt,
     detailsFetchedAt: product.detailsFetchedAt,
-    history: createPriceObservationRepository(executor).findCurrentByProduct(productId, historyLimit),
+    isHandEntered: createRetailerRepository(executor).findById(product.retailerId)?.acquireMode === 'import',
+    history: createPriceObservationRepository(executor)
+      .findCurrentByProduct(productId, historyLimit)
+      .map((row) => ({ ...row, needsConfirmation: warnings.hasOpenWarning(row.id) })),
   }
 }

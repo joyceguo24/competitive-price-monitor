@@ -1,10 +1,10 @@
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createReplaySource } from '@/acquire/replay-source'
 import { createSerpApiSource, type SerpApiSourceOptions } from '@/acquire/serpapi-source'
-import { createSnapshotStore, SnapshotIntegrityError, SnapshotPathError } from '@/acquire/snapshot-store'
+import { contentHashOf, createSnapshotStore, SnapshotIntegrityError, SnapshotPathError } from '@/acquire/snapshot-store'
 import { SourceError } from '@/acquire/source'
 import { createRetailerRepository } from '@/db/repositories/retailers'
 import { seedDatabase } from '@/db/seed'
@@ -269,6 +269,22 @@ describe('snapshot store', () => {
     const store = createSnapshotStore(rawDirectory)
     const snapshot = store.save(database.db, capture(`{"link":"https://x.test/?api_key=${KEY}&q=1"}`))
     expect(store.read(snapshot)).toBe('{"link":"https://x.test/?api_key=[redacted]&q=1"}')
+  })
+
+  it('keeps a hand-entered sheet as it was saved, apart from a configured credential', () => {
+    vi.stubEnv('SERPAPI_KEY', KEY)
+    try {
+      const store = createSnapshotStore(rawDirectory)
+      const text = `title,link\nBattery token=5,https://www.lowes.com/pd/1?key=abc\nPasted ${KEY} by mistake,x\n`
+      const snapshot = store.save(database.db, capture(text, { captureMode: 'import', extension: 'csv' }))
+      expect(store.read(snapshot)).toBe(text.replace(KEY, '[redacted]'))
+      expect(snapshot.path).toMatch(/\.csv$/)
+      expect(snapshot.contentHash).toBe(contentHashOf(text, 'import'))
+      // A response is scrubbed harder: anything shaped like a key in a link goes.
+      expect(contentHashOf(text, 'api')).not.toBe(snapshot.contentHash)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('never writes or reads outside the archive folder', () => {

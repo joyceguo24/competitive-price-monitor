@@ -53,6 +53,24 @@ export const DEFAULTS = Object.freeze({
     /** A run that would delist more than this share of the active products delists none and says so. */
     maxDelistShareBps: 2_000,
   }),
+  priceSheet: Object.freeze({
+    /** Under the data folder: `import/<retailer>/` holds the sheets to import. */
+    importFolder: 'import',
+    /** A sheet larger than this is refused. A year of weekly battery prices is far smaller. */
+    maxFileBytes: 2_000_000,
+    /** More sheets than this waiting at once is refused whole. */
+    maxFiles: 20,
+    maxRows: 5_000,
+    /** A price outside these bounds is far more likely a typing slip than a battery price. */
+    minPriceCents: 50,
+    maxPriceCents: 100_000,
+    /** A price that moved by more than this since the last one is flagged for confirmation. */
+    largeMoveBps: 5_000,
+    /** Row problems kept per sheet. A sheet with more is counted in full but listed up to here. */
+    maxIssuesPerSheet: 1_000,
+    /** The made-up development sheet. It lives outside the import folder and carries its own store. */
+    simulated: Object.freeze({ folder: 'simulated', fileName: 'lowes-batteries-simulated.csv', storeNumber: 'SIM-0000', archiveSuffix: '-simulated' }),
+  }),
   pricing: Object.freeze({
     floorMarginBps: 1_500,
     maxChangeBps: 1_500,
@@ -91,6 +109,8 @@ export const DEFAULTS = Object.freeze({
     productListLimit: 500,
     /** Price observations shown in a product's detail. */
     productHistoryLimit: 10,
+    /** Row problems shown per imported sheet on a run's page; the count of the rest is stated. */
+    importIssueLimit: 200,
   }),
 })
 

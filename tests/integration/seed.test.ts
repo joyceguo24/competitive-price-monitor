@@ -80,4 +80,17 @@ describe('seedDatabase', () => {
       .flatMap((retailer) => retailer.allowedHosts)
     expect(hosts).toEqual(['serpapi.com'])
   })
+
+  it('sets the Lowe\'s store when one is given, and changes nothing when seeded again with the same one', () => {
+    seedDatabase(database.db, FIXED_NOW, { lowesStoreNumber: '0432' })
+    const retailerRepository = createRetailerRepository(database.db)
+    expect(retailerRepository.findBySlug('lowes')?.storeId).toBe('0432')
+    expect(retailerRepository.findBySlug('homedepot')?.storeId).toBe('6891')
+    const before = dump(database)
+    expect(seedDatabase(database.db, FIXED_NOW + 1, { lowesStoreNumber: '0432' })).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
+    expect(dump(database)).toEqual(before)
+    // The store lives in the environment file: seeding without it takes it away again.
+    expect(seedDatabase(database.db, FIXED_NOW + 2)).toMatchObject({ updated: 1 })
+    expect(retailerRepository.findBySlug('lowes')?.storeId).toBeNull()
+  })
 })

@@ -9,7 +9,7 @@ test('categories lists both retailers and the battery tree', async ({ page }) =>
   await expect(homeDepot).toContainText('6891')
   const lowes = retailers.getByRole('row', { name: /Lowe's/ })
   await expect(lowes).toContainText('Hand-entered file')
-  await expect(lowes).toContainText('Not set')
+  await expect(lowes).toContainText('1234')
 
   const tree = page.getByRole('region', { name: 'Category tree' })
   await expect(tree.getByRole('rowheader')).toHaveText([

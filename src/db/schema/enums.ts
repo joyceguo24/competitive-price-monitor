@@ -36,6 +36,8 @@ export const COST_SOURCES = ['simulated'] as const
 export const STRATEGY_TYPES = ['match', 'beat_pct', 'beat_abs'] as const
 export const COMPARISON_POSITIONS = ['cheaper', 'parity', 'pricier', 'not_comparable'] as const
 export const RECOMMENDATION_ACTIONS = ['decrease', 'increase', 'hold'] as const
+/** `error`: the row was left out. `warning`: the row was imported and needs confirming. */
+export const ISSUE_SEVERITIES = ['error', 'warning'] as const
 export const RECOMMENDATION_STATUSES = ['proposed', 'accepted', 'dismissed'] as const
 
 const ENUM_VALUE = /^[a-z_]+$/

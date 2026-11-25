@@ -2,7 +2,7 @@
 
 `lowes-batteries-simulated.csv` is **made-up data for building and testing the import path**. It is not a record of anything Lowe's sells or charges. Nothing in it was read from lowes.com.
 
-Written 2026-11-24. Same columns as `data/lowes-batteries-template.csv`.
+Written 2026-11-24; a second, earlier week added 2026-11-25. Same columns as `data/lowes-batteries-template.csv`.
 
 ## What is real and what is not
 
@@ -16,7 +16,9 @@ Written 2026-11-24. Same columns as `data/lowes-batteries-template.csv`.
 
 ## Mix
 
-77 rows: AA 21, AAA 17, C 7, D 7, 9V 9, coin and button 11, specialty (123, A23, AAAA, N) 5.
+154 rows: the same 77 products on two dates, 2026-11-17 and 2026-11-24. The earlier week is derived from the later one, and is just as invented: the 7 products on sale in the later week are at their full price, 8 products are $0.50 cheaper, 7 are $1.00 dearer, and all are in stock. No price moves by half or more, so none is flagged for confirmation.
+
+The 77 products: AA 21, AAA 17, C 7, D 7, 9V 9, coin and button 11, specialty (123, A23, AAAA, N) 5.
 
 The mix is chosen to exercise matching: same product and pack as Home Depot, same line in a different pack size, same size from a different brand, and products Home Depot's saved responses do not contain.
 

@@ -7,7 +7,7 @@ const IDLE_WATCH_MS = 5_000
 
 test.describe.configure({ mode: 'serial' })
 
-test('before the first run the stepper shows the plan and what setup lacks', async ({ page }) => {
+test('before the first run the stepper shows the plan and that setup is ready', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Pipeline' })).toBeVisible()
   await expect(page.getByRole('status')).toHaveText('No run yet for Batteries.')
@@ -15,9 +15,7 @@ test('before the first run the stepper shows the plan and what setup lacks', asy
     'Categories',
     ...JOB_STEPS,
   ])
-  await expect(page.getByRole('listitem', { name: 'Categories: Needs attention' })).toContainText(
-    "Lowe's has no store set",
-  )
+  await expect(page.getByRole('listitem', { name: 'Categories: Ready' })).toBeVisible()
   for (const step of JOB_STEPS) {
     await expect(page.getByRole('listitem', { name: `${step}: Not started` })).toBeVisible()
   }
@@ -30,8 +28,9 @@ test('starting a run drives every step to done without a reload', async ({ page 
 
   await expect(page.getByRole('status')).toContainText('Run 1: Running')
   await expect(page.getByRole('button', { name: 'Cancel run' })).toBeVisible()
-  // The worker picks the job up and reports progress through the polling endpoint.
-  await expect(page.getByRole('listitem', { name: 'Collect: Running' })).toContainText(/of 6 jobs/)
+  // The worker picks a job up and reports progress through the polling endpoint. Collecting takes about a
+  // second on saved responses, so whichever step is in hand when the page next asks is the one that shows.
+  await expect(page.getByRole('listitem', { name: /: Running$/ })).toContainText(/of \d jobs?/)
   await expect(page.getByText('The background worker is not running')).toHaveCount(0)
 
   await expect(page.getByRole('status')).toContainText('Run 1: Succeeded', { timeout: RUN_TIMEOUT_MS })
@@ -57,12 +56,14 @@ test('a run can be cancelled, and a new one started after it', async ({ page }) 
   await page.goto('/')
   await page.getByRole('button', { name: 'Start new run' }).click()
   await expect(page.getByRole('status')).toContainText('Run 2: Running')
-  await expect(page.getByRole('listitem', { name: 'Collect: Running' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: /: Running$/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await expect(page.getByRole('status')).toContainText('Run 2: Cancelled', { timeout: RUN_TIMEOUT_MS })
-  await expect(page.getByRole('listitem', { name: 'Collect: Cancelled' })).toBeVisible()
-  await expect(page.getByRole('listitem', { name: 'Match: Not started' })).toBeVisible()
+  // The step in hand shows as cancelled, or none does when the cancel landed between two jobs. Nothing later started.
+  await expect(page.getByRole('listitem', { name: 'Recommend: Not started' })).toBeVisible()
+  expect(await page.getByRole('listitem', { name: /: Cancelled$/ }).count()).toBeLessThanOrEqual(1)
+  await expect(page.getByRole('listitem', { name: /: (Running|Waiting)$/ })).toHaveCount(0)
   const history = page.getByRole('region', { name: 'Run history' })
   await expect(history.getByRole('row').nth(1)).toContainText('Cancelled')
   await expect(history.getByRole('row').nth(2)).toContainText('Succeeded')

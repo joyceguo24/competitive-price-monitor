@@ -38,10 +38,11 @@ export function PipelinePanel({ initial, pollMs }: Readonly<{ initial: Dashboard
           </p>
         )}
         {pollError !== null && <p className="text-sm text-destructive">{pollError}</p>}
-        <Stepper setup={status.setup} steps={status.steps} />
+        <Stepper setup={status.setup} steps={status.steps} runId={status.run?.id ?? null} />
         <p className="text-xs text-muted-foreground">
-          Collect, Match, Compare and Recommend run placeholder jobs for now. They do no work yet; each is replaced
-          by the real stage as it is built.
+          Collect is real: it reads Lowe&apos;s price sheets and collects Home Depot prices. Its last job (normalize)
+          and Match, Compare and Recommend run placeholder jobs for now; each is replaced by the real stage as it is
+          built.
         </p>
       </section>
       <section aria-labelledby="history-heading">

@@ -16,6 +16,14 @@ export function formatDuration(ms: number | null): string | null {
 // A fixed locale, so the server and the browser always render the same text.
 const dateTimeFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
+// Hand-entered prices carry a date and no time; they are stored at noon UTC, so UTC gives the date that was typed.
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+
+/** The calendar date of a moment that stands for a whole day. */
+export function formatDate(epochMs: number): string {
+  return dateFormat.format(new Date(epochMs))
+}
+
 export function formatDateTime(epochMs: number): string {
   return dateTimeFormat.format(new Date(epochMs))
 }

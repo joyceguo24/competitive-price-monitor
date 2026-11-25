@@ -12,6 +12,8 @@ import { createNoopHandlers } from '../noop-stage'
 import type { StageHandler, StageHandlers } from '../stage'
 import { createAcquireStage } from './acquire'
 import { createExtractStage } from './extract'
+import { createImportAcquireStage } from './import-acquire'
+import { createImportExtractStage } from './import-extract'
 import type { ConnectProvider } from './provider'
 
 /** The stages the worker runs. Stages not built yet stay placeholders (normalize onward: P0.5 to P0.7). */
@@ -79,16 +81,20 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
     now,
     log,
   })
+  const importDeps = { db, snapshots, dataDir: env.dataDir, source: env.lowesImportSource, settings: DEFAULTS.priceSheet, now, log }
+  const importAcquire = createImportAcquireStage(importDeps)
+  const importExtract = createImportExtractStage(importDeps)
   const placeholders = createNoopHandlers(DEFAULTS.worker.noopStage)
-  // Prices entered by hand are imported in P0.4; until then that retailer's steps stay placeholders.
-  const forApiRetailers = (real: StageHandler, placeholder: StageHandler): StageHandler => (context) => {
+  // A retailer's prices come from a data API or from a hand-entered sheet; each has its own two stages.
+  const byAcquireMode = (api: StageHandler, imported: StageHandler, placeholder: StageHandler): StageHandler => (context) => {
     const retailerId = context.job.retailerId
     const retailer = retailerId === null ? null : createRetailerRepository(db).findById(retailerId)
-    return retailer?.acquireMode === 'api' ? real(context) : placeholder(context)
+    if (retailer === null) return placeholder(context)
+    return retailer.acquireMode === 'api' ? api(context) : imported(context)
   }
   return Object.freeze({
     ...placeholders,
-    acquire: forApiRetailers(acquire, placeholders.acquire),
-    extract: forApiRetailers(extract, placeholders.extract),
+    acquire: byAcquireMode(acquire, importAcquire, placeholders.acquire),
+    extract: byAcquireMode(extract, importExtract, placeholders.extract),
   })
 }

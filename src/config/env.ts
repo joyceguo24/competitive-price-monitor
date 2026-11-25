@@ -8,6 +8,11 @@ import { z } from 'zod'
 
 export const LLM_MODELS = ['claude-opus-5-5', 'claude-haiku-5-5'] as const
 
+/** `folder`: real price sheets from the import folder. `simulated`: the made-up development sheet, never real prices. */
+export const IMPORT_SOURCES = ['folder', 'simulated'] as const
+export type ImportSource = (typeof IMPORT_SOURCES)[number]
+
+const LOWES_STORE_NUMBER = /^\d{1,6}$/
 const MAX_LLM_RUN_CAP_USD = 100
 const MAX_DETAIL_CALLS_PER_RUN = 250
 
@@ -26,6 +31,15 @@ const envSchema = z.object({
   SERPAPI_MONTHLY_CALL_BUDGET: z.coerce.number().int().positive().default(250),
   SERPAPI_MAX_DETAIL_CALLS_PER_RUN: z.coerce.number().int().nonnegative().max(MAX_DETAIL_CALLS_PER_RUN).optional(),
   ACQUIRE_REPLAY_DIR: optionalSecret,
+  /** Digits only, kept as text: a store number can start with a zero. */
+  LOWES_STORE_NUMBER: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().regex(LOWES_STORE_NUMBER).optional(),
+  ),
+  LOWES_IMPORT_SOURCE: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.enum(IMPORT_SOURCES).default('folder'),
+  ),
   SIMULATION_SEED: z.coerce.number().int().nonnegative().default(20261124),
 })
 
@@ -41,6 +55,9 @@ export type AppEnv = Readonly<{
   serpApiMaxDetailCallsPerRun: number | undefined
   /** When set, collection answers from saved responses in this folder instead of the network. */
   acquireReplayDir: string | undefined
+  /** The Lowe's store the hand-entered prices are read from. Applied to the database by the seed. */
+  lowesStoreNumber: string | undefined
+  lowesImportSource: ImportSource
   simulationSeed: number
 }>
 
@@ -72,6 +89,8 @@ export function loadEnv(source: Readonly<Record<string, string | undefined>> = p
     serpApiMonthlyCallBudget: values.SERPAPI_MONTHLY_CALL_BUDGET,
     serpApiMaxDetailCallsPerRun: values.SERPAPI_MAX_DETAIL_CALLS_PER_RUN,
     acquireReplayDir: values.ACQUIRE_REPLAY_DIR,
+    lowesStoreNumber: values.LOWES_STORE_NUMBER,
+    lowesImportSource: values.LOWES_IMPORT_SOURCE,
     simulationSeed: values.SIMULATION_SEED,
   })
 }

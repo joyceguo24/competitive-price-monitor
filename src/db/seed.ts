@@ -1,5 +1,6 @@
 import {
   BATTERIES_MATCHING_PROFILE,
+  SELF_RETAILER_SLUG,
   SEED_CATEGORIES,
   SEED_RETAILER_CATEGORIES,
   SEED_RETAILERS,
@@ -69,11 +70,20 @@ function seedRetailerCategories(tx: Executor): readonly Outcome[] {
   })
 }
 
+export type SeedOptions = Readonly<{
+  /** The Lowe's store the hand-entered prices come from (`LOWES_STORE_NUMBER`). */
+  lowesStoreNumber?: string
+}>
+
+/** Our own store is named on this computer, not in the seed data: it is whichever store the prices are read at. */
+const storeOf = (retailer: (typeof SEED_RETAILERS)[number], options: SeedOptions): string | null =>
+  retailer.slug === SELF_RETAILER_SLUG ? (options.lowesStoreNumber ?? retailer.storeId) : retailer.storeId
+
 /**
  * Loads the reference data in one transaction. Running it again with the same
  * seed data changes no row, including no timestamp.
  */
-export function seedDatabase(db: Db, now: number = Date.now()): SeedSummary {
+export function seedDatabase(db: Db, now: number = Date.now(), options: SeedOptions = {}): SeedSummary {
   return writeTransaction(db, (tx) => {
     const retailerRepository = createRetailerRepository(tx)
     const categoryRepository = createCategoryRepository(tx)
@@ -81,7 +91,8 @@ export function seedDatabase(db: Db, now: number = Date.now()): SeedSummary {
     const outcomes: readonly Outcome[] = [
       ...SEED_RETAILERS.map(
         (retailer) =>
-          retailerRepository.upsertBySlug({ ...retailer, allowedHosts: [...retailer.allowedHosts] }, now).outcome,
+          retailerRepository.upsertBySlug({ ...retailer, allowedHosts: [...retailer.allowedHosts], storeId: storeOf(retailer, options) }, now)
+            .outcome,
       ),
       ...SEED_CATEGORIES.map(
         (category) =>

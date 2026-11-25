@@ -12,6 +12,7 @@ describe('loadEnv', () => {
       anthropicApiKey: undefined,
       serpApiKey: undefined,
       serpApiMonthlyCallBudget: 250,
+      lowesImportSource: 'folder',
       simulationSeed: 20261124,
     })
   })
@@ -65,5 +66,23 @@ describe('loadEnv', () => {
 
   it('rejects an LLM model outside the allowed list', () => {
     expect(() => loadEnv({ LLM_MODEL: 'some-other-model' })).toThrow(EnvError)
+  })
+
+  it('reads the Lowe\'s store number as text and where price sheets come from', () => {
+    expect(loadEnv({})).toMatchObject({ lowesStoreNumber: undefined, lowesImportSource: 'folder' })
+    expect(loadEnv({ LOWES_STORE_NUMBER: ' 0432 ', LOWES_IMPORT_SOURCE: 'simulated' })).toMatchObject({
+      lowesStoreNumber: '0432',
+      lowesImportSource: 'simulated',
+    })
+    expect(loadEnv({ LOWES_STORE_NUMBER: '  ', LOWES_IMPORT_SOURCE: ' ' })).toMatchObject({ lowesStoreNumber: undefined, lowesImportSource: 'folder' })
+  })
+
+  it.each([
+    ['LOWES_STORE_NUMBER', 'SIM-0000'],
+    ['LOWES_STORE_NUMBER', '12 34'],
+    ['LOWES_STORE_NUMBER', '1234567'],
+    ['LOWES_IMPORT_SOURCE', 'anywhere'],
+  ])('rejects %s=%s', (name, value) => {
+    expect(() => loadEnv({ [name]: value })).toThrow(new EnvError([name]))
   })
 })

@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createReplaySource, type ReplayAnswer, type ReplaySource } from '@/acquire/replay-source'
 import { createSnapshotStore, type SnapshotStore } from '@/acquire/snapshot-store'
+import { DEFAULTS } from '@/config/defaults'
 import { parseRequestSpec } from '@/core/sources/serpapi-request'
 import { createJobRepository, type Job } from '@/db/repositories/jobs'
 import { createRetailerRepository, type Retailer } from '@/db/repositories/retailers'
@@ -11,6 +12,7 @@ import { seedDatabase } from '@/db/seed'
 import { silentLogger } from '@/lib/logger'
 import type { AcquireDeps, AcquireLimits } from '@/pipeline/stages/acquire'
 import type { ExtractDeps } from '@/pipeline/stages/extract'
+import type { ImportDeps } from '@/pipeline/stages/import-settings'
 import type { AcquireProvider } from '@/pipeline/stages/provider'
 import type { StageContext } from '@/pipeline/stage'
 import { createTestDatabase, FIXED_NOW, type TestDatabase } from './helpers'
@@ -116,6 +118,45 @@ export function catalogSource(ids: readonly string[], override: Override = () =>
   })
 }
 
+export const SHEET_COLUMNS = [
+  'observed_date',
+  'store_number',
+  'item_number',
+  'product_url',
+  'title',
+  'brand',
+  'model_number',
+  'upc',
+  'price',
+  'was_price',
+  'in_stock',
+] as const
+export type SheetCells = Partial<Record<(typeof SHEET_COLUMNS)[number], string>>
+export const LOWES_STORE = '1234'
+
+/** A price sheet as a person would save it: the template's header, then one line per row. */
+export function sheetText(rows: readonly SheetCells[]): string {
+  const lines = rows.map((cells) => {
+    const item = cells.item_number ?? '5001234'
+    const filled: Required<SheetCells> = {
+      observed_date: '2026-11-17',
+      store_number: LOWES_STORE,
+      item_number: item,
+      product_url: `https://www.lowes.com/pd/battery/${item}`,
+      title: `Battery ${item}`,
+      brand: 'Energizer',
+      model_number: `M-${item}`,
+      upc: '',
+      price: '16.98',
+      was_price: '',
+      in_stock: 'yes',
+      ...cells,
+    }
+    return SHEET_COLUMNS.map((column) => filled[column]).join(',')
+  })
+  return [SHEET_COLUMNS.join(','), ...lines].join('\n')
+}
+
 export const TEST_LIMITS: AcquireLimits = {
   monthlyBudget: 250,
   hourlyLimit: 50,
@@ -150,6 +191,15 @@ export type StageHarness = Readonly<{
   context: (job: Job, options?: ContextOptions) => StageContext
   acquireDeps: (source: ReplaySource, overrides?: AcquireOverrides) => AcquireDeps
   extractDeps: (overrides?: Partial<ExtractDeps>) => ExtractDeps
+  /** Where the raw archive keeps its files. */
+  rawDirectory: string
+  /** A throwaway data folder: price sheets are read from `import/<retailer>/` under it. */
+  dataDir: string
+  /** Saves a file under the data folder, by default into the Lowe's import folder. Returns its path. */
+  writeSheet: (name: string, content: string | Uint8Array, folder?: string) => string
+  /** Sets the store a retailer's prices are read at, as the seed does from the environment file. */
+  setStore: (retailer: Retailer, storeId: string | null) => void
+  importDeps: (overrides?: Partial<ImportDeps>) => ImportDeps
   destroy: () => void
 }>
 
@@ -157,6 +207,7 @@ export function createStageHarness(): StageHarness {
   const database = createTestDatabase()
   seedDatabase(database.db, FIXED_NOW)
   const rawDirectory = mkdtempSync(path.join(tmpdir(), 'pricing-agent-raw-'))
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'pricing-agent-data-'))
   const snapshots = createSnapshotStore(rawDirectory)
   const retailers = createRetailerRepository(database.db)
   const homeDepot = retailers.findBySlug('homedepot') as Retailer
@@ -217,9 +268,29 @@ export function createStageHarness(): StageHarness {
       log: silentLogger,
       ...overrides,
     }),
+    rawDirectory,
+    dataDir,
+    writeSheet: (name, content, folder = 'import/lowes') => {
+      const target = path.join(dataDir, folder, name)
+      mkdirSync(path.dirname(target), { recursive: true })
+      writeFileSync(target, content)
+      return target
+    },
+    setStore: (retailer, storeId) => void database.sqlite.prepare('update retailers set store_id = ? where id = ?').run(storeId, retailer.id),
+    importDeps: (overrides = {}) => ({
+      db: database.db,
+      snapshots,
+      dataDir,
+      source: 'folder',
+      settings: DEFAULTS.priceSheet,
+      now,
+      log: silentLogger,
+      ...overrides,
+    }),
     destroy: () => {
       database.destroy()
       rmSync(rawDirectory, { recursive: true, force: true })
+      rmSync(dataDir, { recursive: true, force: true })
     },
   })
 }

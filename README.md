@@ -8,9 +8,11 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation), P0.2 (dashboard and job runner) and P0.3 (collecting Home Depot prices) are done. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, and the Products page lists what was collected. The first real run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices) and P0.4 (importing the Lowe's price sheet) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
-Collecting and parsing Home Depot are real. The Lowe's steps and the later steps (normalize, match, compare, recommend) still run placeholder jobs that do no work: importing the Lowe's price sheet is the next step (P0.4).
+P0.4 was checked with a made-up Lowe's sheet (`data/simulated/`), not a real one. Until real Lowe's prices are entered, every Lowe's product in the dashboard is labelled "Simulated", and nothing computed from them says anything about Lowe's real prices.
+
+The later steps (normalize, match, compare, recommend) still run placeholder jobs that do no work. Normalizing products is the next step (P0.5).
 
 ## Setup
 
@@ -47,7 +49,37 @@ One run makes about 20 search calls (one "batteries" search, 24 products a page,
 | Delisting | A product missing from two complete searches in a row is marked delisted. A search that was cut short, came back empty or held an unreadable product delists nothing, and a change that would delist more than 1 active product in 5 at once is held back and reported. |
 | Re-parsing | Every response is kept, so a run can be parsed again without a new call. Parsing an older run again never overwrites newer values. |
 
-The Lowe's steps are still placeholders until the price-sheet import is built (P0.4).
+## Importing Lowe's prices
+
+Lowe's prices are typed into a spreadsheet by hand. No code here reads lowes.com.
+
+1. Put the store number in `.env.local` (`LOWES_STORE_NUMBER=`) and run `npm run setup`.
+2. Copy `data/lowes-batteries-template.csv`, fill in one row per product and date, and save it as **CSV UTF-8** into `data/import/lowes/`. Any file name ending in `.csv` works.
+3. Start a run. The first two jobs read every sheet in the folder.
+4. Open the run from the run history on the Pipeline page. It lists each sheet, how many rows were imported, and every row that was left out, with its line, its column and the reason.
+
+| Rule | What happens |
+|---|---|
+| Bad rows | A row is checked on its own. A bad row is reported and left out; the good rows are imported. Nothing in a row is corrected or guessed. |
+| Store | Every row must carry the store number from `.env.local`. A row for another store is left out. |
+| Limits | A price must be between $0.50 and $1,000, a date cannot be in the future, and an item can appear once per date. A sheet can hold 5,000 rows and 2 MB; the folder can hold 20 sheets. The run page lists up to 200 problems per sheet. |
+| Whole sheet | A sheet whose columns do not match the template, or with an unclosed quotation mark, is refused as a whole and the run page says why. |
+| Importing twice | A sheet is recognized by its content. The same sheet is skipped on later runs, under any file name, and changes nothing. |
+| Reading again | A sheet is read once. If the store number in `.env.local` was wrong and every row was left out, fix it, run `npm run setup`, and the next run reads the sheets again. For any other problem, correct the sheet and save it: a changed sheet is a new sheet. |
+| One store | A database holds one Lowe's store. Once prices are on file, a run with a different store number fails as `other_store` and changes nothing. Use a separate database (`DATABASE_PATH`) for another store. |
+| Next week | Add the new week as a new file, or add rows to the same file. Rows already on file are counted as unchanged; only the new dates add prices. Sheets stay in the folder and are never moved or deleted. |
+| Corrections | A different price for an item and date already on file replaces the earlier one. The earlier one is kept, marked as replaced, and the run page reports the change. Make a correction in the sheet that holds the row: the sheet saved last wins, so an older sheet saved again with the old price puts the old price back. |
+| Two sheets that disagree | If two sheets read in the same run give different prices for one item and date, the second one's row is left out and the run page names the other sheet. Make them agree and save the one you changed. |
+| Large moves | A price more than half away from the item's previous price (or, for a date filled in later, from the next one) is imported and marked "Needs confirmation" on the run page and in the product's price history. The Collect step then says there is something to check. Confirming a price in the dashboard is not built yet. |
+| Made-up rows | Item numbers starting `SIM-` are development data. They are refused in `data/import/lowes/`. |
+
+Excel changes what is typed unless the cells are text. Before typing, select the whole sheet and set the format to **Text**. Otherwise a date such as `2026-11-24` is saved as `11/24/2026`, and a barcode or store number loses its leading zero; those rows are then left out.
+
+### Made-up Lowe's data
+
+Until real Lowe's prices are entered, the worker can use made-up ones. Set `LOWES_IMPORT_SOURCE=simulated` in `.env.local`. The worker then reads only `data/simulated/lowes-batteries-simulated.csv`, takes only `SIM-` rows from it, and never opens `data/import/lowes/`. Every product from it is labelled "Simulated" in the dashboard, and any result computed from it says nothing about Lowe's real prices.
+
+Real and made-up Lowe's prices are refused in the same database: the job fails as `mixed_data`. To switch to real prices later, start a new database (a new `DATABASE_PATH`, then `npm run setup`) and set `LOWES_IMPORT_SOURCE=folder`.
 
 ## Commands
 
@@ -69,7 +101,7 @@ The Lowe's steps are still placeholders until the price-sheet import is built (P
 | Retailer | Source |
 |---|---|
 | The Home Depot | The SerpApi data API, store 6891 (Bronx Terminal). Needs `SERPAPI_KEY` in `.env.local`. |
-| Lowe's | A price sheet entered by hand, using `data/lowes-batteries-template.csv`. |
+| Lowe's | A price sheet entered by hand, using `data/lowes-batteries-template.csv`, saved into `data/import/lowes/`. Needs `LOWES_STORE_NUMBER` in `.env.local`. |
 
 No code in this repository reads lowes.com or homedepot.com. `data/simulated/` holds made-up Lowe's rows for development; see its README.
 
@@ -80,9 +112,9 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 | `src/core/` | Pure logic: money in integer cents, barcodes, text, pricing settings, the run plan and stepper status. Imports nothing else from the app. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
 | `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
-| `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, and the archive under `data/raw/`. |
-| `src/extract/` | Pure parsers: response text in, typed products and prices out. No network, no database. |
-| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot are real (`stages/`); the later stages are placeholders until P0.5 onward. |
+| `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, the import folder reader, and the archive under `data/raw/`. |
+| `src/extract/` | Pure parsers: response or sheet text in, typed products and prices out. No network, no database. |
+| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot and importing Lowe's sheets are real (`stages/`); the later stages are placeholders until P0.5 onward. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
 | `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, and the combined dev command. |
 | `drizzle/` | Generated SQL migrations. Committed. |
