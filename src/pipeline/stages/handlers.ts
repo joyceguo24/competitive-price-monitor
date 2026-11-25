@@ -5,6 +5,8 @@ import { createSerpApiSource } from '@/acquire/serpapi-source'
 import { createSnapshotStore } from '@/acquire/snapshot-store'
 import { DEFAULTS } from '@/config/defaults'
 import type { AppEnv } from '@/config/env'
+import { normalizeProduct } from '@/core/normalize/normalize'
+import { NORMALIZER_VERSION } from '@/core/normalize/version'
 import type { Db } from '@/db/connection'
 import { createRetailerRepository } from '@/db/repositories/retailers'
 import type { Logger } from '@/lib/logger'
@@ -14,9 +16,10 @@ import { createAcquireStage } from './acquire'
 import { createExtractStage } from './extract'
 import { createImportAcquireStage } from './import-acquire'
 import { createImportExtractStage } from './import-extract'
+import { createNormalizeStage } from './normalize'
 import type { ConnectProvider } from './provider'
 
-/** The stages the worker runs. Stages not built yet stay placeholders (normalize onward: P0.5 to P0.7). */
+/** The stages the worker runs. Stages not built yet stay placeholders (match onward: P0.6 and P0.7). */
 
 export type StageHandlerOptions = Readonly<{ db: Db; env: AppEnv; log: Logger; now?: () => number }>
 
@@ -85,6 +88,16 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
   const importDeps = { db, snapshots, dataDir: env.dataDir, source: env.lowesImportSource, settings: DEFAULTS.priceSheet, now, log }
   const importAcquire = createImportAcquireStage(importDeps)
   const importExtract = createImportExtractStage(importDeps)
+  const normalize = createNormalizeStage({
+    db,
+    version: NORMALIZER_VERSION,
+    normalize: normalizeProduct,
+    writeBatchSize: DEFAULTS.normalize.writeBatchSize,
+    minCompleteBps: DEFAULTS.normalize.minCompleteBps,
+    reportLimit: DEFAULTS.normalize.reportLimit,
+    now,
+    log,
+  })
   const placeholders = createNoopHandlers(DEFAULTS.worker.noopStage)
   // A retailer's prices come from a data API or from a hand-entered sheet; each has its own two stages.
   const byAcquireMode = (api: StageHandler, imported: StageHandler, placeholder: StageHandler): StageHandler => (context) => {
@@ -97,5 +110,6 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
     ...placeholders,
     acquire: byAcquireMode(acquire, importAcquire, placeholders.acquire),
     extract: byAcquireMode(extract, importExtract, placeholders.extract),
+    normalize,
   })
 }

@@ -78,6 +78,17 @@ export function cancelRun(db: Db, runId: number, now: number, liveness: Liveness
   })
 }
 
+/** An ended run with nothing queued or running, so a job can be added to it without racing its own jobs. */
+function requireIdleEndedRun(tx: Executor, runId: number, activity: string): PipelineRun {
+  const run = createPipelineRunRepository(tx).findById(runId)
+  if (run === null) throw new DbError('not_found', `Run ${runId} does not exist`)
+  if (run.finishedAt === null) throw new DbError('run_already_active', `Run ${runId} is still in progress`)
+  if (createJobRepository(tx).findByRun(runId).some((job) => job.status === 'queued' || job.status === 'running')) {
+    throw new DbError('run_already_active', `Run ${runId} is already being ${activity}`)
+  }
+  return run
+}
+
 /**
  * Queues the parsing of an ended run's archived responses again: one parse
  * job for each retailer whose responses came from a data API. Parsing reads
@@ -87,13 +98,8 @@ export function cancelRun(db: Db, runId: number, now: number, liveness: Liveness
  */
 export function queueReparse(db: Db, runId: number, now: number): readonly Job[] {
   return writeTransaction(db, (tx) => {
-    const run = createPipelineRunRepository(tx).findById(runId)
-    if (run === null) throw new DbError('not_found', `Run ${runId} does not exist`)
-    if (run.finishedAt === null) throw new DbError('run_already_active', `Run ${runId} is still in progress`)
+    const run = requireIdleEndedRun(tx, runId, 'parsed again')
     const jobs = createJobRepository(tx)
-    if (jobs.findByRun(runId).some((job) => job.status === 'queued' || job.status === 'running')) {
-      throw new DbError('run_already_active', `Run ${runId} is already being parsed again`)
-    }
     const retailers = createRetailerRepository(tx)
     const tasks = createFetchTaskRepository(tx)
     const steps = run.config.plan.flatMap((step, planIndex) => {
@@ -105,6 +111,25 @@ export function queueReparse(db: Db, runId: number, now: number): readonly Job[]
       return hasArchive ? [{ stage: step.stage, retailerId: retailer.id, planIndex }] : []
     })
     if (steps.length === 0) throw new DbError('nothing_to_run', `Run ${runId} has no archived responses to parse`)
+    return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
+  })
+}
+
+/**
+ * Queues the normalizing of every product again: one normalize job for each
+ * retailer in an ended run's plan. Normalizing reads the stored titles and
+ * specification tables, so no call is made, and it writes only the products
+ * whose result changed. Use it after a rule or dictionary change. The run
+ * stays ended as it was; the jobs are added to it.
+ */
+export function queueRenormalize(db: Db, runId: number, now: number): readonly Job[] {
+  return writeTransaction(db, (tx) => {
+    const run = requireIdleEndedRun(tx, runId, 'normalized again')
+    const jobs = createJobRepository(tx)
+    const steps = run.config.plan.flatMap((step, planIndex) =>
+      step.stage === 'normalize' && step.retailerId !== null ? [{ stage: step.stage, retailerId: step.retailerId, planIndex }] : [],
+    )
+    if (steps.length === 0) throw new DbError('nothing_to_run', `Run ${runId} has no normalize step`)
     return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
   })
 }

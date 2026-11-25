@@ -8,11 +8,13 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices) and P0.4 (importing the Lowe's price sheet) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet) and P0.5 (normalizing products) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
 P0.4 was checked with a made-up Lowe's sheet (`data/simulated/`), not a real one. Until real Lowe's prices are entered, every Lowe's product in the dashboard is labelled "Simulated", and nothing computed from them says anything about Lowe's real prices.
 
-The later steps (normalize, match, compare, recommend) still run placeholder jobs that do no work. Normalizing products is the next step (P0.5).
+Of the 461 Home Depot products collected so far, normalizing keeps 156 as consumer batteries to compare and sets 305 aside (chargers, sealed lead-acid batteries, packs made for one device). Of the 156, 151 have a known size, chemistry and pack count.
+
+The later steps (match, compare, recommend) still run placeholder jobs that do no work. Matching products is the next step (P0.6).
 
 ## Setup
 
@@ -81,6 +83,24 @@ Until real Lowe's prices are entered, the worker can use made-up ones. Set `LOWE
 
 Real and made-up Lowe's prices are refused in the same database: the job fails as `mixed_data`. To switch to real prices later, start a new database (a new `DATABASE_PATH`, then `npm run setup`) and set `LOWES_IMPORT_SOURCE=folder`.
 
+## Normalizing products
+
+After prices are collected, each product gets a typed record: size, chemistry, whether it is rechargeable, cells per pack, brand, product line and tier. Normalizing reads only what is already stored (title, brand, model number, specification table). It calls nothing.
+
+| Rule | What happens |
+|---|---|
+| Sources | The specification table is used first, then a typed field from the retailer (pack quantity, brand), then the title. The title only fills a gap; it never overrides. |
+| Conflicts | When two sources disagree on size, chemistry or pack count, the higher one is kept, the product is marked, and any match involving it will go to review. |
+| Unknown | A value no source gives stays unknown. Nothing is guessed. A plain "lithium" is settled only by whether the cell is rechargeable. |
+| Pack count | Read from wording such as "24-Pack", "24 Count", "24 per Pack" or "2 packs of 12". A total beats a pack size: "(36-Pack), 2-Pack, 72-Count" is 72. A voltage, capacity or model number is never read as a count. With no count anywhere, the count is 1 and marked as assumed. |
+| Inferences | Three sources only fill a gap and never override: a size name that fixes the chemistry (CR is lithium), a model number whose prefix is known (Energizer E91 is an alkaline AA), and the product line (Coppertop is alkaline). |
+| Scope | A product is compared unless a rule names what else it is: a charger, a set sold with a charger or device, an accessory, a device, a power-tool battery, a vehicle or lead-acid battery, a battery pack made for one device, a pack of several sizes, or a size that is not compared. Those products are kept, with the reason. |
+| Complete | A compared product needs a known size, chemistry, rechargeable flag and pack count to be matched. If fewer than 95 in 100 have them, the job ends "Done, with gaps". |
+
+On the Products page, "Products to list" switches between compared products (the default), products not compared (with the reason on each row), and compared products missing an attribute. Opening a product shows each attribute, where it was read, and any source that disagreed.
+
+The rules and dictionaries are in `src/core/normalize/`: brands and lines in `brands.ts`, model prefixes in `model-decode.ts`, scope rules in `scope.ts`. After changing one, bump `NORMALIZER_VERSION` in `version.ts` and run `npm run pipeline:renormalize -- <run number>`. Every collected title and its expected result is in `tests/fixtures/normalize/golden.tsv`; a change that moves any row fails the tests until the row is corrected.
+
 ## Commands
 
 | Command | What it does |
@@ -90,6 +110,7 @@ Real and made-up Lowe's prices are refused in the same database: the job fails a
 | `npm run worker` | The worker alone. Only one works at a time; a second one stands by and takes over if the first stops. |
 | `npm run pipeline:run -- batteries` | Starts one run for a category, works it to the end, and exits. For a scheduler. |
 | `npm run pipeline:reparse -- 2` | Parses an ended run's saved responses again and exits. Makes no call. The run keeps its status; the parse job is added to its page. |
+| `npm run pipeline:renormalize -- 3` | Normalizes every product again and exits. Makes no call, and writes only the products whose result changed. The jobs are added to the page of the ended run that is named; any ended run will do. |
 | `npm run setup` | Applies migrations, then loads the reference data. Safe to repeat. |
 | `npm run db:migrate` | Applies the SQL migrations in `drizzle/`. |
 | `npm run db:seed` | Loads retailers, categories, entry points and strategies. Running it twice changes nothing. |
@@ -110,14 +131,14 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 
 | Path | Contents |
 |---|---|
-| `src/core/` | Pure logic: money in integer cents, barcodes, text, pricing settings, the run plan and stepper status. Imports nothing else from the app. |
+| `src/core/` | Pure logic: money in integer cents, barcodes, text, the product normalizer and its dictionaries, pricing settings, the run plan and stepper status. Imports nothing else from the app. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
 | `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
 | `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, the import folder reader, and the archive under `data/raw/`. |
 | `src/extract/` | Pure parsers: response or sheet text in, typed products and prices out. No network, no database. |
-| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot and importing Lowe's sheets are real (`stages/`); the later stages are placeholders until P0.5 onward. |
+| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot, importing Lowe's sheets and normalizing products are real (`stages/`); the later stages are placeholders until P0.6 onward. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
-| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, and the combined dev command. |
+| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing or normalizing again, and the combined dev command. |
 | `drizzle/` | Generated SQL migrations. Committed. |
 | `data/` | Database, raw responses, logs, imports. Not committed, except the template and `data/simulated/`. |
 | `spike/` | Throwaway code and saved API responses from the feasibility spike. |

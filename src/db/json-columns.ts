@@ -1,3 +1,4 @@
+import { ATTRIBUTE_SOURCES, CHEMISTRIES, PERFORMANCE_TIERS, RECHARGEABLE_VALUES, SIZES } from '@/core/normalize/types'
 import { z } from 'zod'
 import { DbError } from './errors'
 
@@ -60,11 +61,59 @@ export const rawAttributesSchema = z.object({
 })
 export type RawAttributes = z.infer<typeof rawAttributesSchema>
 
+const attributeSourceSchema = z.enum(ATTRIBUTE_SOURCES)
+
+/** A value, where it was read, and the lower-precedence source that disagreed, if one did. */
+const attributeOf = <T extends z.ZodType>(value: T) =>
+  z.object({
+    value,
+    source: attributeSourceSchema,
+    conflict: z.object({ value, source: attributeSourceSchema }).nullable(),
+  })
+
+const packCountSchema = z.number().int().positive().nullable()
+
+/** A product's normalized attribute record (`products.attributes`, design doc 6.1). The vocabularies live in `src/core/normalize`. */
+export const productAttributesSchema = z.object({
+  schema_version: z.literal(1),
+  size: attributeOf(z.enum(SIZES)),
+  chemistry: attributeOf(z.enum(CHEMISTRIES)),
+  rechargeable: attributeOf(z.enum(RECHARGEABLE_VALUES)),
+  pack_count: attributeOf(packCountSchema),
+  brand: z.object({
+    value: z.string().min(1).nullable(),
+    source: attributeSourceSchema,
+    is_known: z.boolean(),
+  }),
+  product_line: z.object({
+    value: z.string().min(1).nullable(),
+    source: attributeSourceSchema,
+  }),
+  performance_tier: z.enum(PERFORMANCE_TIERS),
+  capacity_mah: z.object({
+    value: z.number().int().positive().nullable(),
+    source: attributeSourceSchema,
+  }),
+  is_multi_size: z.boolean(),
+  attribute_conflict: z.boolean(),
+})
+export type StoredProductAttributes = z.infer<typeof productAttributesSchema>
+
 export function parseJsonColumn<T>(schema: z.ZodType<T>, text: string, column: string): T {
   try {
     return schema.parse(JSON.parse(text))
   } catch (error) {
     throw new DbError('invalid_json_column', `Stored JSON in ${column} does not match its schema`, { cause: error })
+  }
+}
+
+/** The stored value, or null when the text is not JSON or does not match its schema. For readers that can carry on without it. */
+export function readJsonColumn<T>(schema: z.ZodType<T>, text: string): T | null {
+  try {
+    const parsed = schema.safeParse(JSON.parse(text))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
   }
 }
 

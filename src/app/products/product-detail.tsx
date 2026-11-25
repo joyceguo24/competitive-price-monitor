@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
+import { ProductAttributesTable } from './product-attributes'
 import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
@@ -86,6 +87,7 @@ export function ProductDetailPanel({ product, filters }: DetailProps) {
         </Link>
       </div>
       <Facts product={product} />
+      <ProductAttributesTable product={product} />
       <History product={product} />
       {product.isSimulated ? (
         <p className="text-sm text-muted-foreground">A made-up row for development. It is not a real product and has no page to open.</p>

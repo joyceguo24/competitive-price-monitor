@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { SCOPE_REASONS, SIZES, type ScopeReason, type Size } from '@/core/normalize/types'
 import type { Availability, PriceStatus } from '@/core/prices/price-fact'
 import type { Executor } from '../connection'
-import { parseJsonColumn, rawAttributesSchema } from '../json-columns'
+import { parseJsonColumn, productAttributesSchema, rawAttributesSchema, readJsonColumn, type StoredProductAttributes } from '../json-columns'
 import { createPriceObservationRepository, type PriceObservation } from '../repositories/price-observations'
 import { createRetailerRepository } from '../repositories/retailers'
 import { createSheetImportRepository } from '../repositories/sheet-imports'
@@ -9,10 +10,30 @@ import { priceObservations, products, retailers } from '../schema'
 
 /** What the Products page shows: every collected product with its latest price, and one product in full. */
 
+/**
+ * Which products to list by scope (design doc 6.3). `in` is the default:
+ * products that are compared, and products not normalized yet. `out` lists
+ * what the scope filter set aside, so a wrong decision can be seen.
+ * `incomplete` lists in-scope products missing a size, chemistry or pack count.
+ */
+export const SCOPE_VIEWS = ['in', 'out', 'incomplete', 'all'] as const
+export type ScopeView = (typeof SCOPE_VIEWS)[number]
+
 export type ProductFilters = Readonly<{
   retailerId?: number
   brand?: string
   priceStatus?: PriceStatus
+  scope?: ScopeView
+}>
+
+/** What normalizing said about a product. */
+export type ProductScope = Readonly<{
+  inScope: boolean
+  reason: ScopeReason | null
+  /** Size, chemistry, rechargeable and pack count are all known. */
+  isComplete: boolean
+  size: Size
+  packCount: number | null
 }>
 
 export type LatestPrice = Readonly<{
@@ -34,6 +55,8 @@ export type ProductRow = Readonly<{
   model: string | null
   status: 'active' | 'delisted'
   isSimulated: boolean
+  /** Null until the product has been normalized. */
+  scope: ProductScope | null
   /** Null when no price has been recorded for the product. */
   latest: LatestPrice | null
 }>
@@ -55,6 +78,8 @@ export type ProductDetail = ProductRow &
     imageUrl: string | null
     specifications: Readonly<Record<string, string>>
     packQuantity: number | null
+    /** The normalized attribute record, or null until the product has been normalized. */
+    attributes: StoredProductAttributes | null
     firstSeenAt: number
     lastSeenAt: number
     detailsFetchedAt: number | null
@@ -83,6 +108,12 @@ const rowColumns = {
   model: products.modelRaw,
   status: products.status,
   isSimulated: products.isSimulated,
+  inScope: products.inScope,
+  scopeReason: products.scopeReason,
+  attributesComplete: products.attributesComplete,
+  packCount: products.packCount,
+  // Guarded: json_extract raises on text that is not JSON, which would take the whole list down with one bad row.
+  size: sql<string | null>`case when json_valid(${products.attributes}) then json_extract(${products.attributes}, '$.size.value') end`,
   priceStatus: priceObservations.priceStatus,
   priceCents: priceObservations.priceCents,
   regularPriceCents: priceObservations.regularPriceCents,
@@ -101,6 +132,11 @@ type RawRow = {
   model: string | null
   status: 'active' | 'delisted'
   isSimulated: boolean
+  inScope: boolean | null
+  scopeReason: string | null
+  attributesComplete: boolean
+  packCount: number | null
+  size: string | null
   priceStatus: PriceStatus | null
   priceCents: number | null
   regularPriceCents: number | null
@@ -109,6 +145,19 @@ type RawRow = {
   availability: Availability | null
   observedAt: number | null
 }
+
+const oneOf = <T extends string>(values: readonly T[], value: string | null): T | null => values.find((candidate) => candidate === value) ?? null
+
+const toScope = (row: RawRow): ProductScope | null =>
+  row.inScope === null
+    ? null
+    : {
+        inScope: row.inScope,
+        reason: oneOf(SCOPE_REASONS, row.scopeReason),
+        isComplete: row.attributesComplete,
+        size: oneOf(SIZES, row.size) ?? 'unknown',
+        packCount: row.packCount,
+      }
 
 const toRow = (row: RawRow): ProductRow => ({
   id: row.id,
@@ -119,6 +168,7 @@ const toRow = (row: RawRow): ProductRow => ({
   model: row.model,
   status: row.status,
   isSimulated: row.isSimulated,
+  scope: toScope(row),
   latest:
     row.priceStatus === null || row.availability === null || row.observedAt === null
       ? null
@@ -140,8 +190,16 @@ const joined = (executor: Executor) =>
     .innerJoin(retailers, eq(retailers.id, products.retailerId))
     .leftJoin(priceObservations, latestObservation)
 
+const scopeCondition = (view: ScopeView) => {
+  if (view === 'all') return undefined
+  if (view === 'out') return eq(products.inScope, false)
+  if (view === 'incomplete') return and(eq(products.inScope, true), eq(products.attributesComplete, false))
+  return or(isNull(products.inScope), eq(products.inScope, true))
+}
+
 const conditions = (filters: ProductFilters) =>
   and(
+    scopeCondition(filters.scope ?? 'in'),
     filters.retailerId === undefined ? undefined : eq(products.retailerId, filters.retailerId),
     filters.brand === undefined ? undefined : eq(products.brandRaw, filters.brand),
     filters.priceStatus === undefined ? undefined : eq(priceObservations.priceStatus, filters.priceStatus),
@@ -190,12 +248,17 @@ export function loadProductDetail(executor: Executor, productId: number, history
     imageUrl: product.imageUrl,
     specifications: raw?.specifications ?? {},
     packQuantity: raw?.pack_quantity ?? null,
+    // A record this version cannot read is shown as not normalized; the next normalize job rewrites it.
+    attributes: product.attributes === null ? null : readJsonColumn(productAttributesSchema, product.attributes),
     firstSeenAt: product.firstSeenAt,
     lastSeenAt: product.lastSeenAt,
     detailsFetchedAt: product.detailsFetchedAt,
     isHandEntered: createRetailerRepository(executor).findById(product.retailerId)?.acquireMode === 'import',
     history: createPriceObservationRepository(executor)
       .findCurrentByProduct(productId, historyLimit)
-      .map((row) => ({ ...row, needsConfirmation: warnings.hasOpenWarning(row.id) })),
+      .map((row) => ({
+        ...row,
+        needsConfirmation: warnings.hasOpenWarning(row.id),
+      })),
   }
 }

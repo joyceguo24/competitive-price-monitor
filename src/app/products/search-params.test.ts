@@ -10,6 +10,13 @@ describe('Products page address', () => {
     expect(parseProductView({})).toEqual({ filters: {}, productId: undefined })
   })
 
+  it('reads which products to show by scope', () => {
+    expect(parseProductView({ scope: 'out' }).filters).toEqual({ scope: 'out' })
+    expect(parseProductView({ scope: ['incomplete', 'all'] }).filters).toEqual({ scope: 'incomplete' })
+    expect(parseProductView({ scope: 'everything' }).filters).toEqual({})
+    expect(productsHref({ scope: 'out', retailerId: 2 }, 5)).toBe('/products?retailer=2&scope=out&product=5')
+  })
+
   it('takes the first value when one is repeated', () => {
     expect(parseProductView({ brand: ['HDX', 'Duracell'], retailer: ['1', '2'] }).filters).toEqual({ retailerId: 1, brand: 'HDX' })
   })

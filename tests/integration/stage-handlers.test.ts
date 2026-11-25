@@ -116,8 +116,16 @@ describe('stage handlers', () => {
     const job = harness.startJob('acquire')
     const ticks = { ticks: DEFAULTS.worker.noopStage.ticks }
     expect(await handlers.acquire(harness.context({ ...job, retailerId: null }))).toEqual({ status: 'succeeded', stats: ticks })
-    expect(await handlers.normalize(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
+    expect(await handlers.match(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
     expect(Object.keys(handlers).sort()).toEqual(['acquire', 'compare', 'extract', 'match', 'normalize', 'recommend', 'simulate_costs'])
+  })
+
+  it('normalizes products for both retailers, whichever way their prices arrive', async () => {
+    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger })
+    const job = harness.startJob('normalize')
+    expect(await handlers.normalize(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { products: 0, written: 0 } })
+    const lowesJob = harness.jobOf(job.pipelineRunId, 'normalize', harness.lowes)
+    expect(await handlers.normalize(harness.context(lowesJob))).toMatchObject({ status: 'succeeded', stats: { products: 0 } })
   })
 
   it('fails Home Depot collection plainly when no key is set', async () => {

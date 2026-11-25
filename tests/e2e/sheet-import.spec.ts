@@ -32,7 +32,7 @@ async function runPipeline(page: Page): Promise<string> {
 }
 
 test('a sheet is imported, and each bad row is shown by line and column', async ({ page }) => {
-  saveSheet('week-1.csv', [row('900001', 'Testcell AA 8-Pack', '9.98'), row('900002', 'Testcell AAA 8-Pack', 'nine'), row('900003', 'Testcell 9V 2-Pack', '12.48')])
+  saveSheet('week-1.csv', [row('900001', 'Testcell Alkaline AA 8-Pack', '9.98'), row('900002', 'Testcell Alkaline AAA 8-Pack', 'nine'), row('900003', 'Testcell Alkaline 9V 2-Pack', '12.48')])
   const runId = await runPipeline(page)
 
   const collect = page.getByRole('listitem', { name: 'Collect: Done' })
@@ -59,13 +59,14 @@ test('the products page shows both retailers, and where a Lowe\'s price came fro
   await page.getByRole('button', { name: 'Apply filters' }).click()
   await expect(page.getByRole('status')).toHaveText('2 of 5 products')
 
-  await page.getByRole('link', { name: 'Testcell AA 8-Pack' }).click()
-  const detail = page.getByRole('region', { name: 'Testcell AA 8-Pack' })
+  await page.getByRole('link', { name: 'Testcell Alkaline AA 8-Pack' }).click()
+  const detail = page.getByRole('region', { name: 'Testcell Alkaline AA 8-Pack' })
   await expect(detail).toContainText('900001')
-  await expect(detail.getByRole('row').nth(1)).toContainText('$9.98')
-  await expect(detail.getByRole('row').nth(1)).toContainText('Price sheet')
+  const newest = detail.getByRole('table', { name: 'Price observations, newest first' }).getByRole('row').nth(1)
+  await expect(newest).toContainText('$9.98')
+  await expect(newest).toContainText('Price sheet')
   // A sheet gives a date and no time.
-  await expect(detail.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('Nov 17, 2026')
+  await expect(newest.getByRole('cell').first()).toHaveText('Nov 17, 2026')
   await expect(detail.getByRole('link', { name: "Open on the retailer's site" })).toHaveAttribute('href', 'https://www.lowes.com/pd/test/900001')
 })
 
@@ -80,7 +81,7 @@ test('importing the same sheet again changes nothing', async ({ page }) => {
 })
 
 test("a second week's sheet adds prices, and flags one that moved a long way", async ({ page }) => {
-  saveSheet('week-2.csv', [row('900001', 'Testcell AA 8-Pack', '0.99', '2026-11-24'), row('900003', 'Testcell 9V 2-Pack', '12.98', '2026-11-24')])
+  saveSheet('week-2.csv', [row('900001', 'Testcell Alkaline AA 8-Pack', '0.99', '2026-11-24'), row('900003', 'Testcell Alkaline 9V 2-Pack', '12.98', '2026-11-24')])
   const runId = await runPipeline(page)
   // Nothing was left out, but a price needs a second look: the step says so and links to the run.
   await page.getByRole('listitem', { name: 'Collect: Done' }).getByRole('link', { name: 'See the details' }).click()
@@ -92,8 +93,8 @@ test("a second week's sheet adds prices, and flags one that moved a long way", a
 
   await page.goto('/products')
   await expect(page.getByRole('status')).toHaveText('5 of 5 products')
-  await page.getByRole('link', { name: 'Testcell AA 8-Pack' }).click()
-  const history = page.getByRole('region', { name: 'Testcell AA 8-Pack' }).getByRole('row')
+  await page.getByRole('link', { name: 'Testcell Alkaline AA 8-Pack' }).click()
+  const history = page.getByRole('region', { name: 'Testcell Alkaline AA 8-Pack' }).getByRole('table', { name: 'Price observations, newest first' }).getByRole('row')
   await expect(history).toHaveCount(3)
   await expect(history.nth(1)).toContainText('$0.99')
   await expect(history.nth(1)).toContainText('Needs confirmation')

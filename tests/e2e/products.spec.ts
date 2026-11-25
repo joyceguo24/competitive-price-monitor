@@ -77,6 +77,32 @@ test('opens a product to show its barcode, attributes and price history, and clo
   await expect(page).toHaveURL(/\/products\?brand=Energizer$/)
 })
 
+test('shows what normalizing read from a product, and where each value came from', async ({ page }) => {
+  await page.goto('/products?brand=Energizer')
+  await expect(page.getByRole('row', { name: new RegExp(ENERGIZER.replace(/[()]/g, '\\$&')) })).toContainText('AA × 36')
+  await page.getByRole('link', { name: ENERGIZER }).click()
+  const attributes = page.getByRole('region', { name: ENERGIZER }).getByRole('table', { name: 'Normalized attributes' })
+  await expect(attributes.getByRole('row', { name: /^Size/ })).toContainText('AA')
+  await expect(attributes.getByRole('row', { name: /^Size/ })).toContainText('Specification table')
+  await expect(attributes.getByRole('row', { name: /^Chemistry/ })).toContainText('Alkaline')
+  await expect(attributes.getByRole('row', { name: /^Cells per pack/ })).toContainText('36')
+  await expect(attributes.getByRole('row', { name: /^Product line/ })).toContainText('max')
+  await expect(page.getByRole('region', { name: ENERGIZER })).toContainText('Compared with the other retailer.')
+})
+
+test('lists compared products by default and the others under the scope filter', async ({ page }) => {
+  await page.goto('/products')
+  await expect(filters(page).getByLabel('Products to list')).toHaveValue('in')
+  await filters(page).getByLabel('Products to list').selectOption({ label: 'Not compared' })
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page).toHaveURL(/scope=out/)
+  await expect(page.getByRole('status')).toHaveText('0 of 3 products')
+  await expect(page.getByText('No product matches these filters.')).toBeVisible()
+  await filters(page).getByLabel('Products to list').selectOption({ label: 'All products' })
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page.getByRole('status')).toHaveText('3 of 3 products')
+})
+
 test('ignores values in the address that do not validate', async ({ page }) => {
   await page.goto('/products?retailer=abc&status=on_sale&product=-4&brand=')
   await expect(page.getByRole('status')).toHaveText('3 of 3 products')

@@ -89,6 +89,14 @@ export const DEFAULTS = Object.freeze({
   sqlite: Object.freeze({
     busyTimeoutMs: 5_000,
   }),
+  normalize: Object.freeze({
+    /** Products written per transaction; the job can be cancelled between batches. */
+    writeBatchSize: 200,
+    /** Below this share of in-scope products with complete attributes (basis points), the job ends with a warning. */
+    minCompleteBps: 9_500,
+    /** How many unknown brands and incomplete products one job names in the log. */
+    reportLimit: 25,
+  }),
   worker: Object.freeze({
     /** How often an idle worker looks for a queued job. */
     pollIntervalMs: 1_000,

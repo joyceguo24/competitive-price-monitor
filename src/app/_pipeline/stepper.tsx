@@ -63,7 +63,7 @@ function JobStep({ step, index, runId }: Readonly<{ step: StepView; index: numbe
       {duration !== null && <p className="text-xs text-muted-foreground tabular-nums">{duration}</p>}
       {step.hasWarning && (
         <p className="text-xs">
-          Finished with something to check: an item was left out, or a price needs confirming.
+          Finished with something to check.
           {runId === null ? null : (
             <>
               {' '}

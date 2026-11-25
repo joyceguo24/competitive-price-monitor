@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { PRICE_STATUSES } from '@/core/prices/price-fact'
-import type { ProductFilters } from '@/db/queries/product-list'
+import { SCOPE_VIEWS, type ProductFilters } from '@/db/queries/product-list'
 
 /**
  * The Products page keeps its filters and the open product in the address,
@@ -18,6 +18,7 @@ const schema = z.object({
   retailer: id,
   brand: z.preprocess(first, z.string().trim().min(1).max(MAX_BRAND_LENGTH)).optional().catch(undefined),
   status: z.preprocess(first, z.enum(PRICE_STATUSES)).optional().catch(undefined),
+  scope: z.preprocess(first, z.enum(SCOPE_VIEWS)).optional().catch(undefined),
   product: id,
 })
 
@@ -32,6 +33,7 @@ export function parseProductView(raw: RawSearchParams): ProductView {
       ...(parsed.retailer === undefined ? {} : { retailerId: parsed.retailer }),
       ...(parsed.brand === undefined ? {} : { brand: parsed.brand }),
       ...(parsed.status === undefined ? {} : { priceStatus: parsed.status }),
+      ...(parsed.scope === undefined ? {} : { scope: parsed.scope }),
     },
     productId: parsed.product,
   }
@@ -43,6 +45,7 @@ export function productsHref(filters: ProductFilters, productId?: number): strin
     ...(filters.retailerId === undefined ? {} : { retailer: String(filters.retailerId) }),
     ...(filters.brand === undefined ? {} : { brand: filters.brand }),
     ...(filters.priceStatus === undefined ? {} : { status: filters.priceStatus }),
+    ...(filters.scope === undefined ? {} : { scope: filters.scope }),
     ...(productId === undefined ? {} : { product: String(productId) }),
   })
   const query = params.toString()

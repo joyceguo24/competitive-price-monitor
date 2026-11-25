@@ -10,6 +10,7 @@ import {
   completeJob,
   failHeldJobs,
   MAX_JOB_ATTEMPTS,
+  queueRenormalize,
   queueReparse,
   recoverHeldJobs,
   recoverOrphanedJobs,
@@ -255,6 +256,48 @@ describe('run control', () => {
       archiveOne(run.id, retailer('lowes'), 'import:lowes/week-1.csv')
       cancelRun(database.db, run.id, FIXED_NOW + 1)
       expect(errorCode(() => queueReparse(database.db, run.id, FIXED_NOW + 2))).toBe('nothing_to_run')
+    })
+  })
+
+  describe('queueRenormalize', () => {
+    const retailer = (slug: string) => createRetailerRepository(database.db).findBySlug(slug)?.id ?? 0
+
+    it('adds one normalize job for each retailer of an ended run, and leaves the run ended as it was', () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      cancelRun(database.db, run.id, FIXED_NOW + 1)
+      const before = runs().findById(run.id)
+
+      const queued = queueRenormalize(database.db, run.id, FIXED_NOW + 100)
+
+      expect(queued.map((job) => [job.stage, job.retailerId, job.status])).toEqual([
+        ['normalize', retailer('lowes'), 'queued'],
+        ['normalize', retailer('homedepot'), 'queued'],
+      ])
+      queued.forEach((job) => expect(run.config.plan[job.planIndex]).toMatchObject({ stage: 'normalize', retailerId: job.retailerId }))
+      for (const [index, job] of queued.entries()) {
+        expect(claim(FIXED_NOW + 101 + index)?.id).toBe(job.id)
+        completeJob(database.db, job.id, WORKER, { status: 'succeeded' }, FIXED_NOW + 110 + index)
+      }
+      // The run does not come back to life, and nothing follows the normalize jobs.
+      expect(runs().findById(run.id)).toEqual(before)
+      expect(jobs().findByRun(run.id).filter((job) => job.status === 'queued')).toEqual([])
+    })
+
+    it('refuses an unknown run, one still in progress, and one that is already being normalized again', () => {
+      expect(errorCode(() => queueRenormalize(database.db, 999, FIXED_NOW))).toBe('not_found')
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      expect(errorCode(() => queueRenormalize(database.db, run.id, FIXED_NOW + 1))).toBe('run_already_active')
+      cancelRun(database.db, run.id, FIXED_NOW + 2)
+      queueRenormalize(database.db, run.id, FIXED_NOW + 3)
+      expect(errorCode(() => queueRenormalize(database.db, run.id, FIXED_NOW + 4))).toBe('run_already_active')
+    })
+
+    it('refuses a run whose plan has no normalize step', () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      cancelRun(database.db, run.id, FIXED_NOW + 1)
+      const config = JSON.stringify({ ...run.config, plan: run.config.plan.filter((step) => step.stage !== 'normalize') })
+      database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(config, run.id)
+      expect(errorCode(() => queueRenormalize(database.db, run.id, FIXED_NOW + 2))).toBe('nothing_to_run')
     })
   })
 
