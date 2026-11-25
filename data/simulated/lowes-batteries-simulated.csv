@@ -1,0 +1,78 @@
+observed_date,store_number,item_number,product_url,title,brand,model_number,upc,price,was_price,in_stock
+2026-11-24,SIM-0000,SIM-0001,https://simulated.invalid/lowes/pd/SIM-0001,Energizer MAX Alkaline AA Batteries (36-Pack),Energizer,E91SBP36H,039800068194,16.98,21.98,yes
+2026-11-24,SIM-0000,SIM-0002,https://simulated.invalid/lowes/pd/SIM-0002,Energizer MAX Alkaline AA Batteries (8-Pack),Energizer,E91MP-8,,9.48,,yes
+2026-11-24,SIM-0000,SIM-0003,https://simulated.invalid/lowes/pd/SIM-0003,Energizer MAX Alkaline AA Batteries (16-Pack),Energizer,E91LP-16,,15.98,,yes
+2026-11-24,SIM-0000,SIM-0004,https://simulated.invalid/lowes/pd/SIM-0004,Energizer MAX Alkaline AA Batteries (4-Pack),Energizer,E91BP-4,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0005,https://simulated.invalid/lowes/pd/SIM-0005,Energizer MAX Alkaline AA Batteries (24-Pack),Energizer,E91BP-24,,19.98,,yes
+2026-11-24,SIM-0000,SIM-0006,https://simulated.invalid/lowes/pd/SIM-0006,Energizer MAX Alkaline AA Batteries (12-Pack),Energizer,E91BP-12,,12.98,,no
+2026-11-24,SIM-0000,SIM-0007,https://simulated.invalid/lowes/pd/SIM-0007,Energizer Ultimate Lithium AA Batteries (8-Pack),Energizer,L91SBP-8,,22.98,,yes
+2026-11-24,SIM-0000,SIM-0008,https://simulated.invalid/lowes/pd/SIM-0008,Energizer Ultimate Lithium AA Batteries (4-Pack),Energizer,L91SBP-4,,14.98,,yes
+2026-11-24,SIM-0000,SIM-0009,https://simulated.invalid/lowes/pd/SIM-0009,Energizer Ultimate Lithium AA Batteries (12-Pack),Energizer,,,31.98,34.98,yes
+2026-11-24,SIM-0000,SIM-0010,https://simulated.invalid/lowes/pd/SIM-0010,Energizer Recharge Power Plus Rechargeable NiMH AA Batteries (4-Pack),Energizer,NH15BP-4,,13.98,,yes
+2026-11-24,SIM-0000,SIM-0011,https://simulated.invalid/lowes/pd/SIM-0011,Energizer Recharge Universal Rechargeable NiMH AA Batteries (8-Pack),Energizer,,,22.98,,yes
+2026-11-24,SIM-0000,SIM-0012,https://simulated.invalid/lowes/pd/SIM-0012,Duracell Coppertop Alkaline AA Batteries (24-Pack),Duracell,,,21.98,,yes
+2026-11-24,SIM-0000,SIM-0013,https://simulated.invalid/lowes/pd/SIM-0013,Duracell Coppertop Alkaline AA Batteries (10-Pack),Duracell,,,10.98,,yes
+2026-11-24,SIM-0000,SIM-0014,https://simulated.invalid/lowes/pd/SIM-0014,Duracell Coppertop Alkaline AA Batteries (48-Pack),Duracell,,,39.98,44.98,yes
+2026-11-24,SIM-0000,SIM-0015,https://simulated.invalid/lowes/pd/SIM-0015,Duracell Coppertop Alkaline AA Batteries (6-Pack),Duracell,,,7.98,,yes
+2026-11-24,SIM-0000,SIM-0016,https://simulated.invalid/lowes/pd/SIM-0016,Duracell Coppertop Alkaline AA Batteries (16-Pack),Duracell,,,16.98,,yes
+2026-11-24,SIM-0000,SIM-0017,https://simulated.invalid/lowes/pd/SIM-0017,Duracell Optimum Alkaline AA Batteries (12-Pack),Duracell,,,19.98,,yes
+2026-11-24,SIM-0000,SIM-0018,https://simulated.invalid/lowes/pd/SIM-0018,Duracell Rechargeable NiMH AA Batteries (4-Pack),Duracell,,,14.98,,yes
+2026-11-24,SIM-0000,SIM-0019,https://simulated.invalid/lowes/pd/SIM-0019,Rayovac High Energy Alkaline AA Batteries (4-Pack),Rayovac,815-4T,,4.48,,yes
+2026-11-24,SIM-0000,SIM-0020,https://simulated.invalid/lowes/pd/SIM-0020,Rayovac Fusion Alkaline AA Batteries (8-Pack),Rayovac,815-8TFUS,,8.98,,yes
+2026-11-24,SIM-0000,SIM-0021,https://simulated.invalid/lowes/pd/SIM-0021,Rayovac High Energy Alkaline AA Batteries (24-Pack),Rayovac,,,12.98,,yes
+2026-11-24,SIM-0000,SIM-0022,https://simulated.invalid/lowes/pd/SIM-0022,Energizer MAX Alkaline AAA Batteries (30-Pack),Energizer,E92SBP30H,,14.98,19.98,yes
+2026-11-24,SIM-0000,SIM-0023,https://simulated.invalid/lowes/pd/SIM-0023,Energizer MAX Alkaline AAA Batteries (8-Pack),Energizer,E92MP-8,,9.48,,yes
+2026-11-24,SIM-0000,SIM-0024,https://simulated.invalid/lowes/pd/SIM-0024,Energizer MAX Alkaline AAA Batteries (16-Pack),Energizer,E92LP-16,,16.98,,yes
+2026-11-24,SIM-0000,SIM-0025,https://simulated.invalid/lowes/pd/SIM-0025,Energizer MAX Alkaline AAA Batteries (4-Pack),Energizer,E92BP-4,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0026,https://simulated.invalid/lowes/pd/SIM-0026,Energizer MAX Alkaline AAA Batteries (24-Pack),Energizer,E92BP-24,,19.98,,yes
+2026-11-24,SIM-0000,SIM-0027,https://simulated.invalid/lowes/pd/SIM-0027,Energizer MAX Alkaline AAA Batteries (12-Pack),Energizer,E92BP-12,,12.98,,yes
+2026-11-24,SIM-0000,SIM-0028,https://simulated.invalid/lowes/pd/SIM-0028,Energizer Ultimate Lithium AAA Batteries (4-Pack),Energizer,L92BP-4,,14.98,,yes
+2026-11-24,SIM-0000,SIM-0029,https://simulated.invalid/lowes/pd/SIM-0029,Energizer Ultimate Lithium AAA Batteries (8-Pack),Energizer,L92SBP-8,,23.98,,no
+2026-11-24,SIM-0000,SIM-0030,https://simulated.invalid/lowes/pd/SIM-0030,Energizer Recharge Power Plus Rechargeable NiMH AAA Batteries (4-Pack),Energizer,NH12BP-4,,13.98,,yes
+2026-11-24,SIM-0000,SIM-0031,https://simulated.invalid/lowes/pd/SIM-0031,Duracell Coppertop Alkaline AAA Batteries (24-Pack),Duracell,,,20.98,,yes
+2026-11-24,SIM-0000,SIM-0032,https://simulated.invalid/lowes/pd/SIM-0032,Duracell Coppertop Alkaline AAA Batteries (16-Pack),Duracell,,,16.98,,yes
+2026-11-24,SIM-0000,SIM-0033,https://simulated.invalid/lowes/pd/SIM-0033,Duracell Coppertop Alkaline AAA Batteries (8-Pack),Duracell,,,9.98,,yes
+2026-11-24,SIM-0000,SIM-0034,https://simulated.invalid/lowes/pd/SIM-0034,Duracell Coppertop Alkaline AAA Batteries (4-Pack),Duracell,,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0035,https://simulated.invalid/lowes/pd/SIM-0035,Duracell Optimum Alkaline AAA Batteries (8-Pack),Duracell,,,14.98,16.98,yes
+2026-11-24,SIM-0000,SIM-0036,https://simulated.invalid/lowes/pd/SIM-0036,Duracell Rechargeable NiMH AAA Batteries (4-Pack),Duracell,,,14.98,,yes
+2026-11-24,SIM-0000,SIM-0037,https://simulated.invalid/lowes/pd/SIM-0037,Rayovac High Energy Alkaline AAA Batteries (8-Pack),Rayovac,,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0038,https://simulated.invalid/lowes/pd/SIM-0038,Rayovac Fusion Alkaline AAA Batteries (8-Pack),Rayovac,824-8TFUS,,8.98,,yes
+2026-11-24,SIM-0000,SIM-0039,https://simulated.invalid/lowes/pd/SIM-0039,Energizer MAX Alkaline C Batteries (8-Pack),Energizer,E93FP-8,,17.98,,yes
+2026-11-24,SIM-0000,SIM-0040,https://simulated.invalid/lowes/pd/SIM-0040,Energizer MAX Alkaline C Batteries (4-Pack),Energizer,E93BP-4,,9.98,,yes
+2026-11-24,SIM-0000,SIM-0041,https://simulated.invalid/lowes/pd/SIM-0041,Energizer MAX Alkaline C Batteries (2-Pack),Energizer,E93BP-2,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0042,https://simulated.invalid/lowes/pd/SIM-0042,Duracell Coppertop Alkaline C Batteries (4-Pack),Duracell,,,9.98,,yes
+2026-11-24,SIM-0000,SIM-0043,https://simulated.invalid/lowes/pd/SIM-0043,Duracell Coppertop Alkaline C Batteries (8-Pack),Duracell,,,16.98,,yes
+2026-11-24,SIM-0000,SIM-0044,https://simulated.invalid/lowes/pd/SIM-0044,Duracell Coppertop Alkaline C Batteries (2-Pack),Duracell,,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0045,https://simulated.invalid/lowes/pd/SIM-0045,Rayovac High Energy Alkaline C Batteries (4-Pack),Rayovac,814-4T,,6.98,,no
+2026-11-24,SIM-0000,SIM-0046,https://simulated.invalid/lowes/pd/SIM-0046,Energizer MAX Alkaline D Batteries (8-Pack),Energizer,E95FP-8,,16.98,,yes
+2026-11-24,SIM-0000,SIM-0047,https://simulated.invalid/lowes/pd/SIM-0047,Energizer MAX Alkaline D Batteries (4-Pack),Energizer,E95BP-4,,9.98,,yes
+2026-11-24,SIM-0000,SIM-0048,https://simulated.invalid/lowes/pd/SIM-0048,Energizer MAX Alkaline D Batteries (2-Pack),Energizer,E95BP-2,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0049,https://simulated.invalid/lowes/pd/SIM-0049,Duracell Coppertop Alkaline D Batteries (4-Pack),Duracell,,,10.48,,yes
+2026-11-24,SIM-0000,SIM-0050,https://simulated.invalid/lowes/pd/SIM-0050,Duracell Coppertop Alkaline D Batteries (8-Pack),Duracell,,,17.98,19.98,yes
+2026-11-24,SIM-0000,SIM-0051,https://simulated.invalid/lowes/pd/SIM-0051,Duracell Coppertop Alkaline D Batteries (2-Pack),Duracell,,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0052,https://simulated.invalid/lowes/pd/SIM-0052,Rayovac High Energy Alkaline D Batteries (4-Pack),Rayovac,813-4T,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0053,https://simulated.invalid/lowes/pd/SIM-0053,Energizer MAX Alkaline 9-Volt Batteries (6-Pack),Energizer,522SBP6H,,19.98,,yes
+2026-11-24,SIM-0000,SIM-0054,https://simulated.invalid/lowes/pd/SIM-0054,Energizer MAX Alkaline 9-Volt Batteries (2-Pack),Energizer,522BP-2,,8.98,,yes
+2026-11-24,SIM-0000,SIM-0055,https://simulated.invalid/lowes/pd/SIM-0055,Energizer MAX Alkaline 9-Volt Battery (1-Pack),Energizer,522BP,,5.48,,yes
+2026-11-24,SIM-0000,SIM-0056,https://simulated.invalid/lowes/pd/SIM-0056,Energizer MAX Alkaline 9-Volt Batteries (4-Pack),Energizer,522BP-4,,14.98,,yes
+2026-11-24,SIM-0000,SIM-0057,https://simulated.invalid/lowes/pd/SIM-0057,Energizer Ultimate Lithium 9-Volt Battery (1-Pack),Energizer,L522BP,,12.98,,yes
+2026-11-24,SIM-0000,SIM-0058,https://simulated.invalid/lowes/pd/SIM-0058,Duracell Coppertop Alkaline 9-Volt Batteries (4-Pack),Duracell,,,18.98,,yes
+2026-11-24,SIM-0000,SIM-0059,https://simulated.invalid/lowes/pd/SIM-0059,Duracell Coppertop Alkaline 9-Volt Batteries (2-Pack),Duracell,,,11.98,,yes
+2026-11-24,SIM-0000,SIM-0060,https://simulated.invalid/lowes/pd/SIM-0060,Duracell Coppertop Alkaline 9-Volt Battery (1-Pack),Duracell,,,6.48,,yes
+2026-11-24,SIM-0000,SIM-0061,https://simulated.invalid/lowes/pd/SIM-0061,Rayovac High Energy Alkaline 9-Volt Batteries (2-Pack),Rayovac,,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0062,https://simulated.invalid/lowes/pd/SIM-0062,Duracell CR2032 Lithium Coin Batteries (4-Pack),Duracell,,,13.98,,yes
+2026-11-24,SIM-0000,SIM-0063,https://simulated.invalid/lowes/pd/SIM-0063,Duracell CR2032 Lithium Coin Batteries (2-Pack),Duracell,,,7.98,,yes
+2026-11-24,SIM-0000,SIM-0064,https://simulated.invalid/lowes/pd/SIM-0064,Duracell CR2025 Lithium Coin Batteries (2-Pack),Duracell,,,7.98,,yes
+2026-11-24,SIM-0000,SIM-0065,https://simulated.invalid/lowes/pd/SIM-0065,Duracell CR2016 Lithium Coin Batteries (2-Pack),Duracell,,,7.98,,no
+2026-11-24,SIM-0000,SIM-0066,https://simulated.invalid/lowes/pd/SIM-0066,Energizer CR2032 Lithium Coin Batteries (2-Pack),Energizer,2032BP-2,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0067,https://simulated.invalid/lowes/pd/SIM-0067,Energizer CR2032 Lithium Coin Batteries (4-Pack),Energizer,2032BP-4,,9.98,11.98,yes
+2026-11-24,SIM-0000,SIM-0068,https://simulated.invalid/lowes/pd/SIM-0068,Energizer CR2025 Lithium Coin Batteries (2-Pack),Energizer,2025BP-2,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0069,https://simulated.invalid/lowes/pd/SIM-0069,Energizer CR2016 Lithium Coin Batteries (2-Pack),Energizer,2016BP-2,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0070,https://simulated.invalid/lowes/pd/SIM-0070,Energizer CR2450 Lithium Coin Batteries (2-Pack),Energizer,2450BP-2,,8.98,,yes
+2026-11-24,SIM-0000,SIM-0071,https://simulated.invalid/lowes/pd/SIM-0071,Energizer A76 LR44 Alkaline Button Batteries (2-Pack),Energizer,A76BPZ-2,,5.48,,yes
+2026-11-24,SIM-0000,SIM-0072,https://simulated.invalid/lowes/pd/SIM-0072,Energizer 357/303 Silver Oxide Button Batteries (3-Pack),Energizer,357BPZ-3,,7.98,,yes
+2026-11-24,SIM-0000,SIM-0073,https://simulated.invalid/lowes/pd/SIM-0073,Energizer 123 Lithium Batteries (2-Pack),Energizer,EL123APB2,,12.98,,yes
+2026-11-24,SIM-0000,SIM-0074,https://simulated.invalid/lowes/pd/SIM-0074,Duracell 123 Lithium Batteries (2-Pack),Duracell,,,13.98,,yes
+2026-11-24,SIM-0000,SIM-0075,https://simulated.invalid/lowes/pd/SIM-0075,Energizer A23 Alkaline Batteries (2-Pack),Energizer,A23BPZ-2,,6.98,,yes
+2026-11-24,SIM-0000,SIM-0076,https://simulated.invalid/lowes/pd/SIM-0076,Energizer AAAA Alkaline Batteries (2-Pack),Energizer,E96BP-2,,5.98,,yes
+2026-11-24,SIM-0000,SIM-0077,https://simulated.invalid/lowes/pd/SIM-0077,Energizer N Alkaline Batteries (2-Pack),Energizer,E90BP-2,,5.98,,yes
