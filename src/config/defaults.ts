@@ -31,6 +31,8 @@ export const DEFAULTS = Object.freeze({
     minDoneRatioBps: 9_000,
     /** A search stops after this many of its pages failed one after another: the provider is not answering. */
     maxFailedPagesInRow: 3,
+    /** Product calls stop for the run after this many failed one after another; the products are tried again in a later run. */
+    maxFailedDetailCallsInRow: 3,
     /** Retries for a transient failure (timeout, 5xx). */
     transientRetries: 2,
     /** Wait before the first retry; doubled for each one after. */

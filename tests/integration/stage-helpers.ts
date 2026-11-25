@@ -166,6 +166,7 @@ export const TEST_LIMITS: AcquireLimits = {
   maxDetailCallsPerRun: 5,
   minDoneRatioBps: 9_000,
   maxFailedPagesInRow: 3,
+  maxFailedDetailCallsInRow: 3,
 }
 
 export type AcquireOverrides = Partial<Omit<AcquireDeps, 'limits'>> &

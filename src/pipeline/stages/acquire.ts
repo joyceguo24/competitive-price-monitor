@@ -35,6 +35,7 @@ export type AcquireLimits = Readonly<{
   maxDetailCallsPerRun: number
   minDoneRatioBps: number
   maxFailedPagesInRow: number
+  maxFailedDetailCallsInRow: number
 }>
 
 export type AcquireDeps = Readonly<{
@@ -65,6 +66,8 @@ type Session = {
   readonly failedInRow: Map<string, number>
   /** Product calls wanted but left for a later run by the cap or the budget. */
   detailsDeferred: number
+  /** How many product calls went unanswered since the last usable product response. */
+  detailsFailedInRow: number
 }
 
 type Work = Readonly<{
@@ -81,8 +84,8 @@ type Work = Readonly<{
 
 type CallResult =
   | Readonly<{ kind: 'response'; response: SourceResponse }>
-  /** The task was marked failed; the job carries on with the next one. */
-  | Readonly<{ kind: 'task_failed' }>
+  /** The task was marked failed; the job carries on with the next one. `didNotAnswer`: a timeout, a dropped connection or a server error. */
+  | Readonly<{ kind: 'task_failed'; didNotAnswer: boolean }>
   /** The job must end now with this result. */
   | Readonly<{ kind: 'stop'; result: StageResult }>
 
@@ -205,7 +208,7 @@ function onCallError(work: Work, task: FetchTask, error: unknown): CallResult {
     return { kind: 'stop', result: failed(code, error.message) }
   }
   note('failed')
-  return { kind: 'task_failed' }
+  return { kind: 'task_failed', didNotAnswer: error.code === 'transient' }
 }
 
 /** One paced call for one task. */
@@ -344,6 +347,8 @@ function onDetail(work: Work, task: FetchTask, response: SourceResponse): StageR
     return wrongStore(work, store)
   }
   settle(work, task, response, { storeIdSeen: store.id, isUsable: true, outcomeCode: null, nextUrl: null })
+  // A product response that could be used: the provider is answering.
+  work.session.detailsFailedInRow = 0
   return null
 }
 
@@ -379,6 +384,15 @@ function planDetails(work: Work): void {
   })
 }
 
+/**
+ * Product calls stop for this job once several in a row went unanswered (a
+ * timeout, a dropped connection, a server error) with no usable response
+ * between them: each further call would only wait out its timeout. A refusal
+ * for one product is not counted: the provider answered. The prices are
+ * already in hand from the search pages.
+ */
+const hasGivenUpOnDetails = (work: Work): boolean => work.session.detailsFailedInRow >= work.deps.limits.maxFailedDetailCallsInRow
+
 /** Works every pending task of one kind, including tasks added along the way. */
 async function drain(work: Work, kind: FetchTask['kind']): Promise<StageResult | null> {
   const handle = kind === 'listing' ? onListing : onDetail
@@ -386,11 +400,12 @@ async function drain(work: Work, kind: FetchTask['kind']): Promise<StageResult |
     const all = tasksOf(work)
     const task = all.find((candidate) => candidate.kind === kind && candidate.status === 'pending')
     work.context.reportProgress(all.filter((candidate) => candidate.status !== 'pending').length, all.length)
-    if (task === undefined) return null
+    if (task === undefined || (kind === 'detail' && hasGivenUpOnDetails(work))) return null
     const outcome = await call(work, task)
     if (outcome.kind === 'stop') return outcome.result
     if (outcome.kind === 'task_failed') {
       if (kind === 'listing') continueAfterFailedPage(work, task)
+      else if (outcome.didNotAnswer) work.session.detailsFailedInRow += 1
       continue
     }
     const ending = handle(work, task, outcome.response)
@@ -417,6 +432,16 @@ function tallyPages(work: Work, all: readonly FetchTask[]): PageTally {
   return { pagesDone, pagesExpected, hasEnoughPages: pagesDone * BPS >= pagesExpected * work.deps.limits.minDoneRatioBps }
 }
 
+/** What is missing from the run, in words. */
+function describeGap(work: Work, all: readonly FetchTask[], doneCount: number, whenAllDone: string): string {
+  if (doneCount === all.length) return whenAllDone
+  if (!hasGivenUpOnDetails(work)) return `${all.length - doneCount} of ${all.length} calls did not succeed`
+  const details = all.filter((task) => task.kind === 'detail')
+  const left = details.filter((task) => task.status !== 'done').length
+  const failedInRow = work.deps.limits.maxFailedDetailCallsInRow
+  return `Product calls were stopped after ${failedInRow} went unanswered one after another; ${left} of ${details.length} are left for a later run`
+}
+
 function conclude(work: Work): StageResult {
   const all = tasksOf(work)
   if (all.length === 0) return failed('nothing_to_collect', 'This retailer has no active search for the category')
@@ -432,14 +457,12 @@ function conclude(work: Work): StageResult {
     product_calls_deferred: work.session.detailsDeferred,
     products_seen: work.session.seen.size,
   }
-  // A run with most of its calls done but most of its pages missing is not "nearly complete".
-  const hasEnoughCalls = done.length * BPS >= all.length * work.deps.limits.minDoneRatioBps
   if (done.length === all.length && hasEnoughPages) return { status: 'succeeded', stats }
-  const errorDetail =
-    done.length === all.length
-      ? `The search ended after ${pagesDone} of ${pagesExpected} expected pages`
-      : `${all.length - done.length} of ${all.length} calls did not succeed`
-  return hasEnoughPages && hasEnoughCalls
+  const errorDetail = describeGap(work, all, done.length, `The search ended after ${pagesDone} of ${pagesExpected} expected pages`)
+  // The prices come from the search pages. With those in hand the run goes on,
+  // whatever became of the product calls: a product that got none is tried
+  // again in a later run. Without them the run cannot be used.
+  return hasEnoughPages
     ? { status: 'partial', stats, errorCode: 'calls_failed', errorDetail }
     : { status: 'blocked', stats, errorCode: 'incomplete', errorDetail }
 }
@@ -485,6 +508,7 @@ export function createAcquireStage(deps: AcquireDeps): StageHandler {
       totals: new Map(),
       failedInRow: new Map(),
       detailsDeferred: 0,
+      detailsFailedInRow: 0,
     }
     const store = { storeId: retailer.storeId, zip: retailer.storeZip }
     const paging = {

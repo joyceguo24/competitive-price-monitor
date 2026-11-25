@@ -285,11 +285,48 @@ describe('acquire stage', () => {
     expect(tasks(job.pipelineRunId).find((task) => task.status === 'failed')).toMatchObject({ outcomeCode: 'transient', snapshotId: null })
   })
 
-  it('stops for a decision when fewer than nine calls in ten succeeded', async () => {
+  it('gives up on the product calls after three in a row went unanswered, and goes on with the prices the search pages gave', async () => {
     const job = harness.startJob('acquire')
-    const source = catalogSource(productIds(10), (request) => (request.kind === 'detail' ? new SourceError('provider_error', 'bad') : undefined))
+    const source = catalogSource(productIds(10), (request) => (request.kind === 'detail' ? new SourceError('transient', 'timeout') : undefined))
     const result = await createAcquireStage(harness.acquireDeps(source))(harness.context(job))
-    expect(result).toMatchObject({ status: 'blocked', errorCode: 'incomplete', errorDetail: '5 of 6 calls did not succeed' })
+    expect(result).toMatchObject({
+      status: 'partial',
+      errorCode: 'calls_failed',
+      errorDetail: 'Product calls were stopped after 3 went unanswered one after another; 5 of 5 are left for a later run',
+      stats: { calls: 4, tasks: 6, tasks_done: 1, listing_pages: 1, product_calls: 0 },
+    })
+    // The two that were never tried stay pending: a job that takes over this run would still make them.
+    expect([count(job.pipelineRunId, 'failed'), count(job.pipelineRunId, 'pending')]).toEqual([3, 2])
+  })
+
+  it('keeps making product calls while the timeouts are not one after another', async () => {
+    const job = harness.startJob('acquire')
+    const failing = new Set(['100000', '100002', '100004'])
+    const source = catalogSource(productIds(10), (request) => (failing.has(request.productId ?? '') ? new SourceError('transient', 'timeout') : undefined))
+    const result = await createAcquireStage(harness.acquireDeps(source))(harness.context(job))
+    expect(result).toMatchObject({ status: 'partial', errorCode: 'calls_failed', errorDetail: '3 of 6 calls did not succeed', stats: { calls: 6, product_calls: 2 } })
+    expect(count(job.pipelineRunId, 'pending')).toBe(0)
+  })
+
+  it('does not take a refusal for single products as the provider not answering', async () => {
+    const job = harness.startJob('acquire')
+    // The provider answers, and says no to each product: say, three that were taken down.
+    const gone = new Set(['100000', '100001', '100002'])
+    const source = catalogSource(productIds(10), (request) => (gone.has(request.productId ?? '') ? new SourceError('provider_error', 'gone') : undefined))
+    const result = await createAcquireStage(harness.acquireDeps(source))(harness.context(job))
+    expect(result).toMatchObject({ status: 'partial', errorDetail: '3 of 6 calls did not succeed', stats: { calls: 6, product_calls: 2 } })
+  })
+
+  it('does not count an answer it cannot read as a sign the provider is back', async () => {
+    const job = harness.startJob('acquire')
+    const source = catalogSource(productIds(10), (request) => {
+      if (request.kind !== 'detail') return undefined
+      return request.productId === '100001' ? JSON.stringify({ search_metadata: { status: 'Success' }, product_results: {} }) : new SourceError('transient', 'timeout')
+    })
+    const result = await createAcquireStage(harness.acquireDeps(source))(harness.context(job))
+    // Timeout, unreadable answer, timeout, timeout: three timeouts with nothing usable between them.
+    expect(result).toMatchObject({ status: 'partial', errorCode: 'calls_failed', stats: { calls: 5, product_calls: 0 } })
+    expect([count(job.pipelineRunId, 'failed'), count(job.pipelineRunId, 'pending')]).toEqual([4, 1])
   })
 
   it('keeps an unreadable search page as failed and still asks for the page after it', async () => {
