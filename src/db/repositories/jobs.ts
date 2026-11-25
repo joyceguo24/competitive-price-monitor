@@ -71,6 +71,9 @@ function toJob(row: JobRow): Job {
   })
 }
 
+/** No job has this id: it keeps an empty list of wanted jobs from matching every job. */
+const NO_JOB_ID = 0
+
 export function createJobRepository(executor: Executor) {
   /**
    * Fencing: a worker may claim or change a job only while it holds the
@@ -120,8 +123,16 @@ export function createJobRepository(executor: Executor) {
      * Moves the oldest queued job to running in one atomic statement, so two
      * claimers can never take the same job. Only the lease holder can claim.
      * An acquire job is skipped while its retailer is in a block cooldown.
+     * With `onlyJobIds`, no other job is ever taken.
      */
-    claimNext: (workerId: string, now: number): Job | null => {
+    claimNext: (workerId: string, now: number, onlyJobIds?: readonly number[]): Job | null => {
+      const wanted =
+        onlyJobIds === undefined
+          ? sql``
+          : sql`and j.id in (${sql.join(
+              [NO_JOB_ID, ...onlyJobIds].map((id) => sql`${id}`),
+              sql`, `,
+            )})`
       const row = executor
         .update(jobs)
         .set({
@@ -135,7 +146,7 @@ export function createJobRepository(executor: Executor) {
             eq(
               jobs.id,
               sql`(select j.id from jobs j
-                   where j.status = 'queued'
+                   where j.status = 'queued' ${wanted}
                      and not (j.stage = 'acquire' and j.retailer_id in
                        (select r.id from retailers r where r.blocked_until is not null and r.blocked_until > ${now}))
                    order by j.queued_at, j.id limit 1)`,

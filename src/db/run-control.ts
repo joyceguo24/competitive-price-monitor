@@ -3,6 +3,7 @@ import { buildRunPlan } from '@/core/runs/plan'
 import { type Db, type Executor, writeTransaction } from './connection'
 import { DbError } from './errors'
 import { createCategoryRepository } from './repositories/categories'
+import { createFetchTaskRepository } from './repositories/fetch-tasks'
 import { createJobRepository, type Job, type JobOutcome, type RunningJobRef } from './repositories/jobs'
 import { createPipelineRunRepository, type PipelineRun } from './repositories/pipeline-runs'
 import { createRetailerRepository } from './repositories/retailers'
@@ -74,6 +75,37 @@ export function cancelRun(db: Db, runId: number, now: number, liveness: Liveness
     abandoned.forEach((job) => jobs.endAbandoned(job.id, { status: 'cancelled' }, now))
     if (abandoned.length === running.length) runs.setStatus(runId, 'cancelled', now)
     return runs.findById(runId) ?? run
+  })
+}
+
+/**
+ * Queues the parsing of an ended run's archived responses again: one parse
+ * job for each retailer whose responses came from a data API. Parsing reads
+ * the archive, so no call is made. The run stays ended as it was; the jobs
+ * are added to it and its page shows what they did. This is how a run whose
+ * collection failed part-way still gives up the prices it did collect.
+ */
+export function queueReparse(db: Db, runId: number, now: number): readonly Job[] {
+  return writeTransaction(db, (tx) => {
+    const run = createPipelineRunRepository(tx).findById(runId)
+    if (run === null) throw new DbError('not_found', `Run ${runId} does not exist`)
+    if (run.finishedAt === null) throw new DbError('run_already_active', `Run ${runId} is still in progress`)
+    const jobs = createJobRepository(tx)
+    if (jobs.findByRun(runId).some((job) => job.status === 'queued' || job.status === 'running')) {
+      throw new DbError('run_already_active', `Run ${runId} is already being parsed again`)
+    }
+    const retailers = createRetailerRepository(tx)
+    const tasks = createFetchTaskRepository(tx)
+    const steps = run.config.plan.flatMap((step, planIndex) => {
+      if (step.stage !== 'extract' || step.retailerId === null) return []
+      const retailer = retailers.findById(step.retailerId)
+      // A price sheet is imported once, by its content: only responses from a data API are parsed again.
+      if (retailer?.acquireMode !== 'api') return []
+      const hasArchive = tasks.findByRun(runId, retailer.id).some((task) => task.status === 'done')
+      return hasArchive ? [{ stage: step.stage, retailerId: retailer.id, planIndex }] : []
+    })
+    if (steps.length === 0) throw new DbError('nothing_to_run', `Run ${runId} has no archived responses to parse`)
+    return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
   })
 }
 

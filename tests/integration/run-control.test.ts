@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DbError } from '@/db/errors'
 import { createCategoryRepository } from '@/db/repositories/categories'
+import { createFetchTaskRepository } from '@/db/repositories/fetch-tasks'
 import { createJobRepository } from '@/db/repositories/jobs'
 import { createPipelineRunRepository } from '@/db/repositories/pipeline-runs'
+import { createRetailerRepository } from '@/db/repositories/retailers'
 import {
   cancelRun,
   completeJob,
   failHeldJobs,
   MAX_JOB_ATTEMPTS,
+  queueReparse,
   recoverHeldJobs,
   recoverOrphanedJobs,
   releaseJob,
@@ -191,6 +194,67 @@ describe('run control', () => {
       finishNext('blocked', FIXED_NOW + 1)
       expect(runs().findById(run.id)).toMatchObject({ status: 'awaiting_decision', finishedAt: null })
       expect(errorCode(() => startRun(database.db, 'batteries', FIXED_NOW + 2))).toBe('run_already_active')
+    })
+  })
+
+  describe('queueReparse', () => {
+    const retailer = (slug: string) => createRetailerRepository(database.db).findBySlug(slug)?.id ?? 0
+    /** One collected response in a run's archive, as the collect job leaves it. */
+    const archiveOne = (runId: number, retailerId: number, url: string) => {
+      const snapshot = database.sqlite
+        .prepare("insert into snapshots (retailer_id, kind, url, path, content_hash, byte_size, captured_at, capture_mode) values (?, 'listing', ?, 'p', ?, 1, 1, 'api') returning id")
+        .get(retailerId, url, `${String(runId).padStart(2, '0')}${'a'.repeat(62)}`) as { id: number }
+      const tasks = createFetchTaskRepository(database.db)
+      const task = tasks.ensure({ pipelineRunId: runId, retailerId, url, kind: 'listing' })
+      tasks.markDone(task.id, { jobId: jobs().findByRun(runId)[0].id, snapshotId: snapshot.id, httpStatus: 200, fetchedAt: FIXED_NOW })
+    }
+    /** A run whose collect job failed after some responses were archived. */
+    const failedRun = () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      archiveOne(run.id, retailer('homedepot'), 'serpapi:home_depot?q=batteries')
+      let at = FIXED_NOW
+      for (;;) {
+        at += 1
+        const claimed = claim(at)
+        if (claimed === null) break
+        const isCollect = claimed.stage === 'acquire' && claimed.retailerId === retailer('homedepot')
+        completeJob(database.db, claimed.id, WORKER, isCollect ? { status: 'failed', errorCode: 'job_timeout' } : { status: 'succeeded' }, at)
+      }
+      return run
+    }
+
+    it('adds one parse job for the retailer whose responses are archived, and leaves the run ended as it was', () => {
+      const run = failedRun()
+      const before = runs().findById(run.id)
+      expect(before?.status).toBe('failed')
+      const queued = queueReparse(database.db, run.id, FIXED_NOW + 100)
+      expect(queued).toMatchObject([{ pipelineRunId: run.id, stage: 'extract', retailerId: retailer('homedepot'), status: 'queued' }])
+      expect(run.config.plan[queued[0].planIndex]).toMatchObject({ stage: 'extract', retailerId: retailer('homedepot') })
+
+      const claimed = claim(FIXED_NOW + 101)
+      expect(claimed?.id).toBe(queued[0].id)
+      completeJob(database.db, queued[0].id, WORKER, { status: 'succeeded' }, FIXED_NOW + 102)
+      // The run does not come back to life, and nothing follows the parse job.
+      expect(runs().findById(run.id)).toEqual(before)
+      expect(jobs().findByRun(run.id).filter((job) => job.status === 'queued')).toEqual([])
+      expect(errorCode(() => startRun(database.db, 'batteries', FIXED_NOW + 103))).toBe('no error')
+    })
+
+    it('refuses an unknown run, one still in progress, and one that is already being parsed again', () => {
+      expect(errorCode(() => queueReparse(database.db, 999, FIXED_NOW))).toBe('not_found')
+      const run = failedRun()
+      queueReparse(database.db, run.id, FIXED_NOW + 100)
+      expect(errorCode(() => queueReparse(database.db, run.id, FIXED_NOW + 101))).toBe('run_already_active')
+      const active = startRun(database.db, 'batteries', FIXED_NOW + 200)
+      expect(errorCode(() => queueReparse(database.db, active.id, FIXED_NOW + 201))).toBe('run_already_active')
+    })
+
+    it('refuses a run with nothing archived from a data API', () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      // A price sheet is imported once, by its content: there is nothing to parse again.
+      archiveOne(run.id, retailer('lowes'), 'import:lowes/week-1.csv')
+      cancelRun(database.db, run.id, FIXED_NOW + 1)
+      expect(errorCode(() => queueReparse(database.db, run.id, FIXED_NOW + 2))).toBe('nothing_to_run')
     })
   })
 

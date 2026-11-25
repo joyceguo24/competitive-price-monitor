@@ -44,6 +44,11 @@ export type WorkerOptions = Readonly<{
   now?: () => number
   pid?: number
   liveness?: LivenessOptions
+  /**
+   * When set, the only jobs this worker may take. Whatever else is queued,
+   * a collect job that would make paid calls included, is left where it is.
+   */
+  onlyJobIds?: readonly number[]
 }>
 
 export type WorkerSummary = Readonly<{
@@ -161,6 +166,7 @@ async function runSession(options: WorkerOptions, now: () => number, pid: number
       jobTimeoutMs: options.jobTimeoutMs,
       stageExitGraceMs: options.stageExitGraceMs,
       shouldStop: () => signal.aborted,
+      onlyJobIds: options.onlyJobIds,
       log: options.log,
     })
     const jobsRun = await runTurns(options, runner.runNext, signal)

@@ -31,6 +31,8 @@ export type JobRunnerDeps = Readonly<{
   stageExitGraceMs: number
   /** True once the worker has been asked to stop. */
   shouldStop: () => boolean
+  /** When set, the only jobs this worker may take; everything else stays queued. */
+  onlyJobIds?: readonly number[]
   log: Logger
 }>
 
@@ -179,7 +181,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 
   const claim = (): Job | null => {
     try {
-      return jobs.claimNext(deps.workerId, deps.now())
+      return jobs.claimNext(deps.workerId, deps.now(), deps.onlyJobIds)
     } catch (error) {
       // The job was claimed but its stored parameters cannot be read. Fail it, or it would be retried forever.
       if (error instanceof DbError && error.code === 'invalid_json_column') {

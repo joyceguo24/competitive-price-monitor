@@ -43,11 +43,11 @@ One run makes about 20 search calls (one "batteries" search, 24 products a page,
 | Budget | The job counts its calls for the calendar month and asks SerpApi what the account has left. If a run needs more than is left, it does not start: the job ends as `budget_exhausted` and the run waits for a decision. |
 | Pacing | At least 2 seconds between calls, and under 50 calls an hour. |
 | Resume | Every response is saved under `data/raw/` before it is used. A run that was interrupted continues from the calls already saved and never repeats one. |
-| Failures | A timeout or server error is retried twice. If at least 9 search pages in 10 and 9 calls in 10 succeeded, the run continues with a warning; otherwise it stops for a decision. A search stops after three failed pages in a row, and no product calls are spent on a run that lacks its search pages. |
+| Failures | A timeout or server error is retried twice. Prices come from the search pages: if at least 9 search pages in 10 succeeded, the run continues, with a warning when any call failed; otherwise it stops for a decision. A search stops after three failed pages in a row, and no product calls are spent on a run that lacks its search pages. Product calls stop for the run after three failed in a row; those products are tried again in a later run. |
 | Parser check | If fewer than 9 products in 10 can be read, or more than 1 in 5 comes without a price, the job fails as `parser_drift` and writes nothing. |
 | Stock | When store 6891 has none, Home Depot reports a nearby store's stock instead. That is recorded as out of stock at store 6891, not as in stock. If most product responses in a run report another store's stock for products the search shows at store 6891, the job fails as `wrong_store`. |
 | Delisting | A product missing from two complete searches in a row is marked delisted. A search that was cut short, came back empty or held an unreadable product delists nothing, and a change that would delist more than 1 active product in 5 at once is held back and reported. |
-| Re-parsing | Every response is kept, so a run can be parsed again without a new call. Parsing an older run again never overwrites newer values. |
+| Re-parsing | Every response is kept, so a run can be parsed again without a new call: `npm run pipeline:reparse -- <run number>`. This also recovers the prices of a run whose collection failed part-way. Parsing an older run again never overwrites newer values. |
 
 ## Importing Lowe's prices
 
@@ -89,6 +89,7 @@ Real and made-up Lowe's prices are refused in the same database: the job fails a
 | `npm run dev:web` | The dashboard alone. |
 | `npm run worker` | The worker alone. Only one works at a time; a second one stands by and takes over if the first stops. |
 | `npm run pipeline:run -- batteries` | Starts one run for a category, works it to the end, and exits. For a scheduler. |
+| `npm run pipeline:reparse -- 2` | Parses an ended run's saved responses again and exits. Makes no call. The run keeps its status; the parse job is added to its page. |
 | `npm run setup` | Applies migrations, then loads the reference data. Safe to repeat. |
 | `npm run db:migrate` | Applies the SQL migrations in `drizzle/`. |
 | `npm run db:seed` | Loads retailers, categories, entry points and strategies. Running it twice changes nothing. |

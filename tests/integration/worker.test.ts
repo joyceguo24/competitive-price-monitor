@@ -71,6 +71,25 @@ describe('worker', () => {
     expect(logged('worker_stopped')).toBe(true)
   })
 
+  it('takes only the jobs it was told to, and leaves a queued collect job untouched', async () => {
+    const run = startRun(database.db, 'batteries', FIXED_NOW)
+    const [collect] = jobs().findByRun(run.id)
+    const wanted = jobs().enqueue({ pipelineRunId: run.id, stage: 'extract', retailerId: null, planIndex: 1 }, FIXED_NOW)
+    let collectCalls = 0
+    const handlers = withStage('acquire', async () => {
+      collectCalls += 1
+      return { status: 'succeeded' }
+    })
+    const summary = await work({ handlers, onlyJobIds: [wanted.id] })
+    expect(summary.jobsRun).toBe(1)
+    expect(collectCalls).toBe(0)
+    expect(jobs().findById(collect.id)?.status).toBe('queued')
+    expect(jobs().findById(wanted.id)?.status).toBe('succeeded')
+    // Told to take nothing, it takes nothing.
+    expect((await work({ handlers, onlyJobIds: [] })).jobsRun).toBe(0)
+    expect(collectCalls).toBe(0)
+  })
+
   it('ends the job and the run cancelled when a cancel arrives between tasks', async () => {
     const run = startRun(database.db, 'batteries', FIXED_NOW)
     const cancelling = createNoopHandlers({

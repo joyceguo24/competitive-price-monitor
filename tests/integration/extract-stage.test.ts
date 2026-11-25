@@ -6,6 +6,7 @@ import { SourceError } from '@/acquire/source'
 import { createFetchTaskRepository } from '@/db/repositories/fetch-tasks'
 import { createPriceObservationRepository } from '@/db/repositories/price-observations'
 import { createProductRepository, type Product } from '@/db/repositories/products'
+import { queueReparse } from '@/db/run-control'
 import { priceObservations, products, snapshots as snapshotTable } from '@/db/schema'
 import { createAcquireStage } from '@/pipeline/stages/acquire'
 import { createExtractStage } from '@/pipeline/stages/extract'
@@ -40,6 +41,22 @@ describe('extract stage', () => {
   })
 
   afterEach(() => harness.destroy())
+
+  it('parses what a run collected before its collection gave up, when asked to parse the run again', async () => {
+    const acquireJob = harness.startJob('acquire')
+    const source = catalogSource(productIds(30), (request) => (request.kind === 'detail' ? new SourceError('transient', 'timeout') : undefined))
+    const acquired = await createAcquireStage(harness.acquireDeps(source))(harness.context(acquireJob))
+    expect(acquired).toMatchObject({ status: 'partial', errorCode: 'calls_failed' })
+    // The run ended without its parse job ever being queued, as when the collect job is stopped at its time limit.
+    harness.endRun(acquireJob.pipelineRunId)
+    expect(allObservations()).toEqual([])
+
+    const [job] = queueReparse(db(), acquireJob.pipelineRunId, harness.now())
+    const extracted = await createExtractStage(harness.extractDeps())(harness.context(job))
+    expect(extracted).toMatchObject({ status: 'succeeded', stats: { responses: 2, product_records: 30, observations_added: 30 } })
+    expect(allProducts()).toHaveLength(30)
+    expect(allObservations().every((row) => row.pipelineRunId === acquireJob.pipelineRunId && row.jobId === job.id)).toBe(true)
+  })
 
   it('writes one product per item and one price observation per response that mentions it', async () => {
     const { extracted, runId, extractJob } = await run(catalogSource(productIds(30)))
