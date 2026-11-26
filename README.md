@@ -16,7 +16,15 @@ Of the 461 Home Depot products collected so far, normalizing keeps 156 as consum
 
 P0.6 (matching and review) is built. On 26 November 2026 the Match step paired the 77 made-up Lowe's products with the 461 Home Depot products: 463 pairs, of which 41 are the same item, 191 the same product in another pack size and 196 a comparable product of another brand. 35 pairs wait for review because the rules could not settle them and the adjudicator is not connected. 58 of the 77 Lowe's products have at least one same-item or other-pack match. Matching again changes no row. These numbers show how the matching behaves on made-up Lowe's rows; they say nothing about real Lowe's products.
 
-Not yet done for P0.6, and needing a person: labelling the golden set, checking the pairs settled without a person, and connecting the adjudicator (installing the Claude API client and setting a key). Until then the matching's precision and recall are not measured.
+The golden set was then labelled and the pairs reviewed by Claude (the AI assistant), at the owner's request, on the same day. No person did either. Claude read every listing title and wrote down brand, line, size and pack count for each before comparing with what the rules had proposed.
+
+- **Golden set:** 40 products and 2,246 candidate pairs, labelled 26 same item, 82 another pack size, 31 near misses and 2,107 neither.
+- **Rules against those labels:** every pair the rules accepted carries the same label, so precision is 100% for both types and no pair was wrongly accepted as the same item. The rules alone find 15 of the 26 same-item pairs (58%) and 58 of the 82 other-pack pairs (71%). All 35 misses are coin and specialty cells whose titles name no product line; the rules leave those to the adjudicator or a person.
+- **Review:** the 232 pairs accepted by rule were all approved, and the 35 waiting pairs were decided as 11 same item and 24 another pack size. Each carries a note saying Claude decided it. Nothing waits for review.
+
+This is a consistency check, not the independent check the design asks for: the Lowe's rows are made up, and the labels come from the same assistant that wrote the rules. `npm run golden:evaluate` words its audit line as "a person agreed"; for these decisions read "Claude agreed". Both halves of the golden set have been looked at, so neither is unseen any more. Label and review again once real Lowe's products are in.
+
+The adjudicator is not connected, by decision. With 77 products the unsettled pairs were few enough to decide by hand, and a decision is kept across runs. Connecting it needs the Claude API client installed, an API key and paid calls. Decide again when the real Lowe's sheet shows how many pairs the rules leave open.
 
 The later steps (cost simulation, compare, recommend) still run placeholder jobs that do no work. Comparing prices is the next step (P0.7).
 
