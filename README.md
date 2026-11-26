@@ -8,13 +8,17 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet) and P0.5 (normalizing products) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products) and P0.6 (matching products) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
 P0.4 was checked with a made-up Lowe's sheet (`data/simulated/`), not a real one. Until real Lowe's prices are entered, every Lowe's product in the dashboard is labelled "Simulated", and nothing computed from them says anything about Lowe's real prices.
 
 Of the 461 Home Depot products collected so far, normalizing keeps 156 as consumer batteries to compare and sets 305 aside (chargers, sealed lead-acid batteries, packs made for one device). Of the 156, 151 have a known size, chemistry and pack count.
 
-The later steps (match, compare, recommend) still run placeholder jobs that do no work. Matching products is the next step (P0.6).
+P0.6 (matching and review) is built. On 26 November 2026 the Match step paired the 77 made-up Lowe's products with the 461 Home Depot products: 463 pairs, of which 41 are the same item, 191 the same product in another pack size and 196 a comparable product of another brand. 35 pairs wait for review because the rules could not settle them and the adjudicator is not connected. 58 of the 77 Lowe's products have at least one same-item or other-pack match. Matching again changes no row. These numbers show how the matching behaves on made-up Lowe's rows; they say nothing about real Lowe's products.
+
+Not yet done for P0.6, and needing a person: labelling the golden set, checking the pairs settled without a person, and connecting the adjudicator (installing the Claude API client and setting a key). Until then the matching's precision and recall are not measured.
+
+The later steps (cost simulation, compare, recommend) still run placeholder jobs that do no work. Comparing prices is the next step (P0.7).
 
 ## Setup
 
