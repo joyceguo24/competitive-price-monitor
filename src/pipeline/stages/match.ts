@@ -5,7 +5,7 @@ import type { MatchSettings, Proposal } from '@/core/match/types'
 import { type Db, writeTransaction } from '@/db/connection'
 import { matchEvidenceSchema, readJsonColumn, serializeJsonColumn } from '@/db/json-columns'
 import { toMatchCandidate } from '@/db/match-candidate'
-import { createMatchRepository, type Match, type ProposedMatch } from '@/db/repositories/matches'
+import { createMatchRepository, isDecided, type Match, type ProposedMatch } from '@/db/repositories/matches'
 import { createPipelineRunRepository, type PipelineRun } from '@/db/repositories/pipeline-runs'
 import { createProductNormalizationRepository } from '@/db/repositories/product-normalization'
 import type { Product } from '@/db/repositories/products'
@@ -133,12 +133,17 @@ function write(work: Work, plan: WritePlan): Written {
   }, NOTHING_WRITTEN)
 }
 
-function statsOf(settled: readonly Settled[], plan: WritePlan, done: Written): Stats {
+/**
+ * What the run counted. `all` is every pair the rules produced; `settled` leaves
+ * out the pairs a person decided, which are counted once, as decisions kept:
+ * what the run would have made of them is of no use to anyone.
+ */
+function statsOf(all: readonly Settled[], settled: readonly Settled[], plan: WritePlan, done: Written): Stats {
   const ofType = (type: string) => countWhere(settled, ({ outcome }) => outcome.matchType === type && outcome.status !== 'auto_rejected')
   const ofStatus = (status: string) => countWhere(settled, ({ outcome }) => outcome.status === status)
   const reasons = [...new Set(settled.flatMap(({ outcome }) => (outcome.reviewReason === null ? [] : [outcome.reviewReason])))].sort()
   return {
-    pairs: settled.length,
+    pairs: all.length,
     pairs_written: done.written,
     pairs_unchanged: plan.unchanged,
     // A pair decided while the run worked was planned as a write and refused: it counts as a decision kept.
@@ -154,7 +159,8 @@ function statsOf(settled: readonly Settled[], plan: WritePlan, done: Written): S
     to_review: ofStatus('needs_review'),
     sent_to_adjudicator: countWhere(settled, ({ proposal }) => proposal.needsAdjudication),
     adjudicated: countWhere(settled, ({ outcome }) => outcome.method === 'llm'),
-    adjudication_cost_cents: Math.ceil(settled.reduce((sum, { paidMicrousd }) => sum + paidMicrousd, 0) / MICROUSD_PER_CENT),
+    // A pair decided while the run worked was paid for all the same.
+    adjudication_cost_cents: Math.ceil(all.reduce((sum, { paidMicrousd }) => sum + paidMicrousd, 0) / MICROUSD_PER_CENT),
     ...Object.fromEntries(reasons.map((reason) => [`review_${reason}`, countWhere(settled, ({ outcome }) => outcome.reviewReason === reason)])),
   }
 }
@@ -170,11 +176,21 @@ async function matchCompetitor(work: Work, competitor: Retailer): Promise<Stats>
   const [sources, targets] = [ours.map(toMatchCandidate), theirs.map(toMatchCandidate)]
   const proposals = proposeMatches(sources, targets, deps.settings)
   const byId = new Map([...ours, ...theirs].map((product) => [product.id, product]))
-  const answers = await adjudicate(work, proposals, byId)
+  const keyOf = (pair: Readonly<{ sourceId: number; targetId: number }>): string => `${pair.sourceId}:${pair.targetId}`
+  const decidedIn = (matches: readonly Match[]): ReadonlySet<string> => new Set(matches.filter(isDecided).map((match) => keyOf({ sourceId: match.sourceProductId, targetId: match.targetProductId })))
+  // A pair a person decided is not asked about: the answer could never be stored, and the call would be paid for.
+  const decidedBefore = decidedIn(createMatchRepository(deps.db).findBetween(self.id, competitor.id))
+  const answers = await adjudicate(
+    work,
+    proposals.filter((proposal) => !decidedBefore.has(keyOf(proposal))),
+    byId,
+  )
   context.checkpoint()
+  // Read again: the adjudicator may have taken minutes, and a person may have decided a pair meanwhile.
   const existing = createMatchRepository(deps.db).findBetween(self.id, competitor.id)
   const stored = new Map(existing.map((match) => [`${match.sourceProductId}:${match.targetProductId}`, match]))
-  const settled = proposals.map((proposal) => settle(deps, proposal, answers.get(proposal) ?? null, stored.get(`${proposal.sourceId}:${proposal.targetId}`)))
+  const decided = decidedIn(existing)
+  const settled = proposals.map((proposal) => settle(deps, proposal, answers.get(proposal) ?? null, stored.get(keyOf(proposal))))
   const evaluated = new Map<number, EvaluatedProduct>([...sources, ...targets].map((candidate) => [candidate.id, { isActive: candidate.isActive, evidence: evidenceOf(candidate) }]))
   const plan = planWrites(
     settled.map(({ row }) => row),
@@ -182,7 +198,8 @@ async function matchCompetitor(work: Work, competitor: Retailer): Promise<Stats>
     evaluated,
   )
   const done = write(work, plan)
-  const stats = { our_products: countWhere(sources, isMatchable), their_products: countWhere(targets, isMatchable), ...statsOf(settled, plan, done) }
+  const undecided = settled.filter(({ proposal }) => !decided.has(keyOf(proposal)))
+  const stats = { our_products: countWhere(sources, isMatchable), their_products: countWhere(targets, isMatchable), ...statsOf(settled, undecided, plan, done) }
   deps.log.info('match_done', { self: self.slug, competitor: competitor.slug, version: deps.version, ...stats })
   return stats
 }

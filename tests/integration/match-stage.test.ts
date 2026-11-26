@@ -216,6 +216,37 @@ describe('match stage', () => {
       expect(bench.pair(ours, rejected)).toEqual(second)
     })
 
+    it('is not asked about again, and is not counted as waiting', async () => {
+      const ours = bench.ours({ title: COIN_OURS, brand: 'Duracell' })
+      const decided = bench.theirs({ title: COIN_THEIRS, brand: 'Duracell' })
+      const open = bench.theirs({ title: 'CR2032 3-Volt Lithium Coin Battery (6-Pack)', brand: 'Duracell' })
+      expect((await bench.match()).stats).toMatchObject({ pairs: 2, sent_to_adjudicator: 2, to_review: 2 })
+      harness.advance()
+      const approved = bench.review(bench.pair(ours, decided)!, 'approve', { matchType: 'exact' })
+
+      // An answer for a pair a person decided could never be stored: asking would be paying for nothing.
+      const asked: number[][] = []
+      const stopped: Adjudicator = async (pairs) => {
+        asked.push(pairs.map((pair) => pair.target.id))
+        return pairs.map(() => ({ adjudication: { kind: 'unavailable', reason: 'budget_exhausted' }, llmCallId: null }))
+      }
+      const result = await rerun({ adjudicator: stopped })
+
+      expect(asked).toEqual([[open.id]])
+      expect(result).toMatchObject({ status: 'partial', stats: { pairs: 2, decisions_kept: 1, sent_to_adjudicator: 1, to_review: 1, match_undetermined: 1, review_budget_exhausted: 1 } })
+      expect(result.errorDetail).toContain('1 of 1 pairs')
+      expect(bench.pair(ours, decided)).toEqual(approved)
+
+      // Once every pair is decided nothing waits, nothing is asked, and the step is simply done.
+      harness.advance()
+      bench.review(bench.pair(ours, open)!, 'reject')
+      const settled = await rerun({ adjudicator: stopped })
+      expect(asked).toHaveLength(1)
+      expect(settled).toMatchObject({ status: 'succeeded', stats: { pairs: 2, decisions_kept: 2, sent_to_adjudicator: 0, to_review: 0, match_undetermined: 0 } })
+      expect(settled.stats).not.toHaveProperty('review_budget_exhausted')
+      expect((await rerun()).stats).not.toHaveProperty('review_llm_unavailable')
+    })
+
     it('comes back to the queue, still decided, when a value it rested on changes', async () => {
       const ours = bench.ours({ title: MAX_8 })
       const theirs = bench.theirs({ title: MAX_24 })
