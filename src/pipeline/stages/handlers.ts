@@ -5,23 +5,35 @@ import { createSerpApiSource } from '@/acquire/serpapi-source'
 import { createSnapshotStore } from '@/acquire/snapshot-store'
 import { DEFAULTS } from '@/config/defaults'
 import type { AppEnv } from '@/config/env'
+import { MATCH_ALGORITHM_VERSION } from '@/core/match/types'
 import { normalizeProduct } from '@/core/normalize/normalize'
 import { NORMALIZER_VERSION } from '@/core/normalize/version'
 import type { Db } from '@/db/connection'
 import { createRetailerRepository } from '@/db/repositories/retailers'
 import type { Logger } from '@/lib/logger'
+import { adjudicatorFromEnv } from '@/llm/from-env'
+import type { LlmClient } from '@/llm/client'
 import { createNoopHandlers } from '../noop-stage'
 import type { StageHandler, StageHandlers } from '../stage'
 import { createAcquireStage } from './acquire'
 import { createExtractStage } from './extract'
 import { createImportAcquireStage } from './import-acquire'
 import { createImportExtractStage } from './import-extract'
+import { createMatchStage } from './match'
 import { createNormalizeStage } from './normalize'
 import type { ConnectProvider } from './provider'
 
-/** The stages the worker runs. Stages not built yet stay placeholders (match onward: P0.6 and P0.7). */
+/** The stages the worker runs. Stages not built yet stay placeholders (cost simulation onward: P0.7). */
 
-export type StageHandlerOptions = Readonly<{ db: Db; env: AppEnv; log: Logger; now?: () => number }>
+export type StageHandlerOptions = Readonly<{
+  db: Db
+  env: AppEnv
+  log: Logger
+  now?: () => number
+  /** The client the adjudicator calls. Left out, there is none: answers on file are used and other pairs wait for a person. */
+  llmClient?: LlmClient | null
+}>
+
 
 const RAW_FOLDER = 'raw'
 
@@ -53,6 +65,11 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
   const { db, env, log } = options
   const { serpApi } = DEFAULTS
   const now = options.now ?? Date.now
+  const llmClient = options.llmClient ?? null
+  // A key with no client would otherwise be ignored without a word.
+  if (llmClient === null && env.anthropicApiKey !== undefined) {
+    log.warn('adjudicator_not_connected', { note: 'ANTHROPIC_API_KEY is set but no Claude API client is installed, so pairs the rules cannot settle wait for review' })
+  }
   const snapshots = createSnapshotStore(path.join(env.dataDir, RAW_FOLDER))
   const acquire = createAcquireStage({
     db,
@@ -99,6 +116,16 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
     now,
     log,
   })
+  const match = createMatchStage({
+    db,
+    version: MATCH_ALGORITHM_VERSION,
+    settings: { confidence: DEFAULTS.match.confidence, comparableFanOut: DEFAULTS.match.comparableFanOut },
+    minAutoConfidence: DEFAULTS.match.minAutoConfidence,
+    adjudicator: adjudicatorFromEnv({ db, env, log, now, client: llmClient }),
+    writeBatchSize: DEFAULTS.match.writeBatchSize,
+    now,
+    log,
+  })
   const placeholders = createNoopHandlers(DEFAULTS.worker.noopStage)
   // A retailer's prices come from a data API or from a hand-entered sheet; each has its own two stages.
   const byAcquireMode = (api: StageHandler, imported: StageHandler, placeholder: StageHandler): StageHandler => (context) => {
@@ -112,5 +139,6 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
     acquire: byAcquireMode(acquire, importAcquire, placeholders.acquire),
     extract: byAcquireMode(extract, importExtract, placeholders.extract),
     normalize,
+    match,
   })
 }

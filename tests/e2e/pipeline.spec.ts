@@ -60,8 +60,9 @@ test('a run can be cancelled, and a new one started after it', async ({ page }) 
 
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await expect(page.getByRole('status')).toContainText('Run 2: Cancelled', { timeout: RUN_TIMEOUT_MS })
-  // The step in hand shows as cancelled, or none does when the cancel landed between two jobs. Nothing later started.
-  await expect(page.getByRole('listitem', { name: 'Recommend: Not started' })).toBeVisible()
+  // The step in hand shows as cancelled, or none does when the cancel landed between two jobs. The run never reached its end:
+  // the last step was not started, or was the one in hand when the cancel landed.
+  await expect(page.getByRole('listitem', { name: /^Recommend: (Not started|Cancelled)$/ })).toBeVisible()
   expect(await page.getByRole('listitem', { name: /: Cancelled$/ }).count()).toBeLessThanOrEqual(1)
   await expect(page.getByRole('listitem', { name: /: (Running|Waiting)$/ })).toHaveCount(0)
   const history = page.getByRole('region', { name: 'Run history' })

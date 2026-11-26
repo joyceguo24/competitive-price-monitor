@@ -24,6 +24,15 @@ export const RUN_TRIGGERS = ['manual', 'scheduled'] as const
 export const FETCH_TASK_STATUSES = ['pending', 'done', 'failed', 'blocked', 'skipped'] as const
 export const MATCH_TYPES = ['exact', 'equivalent', 'comparable', 'undetermined'] as const
 export const MATCH_METHODS = ['upc', 'brand_model', 'attributes', 'llm'] as const
+/** What a person says a pair is, when labelling the golden set (design doc 7.6). */
+export const GOLDEN_LABELS = ['exact', 'equivalent', 'neither'] as const
+
+/**
+ * How a stored adjudicator call ended. Every one of them was answered by the
+ * model and paid for; a call that could not be made at all is not stored.
+ */
+export const LLM_CALL_STATUSES = ['succeeded', 'refused', 'truncated', 'invalid'] as const
+
 export const MATCH_STATUSES = [
   'auto_accepted',
   'auto_rejected',

@@ -11,6 +11,7 @@ export type DbErrorCode =
   | 'run_not_active'
   | 'worker_already_running'
   | 'nested_transaction'
+  | 'out_of_date'
 
 /** A database-layer failure with a typed code (design doc 14.2). */
 export class DbError extends Error {

@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
 import { DEFAULTS } from '@/config/defaults'
+import { loadMatchList } from '@/db/queries/match-list'
 import { loadProductDetail, loadProductList } from '@/db/queries/product-list'
 import { readDatabase } from '../_lib/web-data'
 import { ProductDetailPanel } from './product-detail'
@@ -17,13 +18,14 @@ export const metadata: Metadata = { title: 'Products' }
 async function ProductsSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
   await connection()
   const view = parseProductView(await searchParams)
-  const { productListLimit, productHistoryLimit } = DEFAULTS.dashboard
+  const { productListLimit, productHistoryLimit, productMatchLimit } = DEFAULTS.dashboard
   const data = readDatabase((tx) => ({
     list: loadProductList(tx, view.filters, productListLimit),
     open: view.productId === undefined ? null : loadProductDetail(tx, view.productId, productHistoryLimit),
+    matches: view.productId === undefined ? null : loadMatchList(tx, { view: 'all', productId: view.productId, inForceOnly: true }, productMatchLimit),
   }))
   if (data === null) return <SetupNeeded />
-  const { list, open } = data
+  const { list, open, matches } = data
   if (list.collected === 0) {
     return (
       <EmptyState
@@ -36,7 +38,7 @@ async function ProductsSection({ searchParams }: Readonly<{ searchParams: Promis
   return (
     <div className="flex flex-col gap-6">
       <ProductFiltersForm filters={view.filters} list={list} />
-      {open === null ? null : <ProductDetailPanel product={open} filters={view.filters} />}
+      {open === null || matches === null ? null : <ProductDetailPanel product={open} filters={view.filters} matches={matches} />}
       <p role="status" className="text-sm text-muted-foreground">
         {list.matching === list.rows.length
           ? `${list.matching} of ${list.collected} products`

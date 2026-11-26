@@ -102,6 +102,55 @@ On the Products page, "Products to list" switches between compared products (the
 
 The rules and dictionaries are in `src/core/normalize/`: brands and lines in `brands.ts`, model prefixes in `model-decode.ts`, scope rules in `scope.ts`. After changing one, bump `NORMALIZER_VERSION` in `version.ts` and run `npm run pipeline:renormalize -- <run number>`. Every collected title and its expected result is in `tests/fixtures/normalize/golden.tsv`; a change that moves any row fails the tests until the row is corrected.
 
+## Matching products
+
+The Match step pairs each of our products with the competitor's, from the normalized attributes. It calls nothing unless the adjudicator is switched on (see below).
+
+| Rule | Pair | Result |
+|---|---|---|
+| R1 | Same barcode | Same item, confidence 1.00 |
+| R2 | Same brand and model number, pack counts not in conflict | Same item, 0.97 |
+| R3 | Same brand, product line, size, chemistry and pack count | Same item, 0.90 |
+| R4 | As R3 with a different pack count | Same product, another pack size, 0.90 |
+| R5 | Same brand, size and chemistry, but the product line of one or both is not known | Not settled: goes to the adjudicator, or to a person |
+| R6, R7 | Another brand of the same size and chemistry (R6 when the tier is the same) | Comparable, 0.70 or 0.50, at most three per product of ours |
+
+| Rule | What happens |
+|---|---|
+| Who is matched | Products on sale, not sold by a third party, compared (in scope) and with every attribute known. A product with an unknown size or chemistry is never paired by attributes. |
+| Doubt goes to a person | A pair goes to review when an identifier matches but size, chemistry or pack count disagree, when a product was marked with a conflict while normalizing, or when a pack count was assumed. |
+| Running again | Matching the same products again changes no row. Only a pair whose result changed is written. A pair no longer produced is marked superseded, never deleted. |
+| Your decisions stay | A run never changes a pair a person approved or rejected. If a product of such a pair later changes brand, size, chemistry, pack count or line, the pair is flagged "look again" and returns to the review queue with what changed. |
+| Stale pages | A decision is refused if the pair or either product changed after the page was loaded. |
+
+The Matches page has three lists: **To review** (pairs waiting for a person), **Settled without a person** (accepted as the same item or another pack size, or settled either way by the adjudicator: approve or reject each one once to measure how often that is right), and **All matches**. Each pair shows both products side by side, the rule, and the evidence. A product's page lists its matches.
+
+After changing a rule in `src/core/match/`, bump `MATCH_ALGORITHM_VERSION` in `types.ts` and run `npm run pipeline:rematch -- <run number>`.
+
+### The adjudicator
+
+A pair the rules cannot settle (R5) can be put to a Claude model. **It is not connected yet:** the Claude API client is not installed, so these pairs wait in the review queue with "no adjudicator was available". Everything around the call is built and tested against a stand-in client:
+
+| Rule | What happens |
+|---|---|
+| Never asks twice | Every answer is stored. The same question (same model, same instructions, same product text) is answered from the stored one, with no call and at no cost, also when no key is set. |
+| Budget | A run spends at most `LLM_RUN_CAP_USD` (default $5) and makes at most 200 calls. Before each call the room left must cover that call's worst case. A call that failed outright is counted at its worst case, and after five such failures no more are made in the run. |
+| Time | No call is started once the job has adjudicated for 15 minutes. |
+| Checked | An answer settles a pair only at confidence 0.90 or more, and only when the size and pack count the model read for both products agree with the normalizer's. An answer that leaves one out, or disagrees, goes to a person. A pair that was already flagged always goes to a person. |
+| Untrusted text | Product titles and specifications are sent as data in one delimited section and are bounded in size. The model is told not to act on anything written in them. |
+| No answer | A refusal, a cut-off answer or one that cannot be read is stored and goes to a person. A failed call, or a run out of budget or time, ends the step "Done, with gaps"; `npm run pipeline:rematch` tries those pairs again. |
+
+### The golden set
+
+To measure the matching, a sample of our products is labelled by hand on **Matches → Golden set**. "Draw the sample" picks 40 in-scope products at random, spread over the battery sizes, and holds every other one back as a check. For each one the page lists every competitor product of the same brand or size, or with the same barcode or model number; what the matching proposed is deliberately not shown. Mark each as the same item, the same product in another pack size, neither, or a near miss.
+
+An answer is stored for every product on the page, so the set is exactly what a person looked at. A competitor product that turns up later is marked "New since you labelled" and stays out of the set until that product of ours is saved again. A form loaded before the list changed is refused.
+
+- `npm run golden:evaluate` prints precision and recall for "same item" and "another pack size", for the rules alone and with the adjudicator's stored answers, and names every pair accepted as the same item against its label. It also prints how often a person agreed with pairs accepted without one (the "Settled without a person" list). It makes no call. The held-back half is left out unless `-- --holdout` is added: look at it once, after tuning is finished.
+- `npm run golden:export` writes the labelled set to `tests/golden/batteries.json`, which `npm run golden:evaluate -- tests/golden/batteries.json` scores without a database.
+
+Labels made on made-up Lowe's rows show how the rules behave. They say nothing about how real Lowe's products match, and the commands say so in their output.
+
 ## Commands
 
 | Command | What it does |
@@ -112,6 +161,9 @@ The rules and dictionaries are in `src/core/normalize/`: brands and lines in `br
 | `npm run pipeline:run -- batteries` | Starts one run for a category, works it to the end, and exits. For a scheduler. |
 | `npm run pipeline:reparse -- 2` | Parses an ended run's saved responses again and exits. Makes no call. The run keeps its status; the parse job is added to its page. |
 | `npm run pipeline:renormalize -- 3` | Normalizes every product again and exits. Makes no call, and writes only the products whose result changed. The jobs are added to the page of the ended run that is named; any ended run will do. An open run page shows added jobs by itself, within about 10 seconds. |
+| `npm run pipeline:rematch -- 3` | Matches every product again and exits. Writes only the pairs whose result changed, and never a pair a person decided. The job is added to the page of the ended run that is named. |
+| `npm run golden:evaluate` | Scores the matching against the hand-labelled golden set. Makes no call and writes nothing. |
+| `npm run golden:export` | Writes the labelled golden set to `tests/golden/batteries.json`. |
 | `npm run setup` | Applies migrations, then loads the reference data. Safe to repeat. |
 | `npm run db:migrate` | Applies the SQL migrations in `drizzle/`. |
 | `npm run db:seed` | Loads retailers, categories, entry points and strategies. Running it twice changes nothing. |
@@ -132,14 +184,15 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 
 | Path | Contents |
 |---|---|
-| `src/core/` | Pure logic: money in integer cents, barcodes, text, the product normalizer and its dictionaries, pricing settings, the run plan and stepper status. Imports nothing else from the app. |
+| `src/core/` | Pure logic: money in integer cents, barcodes, text, the product normalizer and its dictionaries, the matching rules and golden-set scoring (`match/`), pricing settings, the run plan and stepper status. Imports nothing else from the app. |
+| `src/llm/` | The adjudicator: stored answers, budget and time limits, and the interface a Claude API client will implement. No client is installed yet. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
 | `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
 | `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, the import folder reader, and the archive under `data/raw/`. |
 | `src/extract/` | Pure parsers: response or sheet text in, typed products and prices out. No network, no database. |
-| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot, importing Lowe's sheets and normalizing products are real (`stages/`); the later stages are placeholders until P0.6 onward. |
+| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot, importing Lowe's sheets, normalizing and matching products are real (`stages/`); cost simulation, compare and recommend are placeholders until P0.7 onward. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
-| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing or normalizing again, and the combined dev command. |
+| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing, normalizing or matching again, the golden-set commands, and the combined dev command. |
 | `drizzle/` | Generated SQL migrations. Committed. |
 | `data/` | Database, raw responses, logs, imports. Not committed, except the template and `data/simulated/`. |
 | `spike/` | Throwaway code and saved API responses from the feasibility spike. |

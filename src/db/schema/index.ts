@@ -1,5 +1,6 @@
 export * from './catalog'
 export * from './enums'
+export * from './golden'
 export * from './imports'
 export * from './observations'
 export * from './pricing'

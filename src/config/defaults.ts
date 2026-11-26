@@ -105,6 +105,59 @@ export const DEFAULTS = Object.freeze({
     /** How many unknown brands and incomplete products one job names in the log. */
     reportLimit: 25,
   }),
+  match: Object.freeze({
+    /** The probability that a rule's match type is right (design doc 7.3). */
+    confidence: Object.freeze({ R1: 1, R2: 0.97, R3: 0.9, R4: 0.9, R6: 0.7, R7: 0.5 }),
+    /** At most this many other-brand `comparable` products are kept for one of ours. */
+    comparableFanOut: 3,
+    /** An adjudicator verdict at or above this confidence is taken without a person looking. */
+    minAutoConfidence: 0.9,
+    /** Matches written per transaction; the job can be cancelled between batches. */
+    writeBatchSize: 200,
+  }),
+  /** The golden set a person labels to measure the matching (design doc 7.6). */
+  golden: Object.freeze({
+    /** How many of our products are drawn for labelling. */
+    sampleSize: 40,
+    /** The seed of the draw, so the same catalogue always gives the same sample. */
+    seed: 20_261_125,
+    /** How many near misses a person is asked to single out. */
+    hardNegativeTarget: 30,
+    /** Where `npm run golden:export` writes the labelled set. */
+    exportPath: 'tests/golden/batteries.json',
+  }),
+  llm: Object.freeze({
+    /** How hard the adjudicator model thinks. The task is one small comparison. */
+    effort: 'low',
+    /** Output tokens allowed per call, thinking included. An answer cut off at this limit goes to a person. */
+    maxTokens: 4_000,
+    /** A run makes at most this many adjudicator calls, whatever they cost. */
+    maxCallsPerRun: 200,
+    /** After this many calls of a run have failed outright (no answer at all), no more are made in that run by this worker. */
+    maxFailuresPerRun: 5,
+    /** Adjudicator calls in flight at once. */
+    concurrency: 3,
+    /** No new adjudicator call is started once the job has adjudicated for this long. */
+    softLimitMs: 15 * 60 * 1_000,
+    /**
+     * Prices in millionths of a dollar per million tokens (input, output), as
+     * published in November 2026. They are used to hold a run to its budget:
+     * check them against the current price list when changing models.
+     */
+    priceMicrousdPerMTok: Object.freeze({
+      'claude-opus-5-5': Object.freeze({ input: 4_000_000, output: 20_000_000 }),
+      'claude-haiku-5-5': Object.freeze({ input: 100_000, output: 500_000 }),
+    }),
+    /** What of a product's text the adjudicator is shown. Anything left out is named in the request. */
+    input: Object.freeze({
+      specificationNames: Object.freeze(['Battery Size', 'Number in Package', 'Cell Type', 'Battery Power Type', 'Voltage', 'Battery Capacity (mAh)', 'Use Type']),
+      maxTitleLength: 500,
+      /** The longest brand, model, specification name or value passed on. */
+      maxSpecificationLength: 200,
+      /** How many left-out specifications are named; the rest are counted. */
+      maxLeftOutNames: 30,
+    }),
+  }),
   worker: Object.freeze({
     /** How often an idle worker looks for a queued job. */
     pollIntervalMs: 1_000,
@@ -127,6 +180,10 @@ export const DEFAULTS = Object.freeze({
     runHistoryLimit: 10,
     /** Rows the Products page shows at once; the filters narrow the rest. */
     productListLimit: 500,
+    /** Pairs the Matches page shows at once; deciding a pair takes it off the review lists. */
+    matchListLimit: 50,
+    /** Matches listed in a product's detail. */
+    productMatchLimit: 20,
     /** Price observations shown in a product's detail. */
     productHistoryLimit: 10,
     /** Row problems shown per imported sheet on a run's page; the count of the rest is stated. */

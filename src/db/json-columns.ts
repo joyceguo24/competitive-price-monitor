@@ -1,7 +1,10 @@
 import { DEFAULTS } from '@/config/defaults'
+import { MATCH_RULES } from '@/core/match/types'
+import { verdictSchema } from '@/core/match/verdict'
 import { ATTRIBUTE_SOURCES, CHEMISTRIES, PERFORMANCE_TIERS, RECHARGEABLE_VALUES, SIZES } from '@/core/normalize/types'
 import { z } from 'zod'
 import { DbError } from './errors'
+import { MATCH_STATUSES, MATCH_TYPES } from './schema/enums'
 
 /**
  * JSON columns are stored as text, carry a `schema_version`, and pass through
@@ -99,6 +102,47 @@ export const productAttributesSchema = z.object({
   attribute_conflict: z.boolean(),
 })
 export type StoredProductAttributes = z.infer<typeof productAttributesSchema>
+
+const evidenceSideSchema = z.strictObject({
+  brand: z.string().min(1).nullable(),
+  model: z.string().min(1).nullable(),
+  upc: z.string().min(1).nullable(),
+  in_scope: z.boolean(),
+  size: z.enum(SIZES),
+  chemistry: z.enum(CHEMISTRIES),
+  rechargeable: z.enum(RECHARGEABLE_VALUES),
+  pack_count: packCountSchema,
+  pack_assumed: z.boolean(),
+  product_line: z.string().min(1).nullable(),
+  tier: z.enum(PERFORMANCE_TIERS),
+  has_conflict: z.boolean(),
+})
+
+const decisionBasisSchema = evidenceSideSchema.pick({ brand: true, size: true, chemistry: true, pack_count: true, product_line: true })
+
+/**
+ * Why a pair is a match (`matches.evidence`, design doc 7.5): the rule that
+ * paired the two, both products as the rule saw them, what the adjudicator
+ * said if it was asked, and the values a person's decision rested on. It
+ * holds nothing that differs from one run to the next, so matching the same
+ * products again stores the same text.
+ */
+export const matchEvidenceSchema = z.strictObject({
+  schema_version: z.literal(1),
+  rule: z.enum(MATCH_RULES),
+  source: evidenceSideSchema,
+  target: evidenceSideSchema,
+  verdict: verdictSchema.nullable(),
+  decided_on: z
+    .strictObject({
+      source: decisionBasisSchema,
+      target: decisionBasisSchema,
+      /** What the pair was before a person first decided it, so their decision can be scored against what the matching said. */
+      was: z.strictObject({ status: z.enum(MATCH_STATUSES), match_type: z.enum(MATCH_TYPES) }),
+    })
+    .nullable(),
+})
+export type MatchEvidence = z.infer<typeof matchEvidenceSchema>
 
 export function parseJsonColumn<T>(schema: z.ZodType<T>, text: string, column: string): T {
   try {

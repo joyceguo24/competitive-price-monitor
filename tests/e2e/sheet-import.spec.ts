@@ -118,7 +118,7 @@ test('the page of an ended run follows a job added to it, without a reload', asy
 
   // Normalize again from the command line, as after a rule change. The worker is running, so the jobs are left to it.
   // The command gets the same throwaway database as the app, has no key, and makes no call.
-  const env = { ...process.env, DATABASE_PATH: E2E_DATABASE, DATA_DIR: E2E_DATA_DIR, SERPAPI_KEY: '', LOWES_STORE_NUMBER: '1234', LOWES_IMPORT_SOURCE: 'folder' }
+  const env = { ...process.env, DATABASE_PATH: E2E_DATABASE, DATA_DIR: E2E_DATA_DIR, SERPAPI_KEY: '', ANTHROPIC_API_KEY: '', LOWES_STORE_NUMBER: '1234', LOWES_IMPORT_SOURCE: 'folder' }
   const output = await new Promise<string>((resolve, reject) => {
     execFile(process.execPath, ['--import', 'tsx', 'scripts/renormalize-run.ts', runId], { env, cwd: process.cwd() }, (error, stdout) => (error === null ? resolve(stdout) : reject(error)))
   })
@@ -126,7 +126,8 @@ test('the page of an ended run follows a job added to it, without a reload', asy
 
   // One normalize job per retailer is added, and each reaches its end while the page stays open.
   await expect(rows).toHaveCount(before + 2, { timeout: ADDED_JOB_TIMEOUT_MS })
-  await expect(rows.filter({ hasText: /Waiting|Running/ })).toHaveCount(0, { timeout: ADDED_JOB_TIMEOUT_MS })
+  // A job's state, not the match job's count of pairs "Waiting for review".
+  await expect(rows.filter({ hasText: /Waiting(?! for review)|Running/ })).toHaveCount(0, { timeout: ADDED_JOB_TIMEOUT_MS })
   await expect(page.getByText('This page updates by itself.')).toHaveCount(0)
 })
 

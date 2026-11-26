@@ -25,7 +25,7 @@ const PLAN_LENGTH = 10
 const SLOW_STAGES: readonly string[] = ['simulate_costs', 'compare', 'recommend']
 
 /** A spawned worker answers from saved responses and has no key: a test can never reach the live data API. */
-const OFFLINE = { ACQUIRE_REPLAY_DIR: 'tests/fixtures/replay/homedepot', SERPAPI_KEY: '' } as const
+const OFFLINE = { ACQUIRE_REPLAY_DIR: 'tests/fixtures/replay/homedepot', SERPAPI_KEY: '', ANTHROPIC_API_KEY: '' } as const
 
 describe('worker process', () => {
   let directory: string

@@ -134,6 +134,23 @@ export function queueRenormalize(db: Db, runId: number, now: number): readonly J
   })
 }
 
+/**
+ * Queues the matching of every product again: the match job of an ended
+ * run's plan. Matching reads the normalized attributes, so it writes only the
+ * pairs whose result changed and never a pair a person decided. Use it after
+ * a rule change, or to retry pairs the adjudicator could not answer. The run
+ * stays ended as it was; the job is added to it.
+ */
+export function queueRematch(db: Db, runId: number, now: number): readonly Job[] {
+  return writeTransaction(db, (tx) => {
+    const run = requireIdleEndedRun(tx, runId, 'matched again')
+    const jobs = createJobRepository(tx)
+    const steps = run.config.plan.flatMap((step, planIndex) => (step.stage === 'match' ? [{ stage: step.stage, retailerId: step.retailerId, planIndex }] : []))
+    if (steps.length === 0) throw new DbError('nothing_to_run', `Run ${runId} has no match step`)
+    return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
+  })
+}
+
 function advanceRun(tx: Executor, job: Job, now: number): void {
   const runs = createPipelineRunRepository(tx)
   const run = runs.findById(job.pipelineRunId)

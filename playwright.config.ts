@@ -38,6 +38,8 @@ export default defineConfig({
       DATA_DIR: E2E_DATA_DIR,
       ACQUIRE_REPLAY_DIR: E2E_REPLAY_DIR,
       SERPAPI_KEY: '',
+      // Blank too: the match step then adjudicates nothing, so no test can reach the Claude API either.
+      ANTHROPIC_API_KEY: '',
       LOWES_STORE_NUMBER: E2E_LOWES_STORE,
       LOWES_IMPORT_SOURCE: 'folder',
     },

@@ -87,7 +87,7 @@ export const llmCalls = sqliteTable(
     outputTokens: integer('output_tokens'),
     costMicrousd: integer('cost_microusd'),
     latencyMs: integer('latency_ms'),
-    /** Values are fixed when the adjudicator is built (design doc 8). */
+    /** One of `LLM_CALL_STATUSES`. Checked by the repository on the way in and out; the column itself carries no constraint. */
     status: text('status').notNull(),
     pipelineRunId: integer('pipeline_run_id').references(() => pipelineRuns.id),
     createdAt: integer('created_at').notNull(),

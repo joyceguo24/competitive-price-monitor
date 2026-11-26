@@ -116,8 +116,23 @@ describe('stage handlers', () => {
     const job = harness.startJob('acquire')
     const ticks = { ticks: DEFAULTS.worker.noopStage.ticks }
     expect(await handlers.acquire(harness.context({ ...job, retailerId: null }))).toEqual({ status: 'succeeded', stats: ticks })
-    expect(await handlers.match(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
+    expect(await handlers.compare(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
+    // Matching is real: with no products there is nothing to pair, and it calls nothing.
+    expect(await handlers.match(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { pairs: 0, our_products: 0, their_products: 0 } })
     expect(Object.keys(handlers).sort()).toEqual(['acquire', 'compare', 'extract', 'match', 'normalize', 'recommend', 'simulate_costs'])
+  })
+
+  it('gives the match stage an adjudicator that calls nothing without a client, and says so when a key is set', async () => {
+    const lines: Record<string, unknown>[] = []
+    const log = createLogger((line) => void lines.push(JSON.parse(line) as Record<string, unknown>))
+    createStageHandlers({ db: harness.database.db, env: env(), log })
+    expect(lines).toEqual([])
+    createStageHandlers({ db: harness.database.db, env: env({ ANTHROPIC_API_KEY: 'test-anthropic-key' }), log })
+    expect(lines).toMatchObject([{ event: 'adjudicator_not_connected', level: 'warn' }])
+    expect(JSON.stringify(lines)).not.toContain('test-anthropic-key')
+    // With a client there is nothing to warn about.
+    createStageHandlers({ db: harness.database.db, env: env({ ANTHROPIC_API_KEY: 'test-anthropic-key' }), log, llmClient: async () => ({ stopReason: 'end_turn', parsed: null, inputTokens: 0, outputTokens: 0 }) })
+    expect(lines).toHaveLength(1)
   })
 
   it('normalizes products for both retailers, whichever way their prices arrive', async () => {

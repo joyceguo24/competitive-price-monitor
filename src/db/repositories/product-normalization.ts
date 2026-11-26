@@ -50,6 +50,19 @@ export function createProductNormalizationRepository(executor: Executor) {
         .orderBy(asc(products.id))
         .all(),
 
+    /**
+     * The retailer's products that belong to the category, delisted ones
+     * included. A product with no category is left out: it would be matched
+     * in every category's run against a different set of products each time.
+     */
+    findForMatching: (retailerId: number, categoryId: number): readonly Product[] =>
+      executor
+        .select()
+        .from(products)
+        .where(and(eq(products.retailerId, retailerId), eq(products.categoryId, categoryId)))
+        .orderBy(asc(products.id))
+        .all(),
+
     apply: (productId: number, stored: StoredNormalization, now: number): void => {
       executor
         .update(products)

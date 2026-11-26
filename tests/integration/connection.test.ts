@@ -166,7 +166,7 @@ describe('migrations', () => {
     }
   })
 
-  it('reports a migrated database as current and creates all 18 tables', () => {
+  it('reports a migrated database as current and creates all 20 tables', () => {
     const database = createTestDatabase()
     try {
       const status = getMigrationStatus(database.sqlite)
@@ -176,7 +176,7 @@ describe('migrations', () => {
       const tables = database.sqlite
         .prepare("select name from sqlite_master where type = 'table' and name not like '\\_\\_%' escape '\\' and name not like 'sqlite_%'")
         .all()
-      expect(tables).toHaveLength(18)
+      expect(tables).toHaveLength(20)
     } finally {
       database.destroy()
     }

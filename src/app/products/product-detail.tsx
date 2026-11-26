@@ -1,8 +1,10 @@
 import Link from 'next/link'
+import type { MatchList } from '@/db/queries/match-list'
 import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
 import { ProductAttributesTable } from './product-attributes'
+import { ProductMatches } from './product-matches'
 import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
@@ -68,9 +70,9 @@ function History({ product }: Readonly<{ product: ProductDetail }>) {
   )
 }
 
-type DetailProps = Readonly<{ product: ProductDetail; filters: ProductFilters }>
+type DetailProps = Readonly<{ product: ProductDetail; filters: ProductFilters; matches: MatchList }>
 
-export function ProductDetailPanel({ product, filters }: DetailProps) {
+export function ProductDetailPanel({ product, filters, matches }: DetailProps) {
   return (
     <section
       id={PRODUCT_DETAIL_ID}
@@ -89,6 +91,7 @@ export function ProductDetailPanel({ product, filters }: DetailProps) {
       <Facts product={product} />
       <ProductAttributesTable product={product} />
       <History product={product} />
+      <ProductMatches productId={product.id} matches={matches} />
       {product.isSimulated ? (
         <p className="text-sm text-muted-foreground">A made-up row for development. It is not a real product and has no page to open.</p>
       ) : (

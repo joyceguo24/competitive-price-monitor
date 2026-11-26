@@ -10,6 +10,7 @@ import {
   completeJob,
   failHeldJobs,
   MAX_JOB_ATTEMPTS,
+  queueRematch,
   queueRenormalize,
   queueReparse,
   recoverHeldJobs,
@@ -256,6 +257,38 @@ describe('run control', () => {
       archiveOne(run.id, retailer('lowes'), 'import:lowes/week-1.csv')
       cancelRun(database.db, run.id, FIXED_NOW + 1)
       expect(errorCode(() => queueReparse(database.db, run.id, FIXED_NOW + 2))).toBe('nothing_to_run')
+    })
+  })
+
+  describe('queueRematch', () => {
+    it('adds the match job of an ended run, and leaves the run ended as it was', () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      cancelRun(database.db, run.id, FIXED_NOW + 1)
+      const before = runs().findById(run.id)
+
+      const queued = queueRematch(database.db, run.id, FIXED_NOW + 100)
+
+      expect(queued.map((job) => [job.stage, job.retailerId, job.status])).toEqual([['match', null, 'queued']])
+      expect(run.config.plan[queued[0].planIndex]).toMatchObject({ stage: 'match', retailerId: null })
+      expect(claim(FIXED_NOW + 101)?.id).toBe(queued[0].id)
+      completeJob(database.db, queued[0].id, WORKER, { status: 'succeeded' }, FIXED_NOW + 110)
+      // The run does not come back to life, and nothing follows the match job.
+      expect(runs().findById(run.id)).toEqual(before)
+      expect(jobs().findByRun(run.id).filter((job) => job.status === 'queued')).toEqual([])
+    })
+
+    it('refuses an unknown run, one in progress, one already being matched again, and one with no match step', () => {
+      expect(errorCode(() => queueRematch(database.db, 999, FIXED_NOW))).toBe('not_found')
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      expect(errorCode(() => queueRematch(database.db, run.id, FIXED_NOW + 1))).toBe('run_already_active')
+      cancelRun(database.db, run.id, FIXED_NOW + 2)
+      const config = JSON.stringify({ ...run.config, plan: run.config.plan.filter((step) => step.stage !== 'match') })
+      const original = JSON.stringify(run.config)
+      database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(config, run.id)
+      expect(errorCode(() => queueRematch(database.db, run.id, FIXED_NOW + 3))).toBe('nothing_to_run')
+      database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(original, run.id)
+      queueRematch(database.db, run.id, FIXED_NOW + 4)
+      expect(errorCode(() => queueRematch(database.db, run.id, FIXED_NOW + 5))).toBe('run_already_active')
     })
   })
 
