@@ -10,6 +10,7 @@ import {
   completeJob,
   failHeldJobs,
   MAX_JOB_ATTEMPTS,
+  queueRecompare,
   queueRematch,
   queueRenormalize,
   queueReparse,
@@ -289,6 +290,45 @@ describe('run control', () => {
       database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(original, run.id)
       queueRematch(database.db, run.id, FIXED_NOW + 4)
       expect(errorCode(() => queueRematch(database.db, run.id, FIXED_NOW + 5))).toBe('run_already_active')
+    })
+  })
+
+  describe('queueRecompare', () => {
+    it('adds the cost, compare and recommend jobs of an ended run, in that order, and leaves the run ended as it was', () => {
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      cancelRun(database.db, run.id, FIXED_NOW + 1)
+      const before = runs().findById(run.id)
+
+      const queued = queueRecompare(database.db, run.id, FIXED_NOW + 100)
+
+      expect(queued.map((job) => [job.stage, job.retailerId, job.status])).toEqual([
+        ['simulate_costs', null, 'queued'],
+        ['compare', null, 'queued'],
+        ['recommend', null, 'queued'],
+      ])
+      queued.forEach((job) => expect(run.config.plan[job.planIndex]).toMatchObject({ stage: job.stage, retailerId: null }))
+      // They are worked in the order they were queued: the comparison needs the costs, the recommendations need both.
+      for (const [index, job] of queued.entries()) {
+        expect(claim(FIXED_NOW + 101 + index)?.id).toBe(job.id)
+        completeJob(database.db, job.id, WORKER, { status: 'succeeded' }, FIXED_NOW + 110 + index)
+      }
+      // The run does not come back to life, and nothing follows the last job.
+      expect(runs().findById(run.id)).toEqual(before)
+      expect(jobs().findByRun(run.id).filter((job) => job.status === 'queued')).toEqual([])
+    })
+
+    it('refuses an unknown run, one in progress, one already being compared again, and one with no compare step', () => {
+      expect(errorCode(() => queueRecompare(database.db, 999, FIXED_NOW))).toBe('not_found')
+      const run = startRun(database.db, 'batteries', FIXED_NOW)
+      expect(errorCode(() => queueRecompare(database.db, run.id, FIXED_NOW + 1))).toBe('run_already_active')
+      cancelRun(database.db, run.id, FIXED_NOW + 2)
+      const config = JSON.stringify({ ...run.config, plan: run.config.plan.filter((step) => step.stage !== 'compare') })
+      const original = JSON.stringify(run.config)
+      database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(config, run.id)
+      expect(errorCode(() => queueRecompare(database.db, run.id, FIXED_NOW + 3))).toBe('nothing_to_run')
+      database.sqlite.prepare('update pipeline_runs set config_snapshot = ? where id = ?').run(original, run.id)
+      queueRecompare(database.db, run.id, FIXED_NOW + 4)
+      expect(errorCode(() => queueRecompare(database.db, run.id, FIXED_NOW + 5))).toBe('run_already_active')
     })
   })
 

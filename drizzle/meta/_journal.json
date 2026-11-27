@@ -29,6 +29,13 @@
       "when": 1795643069101,
       "tag": "0003_golden_set",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795791640623,
+      "tag": "0004_comparison_details",
+      "breakpoints": true
     }
   ]
 }

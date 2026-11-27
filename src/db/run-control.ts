@@ -6,6 +6,7 @@ import { createCategoryRepository } from './repositories/categories'
 import { createFetchTaskRepository } from './repositories/fetch-tasks'
 import { createJobRepository, type Job, type JobOutcome, type RunningJobRef } from './repositories/jobs'
 import { createPipelineRunRepository, type PipelineRun } from './repositories/pipeline-runs'
+import { createRecommendationRepository } from './repositories/recommendations'
 import { createRetailerRepository } from './repositories/retailers'
 import { createStrategyConfigRepository } from './repositories/strategy-configs'
 import { findLiveWorker, findWorkerLease, type LivenessOptions } from './worker-lease'
@@ -147,6 +148,32 @@ export function queueRematch(db: Db, runId: number, now: number): readonly Job[]
     const jobs = createJobRepository(tx)
     const steps = run.config.plan.flatMap((step, planIndex) => (step.stage === 'match' ? [{ stage: step.stage, retailerId: step.retailerId, planIndex }] : []))
     if (steps.length === 0) throw new DbError('nothing_to_run', `Run ${runId} has no match step`)
+    return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
+  })
+}
+
+/** The steps after matching, in the order they run. */
+const RECOMPARE_STAGES: readonly string[] = ['simulate_costs', 'compare', 'recommend']
+
+/**
+ * Queues the comparison of an ended run again: its cost, compare and
+ * recommend jobs. They read what is on file (the run's prices, the matches as
+ * they stand now, the cost file) and call nothing, so no price is collected
+ * and no call is spent. The run's comparisons, recommendations and figures
+ * are replaced; the recommendations use the strategies active now. Use it
+ * after a match review or a change to a strategy or a rule. The run stays
+ * ended as it was; the jobs are added to it and run in this order.
+ */
+export function queueRecompare(db: Db, runId: number, now: number): readonly Job[] {
+  return writeTransaction(db, (tx) => {
+    const run = requireIdleEndedRun(tx, runId, 'compared again')
+    // The compare step would refuse too; said here, nothing is queued and the cost file is not touched.
+    if (createRecommendationRepository(tx).countDecidedByRun(runId) > 0) {
+      throw new DbError('recommendations_decided', `Run ${runId} has recommendations a person accepted or dismissed. Comparing it again would discard them: start a new run instead`)
+    }
+    const jobs = createJobRepository(tx)
+    const steps = run.config.plan.flatMap((step, planIndex) => (RECOMPARE_STAGES.includes(step.stage) ? [{ stage: step.stage, retailerId: step.retailerId, planIndex }] : []))
+    if (!steps.some((step) => step.stage === 'compare')) throw new DbError('nothing_to_run', `Run ${runId} has no compare step`)
     return steps.map((step) => jobs.enqueue({ pipelineRunId: runId, ...step }, now))
   })
 }

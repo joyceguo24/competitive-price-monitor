@@ -1,18 +1,22 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDirectoryReplaySource } from '@/acquire/replay-directory'
 import { DEFAULTS } from '@/config/defaults'
 import { loadEnv } from '@/config/env'
+import { createPipelineRunRepository } from '@/db/repositories/pipeline-runs'
 import { createProductRepository } from '@/db/repositories/products'
-import { products } from '@/db/schema'
+import { jobs, priceRecommendations, products } from '@/db/schema'
 import { createLogger, silentLogger } from '@/lib/logger'
 import { createProviderConnector, createStageHandlers } from '@/pipeline/stages/handlers'
 import { createStageHarness, LOWES_STORE, sheetText, type StageHarness } from './stage-helpers'
 
 const REPLAY_DIR = 'tests/fixtures/replay/homedepot'
 const never = new AbortController().signal
+/** Every step of a run over the 77-item sheet takes about two seconds alone, and several times that beside the whole suite with coverage on. */
+const WHOLE_RUN_TIMEOUT_MS = 30_000
 
 describe('folder replay source', () => {
   it('answers a request from the saved response that was asked the same thing, whatever the store or page size', async () => {
@@ -60,6 +64,29 @@ describe('stage handlers', () => {
     const replay = createProviderConnector(env({ SERPAPI_KEY: 'test-key', ACQUIRE_REPLAY_DIR: REPLAY_DIR }), log)(harness.homeDepot)
     expect(replay).toMatchObject({ fetchAllowance: null, minDelayMs: 0 })
     expect(lines.join('')).toContain('acquire_replay_mode')
+    // The delay is for saved responses alone: it never changes the pace of a live call.
+    expect(createProviderConnector(env({ SERPAPI_KEY: 'test-key', ACQUIRE_REPLAY_DELAY_MS: '250' }), silentLogger)(harness.homeDepot)?.minDelayMs).toBe(DEFAULTS.serpApi.minDelayMs)
+  })
+
+  it('holds each saved response back for the delay asked for, and gives up the wait when told to stop', async () => {
+    const delayMs = 60
+    const request = { url: 'serpapi:home_depot?delivery_zip=10451&ps=24&q=batteries&store_id=6891' }
+    const delayed = createProviderConnector(env({ ACQUIRE_REPLAY_DIR: REPLAY_DIR, ACQUIRE_REPLAY_DELAY_MS: String(delayMs) }), silentLogger)(harness.homeDepot)
+    const startedAt = performance.now()
+    const response = await delayed?.source.fetch(request, new AbortController().signal)
+    // Timers may fire a millisecond early.
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(delayMs - 5)
+    expect(response?.httpStatus).toBe(200)
+
+    const stop = new AbortController()
+    const waiting = delayed?.source.fetch(request, stop.signal)
+    stop.abort()
+    await expect(waiting).rejects.toThrow()
+
+    const immediate = createProviderConnector(env({ ACQUIRE_REPLAY_DIR: REPLAY_DIR }), silentLogger)(harness.homeDepot)
+    const immediateStart = performance.now()
+    await immediate?.source.fetch(request, new AbortController().signal)
+    expect(performance.now() - immediateStart).toBeLessThan(delayMs - 5)
   })
 
   it('never paces faster than the default, even if a retailer asks to', () => {
@@ -111,16 +138,66 @@ describe('stage handlers', () => {
     expect(await handlers.extract(harness.context(extractJob))).toMatchObject({ status: 'succeeded', stats: { rows_imported: 154 } })
   })
 
-  it('keeps the later steps as placeholders, and a job that names no retailer too', async () => {
-    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger })
+  it('keeps a collect job that names no retailer as a placeholder, and runs every later step for real', async () => {
+    const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger, now: harness.now })
     const job = harness.startJob('acquire')
     const ticks = { ticks: DEFAULTS.worker.noopStage.ticks }
     expect(await handlers.acquire(harness.context({ ...job, retailerId: null }))).toEqual({ status: 'succeeded', stats: ticks })
-    expect(await handlers.compare(harness.context(job))).toEqual({ status: 'succeeded', stats: ticks })
-    // Matching is real: with no products there is nothing to pair, and it calls nothing.
+    expect(await handlers.extract(harness.context({ ...job, retailerId: null }))).toEqual({ status: 'succeeded', stats: ticks })
+    // With no products there is nothing to pair, cost, compare or recommend, and none of them calls anything.
     expect(await handlers.match(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { pairs: 0, our_products: 0, their_products: 0 } })
+    expect(await handlers.simulate_costs(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { priced_products: 0, costs_generated: 0 } })
+    expect(await handlers.compare(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { priced_products: 0, competitors: 1, compared: 0 } })
+    expect(await handlers.recommend(harness.context(job))).toMatchObject({ status: 'succeeded', stats: { priced_products: 0, strategies: 2, recommendations: 0 } })
     expect(Object.keys(handlers).sort()).toEqual(['acquire', 'compare', 'extract', 'match', 'normalize', 'recommend', 'simulate_costs'])
   })
+
+  it('prices the made-up sheet against the replayed competitor through every step of a run', async () => {
+    mkdirSync(path.join(dataDir, 'simulated'), { recursive: true })
+    copyFileSync('data/simulated/lowes-batteries-simulated.csv', path.join(dataDir, 'simulated', 'lowes-batteries-simulated.csv'))
+    // The sheet's newest prices are dated the day the clock starts on; a day on they are in the past and fresh.
+    harness.advance(24 * 60 * 60 * 1000)
+    const { db } = harness.database
+    const handlers = createStageHandlers({ db, env: env({ LOWES_IMPORT_SOURCE: 'simulated', ACQUIRE_REPLAY_DIR: REPLAY_DIR }), log: silentLogger, now: harness.now })
+    const first = harness.startJob('acquire', harness.lowes)
+    const run = first.pipelineRunId
+    for (const retailer of [harness.lowes, harness.homeDepot]) {
+      for (const stage of ['acquire', 'extract', 'normalize'] as const) {
+        expect((await handlers[stage](harness.context(harness.jobOf(run, stage, retailer)))).status, `${stage} ${retailer.slug}`).toBe('succeeded')
+      }
+    }
+    expect(await handlers.match(harness.context(harness.jobOf(run, 'match')))).toMatchObject({ status: 'succeeded' })
+
+    // Each of the last three steps builds on the one before it, and looks at how that one ended: the job is ended as the worker would end it.
+    const work = async (stage: 'simulate_costs' | 'compare' | 'recommend') => {
+      const job = harness.jobOf(run, stage)
+      const result = await handlers[stage](harness.context(job))
+      db.update(jobs).set({ status: result.status }).where(eq(jobs.id, job.id)).run()
+      return result
+    }
+    const costs = await work('simulate_costs')
+    const compared = await work('compare')
+    const recommended = await work('recommend')
+
+    const priced = costs.stats?.priced_products ?? 0
+    // The sheet holds 77 items, each at two dates.
+    expect(priced).toBe(77)
+    expect(costs).toMatchObject({ status: 'succeeded', stats: { costs_generated: priced, costs_loaded: priced, without_price: 0 } })
+    expect(readFileSync(path.join(dataDir, 'simulated', 'costs.batteries.csv'), 'utf8').trimEnd().split('\n')).toHaveLength(priced + 1)
+    expect(compared).toMatchObject({ status: 'succeeded', stats: { priced_products: priced, competitors: 1 } })
+    // The replay folder holds three competitor products: at least one of ours finds its match among them.
+    expect(compared.stats?.compared).toBeGreaterThan(0)
+    expect(recommended).toMatchObject({ status: 'succeeded', stats: { priced_products: priced, strategies: 2, recommendations: priced * 2 } })
+    expect((recommended.stats?.price_decreases ?? 0) + (recommended.stats?.price_increases ?? 0)).toBeGreaterThan(0)
+    const kpis = createPipelineRunRepository(db).findKpis(run)
+    expect(kpis).toMatchObject({ simulated_products: priced, as_of: harness.now() })
+    expect(kpis?.competitors[0]).toMatchObject({ retailer_id: harness.homeDepot.id, in_scope_products: priced })
+    expect(kpis?.strategies).toHaveLength(2)
+    // Exit criterion 5: no recommendation leaves a price below its margin floor (15% on price).
+    const rows = db.select().from(priceRecommendations).all()
+    expect(rows).toHaveLength(priced * 2)
+    for (const row of rows) expect((row.recommendedPriceCents ?? 0) * 85, `product ${row.productId}`).toBeGreaterThanOrEqual((row.unitCostCents ?? 0) * 100)
+  }, WHOLE_RUN_TIMEOUT_MS)
 
   it('gives the match stage an adjudicator that calls nothing without a client, and says so when a key is set', async () => {
     const lines: Record<string, unknown>[] = []

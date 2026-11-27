@@ -28,8 +28,8 @@ test('starting a run drives every step to done without a reload', async ({ page 
 
   await expect(page.getByRole('status')).toContainText('Run 1: Running')
   await expect(page.getByRole('button', { name: 'Cancel run' })).toBeVisible()
-  // The worker picks a job up and reports progress through the polling endpoint. Collecting takes about a
-  // second on saved responses, so whichever step is in hand when the page next asks is the one that shows.
+  // The worker picks a job up and reports progress through the polling endpoint. The first run asks for four
+  // saved responses, each held back a moment as a live answer is, so a step is in hand when the page next asks.
   await expect(page.getByRole('listitem', { name: /: Running$/ })).toContainText(/of \d jobs?/)
   await expect(page.getByText('The background worker is not running')).toHaveCount(0)
 
@@ -56,8 +56,9 @@ test('a run can be cancelled, and a new one started after it', async ({ page }) 
   await page.goto('/')
   await page.getByRole('button', { name: 'Start new run' }).click()
   await expect(page.getByRole('status')).toContainText('Run 2: Running')
-  await expect(page.getByRole('listitem', { name: /: Running$/ })).toBeVisible()
 
+  // At once, without waiting for the page's next look: a later run asks for one saved response only, and
+  // the wait for that answer is all the time there is. The cancel lands before a job is in hand or during the first.
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await expect(page.getByRole('status')).toContainText('Run 2: Cancelled', { timeout: RUN_TIMEOUT_MS })
   // The step in hand shows as cancelled, or none does when the cancel landed between two jobs. The run never reached its end:

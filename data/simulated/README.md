@@ -27,3 +27,17 @@ The mix is chosen to exercise matching: same product and pack as Home Depot, sam
 - Never put this file in `data/import/lowes/`. That folder is for prices Joyce read herself.
 - Any row whose item number starts with `SIM-` is simulated. The importer must mark it so, and the dashboard must label any result that includes it.
 - Results computed from this file say nothing about Lowe's real prices.
+
+## Simulated costs
+
+`costs.batteries.csv` is written here by the cost step of a run. It is **made up as well**: no real cost or sales volume is on file for any product.
+
+| Column | Source |
+|---|---|
+| `item_number`, `title` | The product the line belongs to. |
+| `basis_price` | The first price the product ever had. |
+| `unit_cost` | **Invented.** The basis price less a margin drawn at random within a range for the product's tier (18% to 45%). |
+| `weekly_units` | **Invented.** Drawn at random, fewer for premium products and for larger packs. |
+| `seed`, `generated_at` | The seed the line was drawn with (`SIMULATION_SEED`) and when. The same seed and item number always give the same line. |
+
+The file is read on every run and belongs to the local database, so it is not committed. A cost or volume changed by hand in it is used from the next run on, or from `npm run pipeline:recompare`. Margins, margin floors and weekly figures worked out from it are illustrative only.

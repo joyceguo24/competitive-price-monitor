@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import path from 'node:path'
 import { createDirectoryReplaySource } from '@/acquire/replay-directory'
+import { withDelay } from '@/acquire/replay-source'
 import { createSerpApiSource } from '@/acquire/serpapi-source'
 import { createSnapshotStore } from '@/acquire/snapshot-store'
 import { DEFAULTS } from '@/config/defaults'
@@ -21,9 +22,10 @@ import { createImportAcquireStage } from './import-acquire'
 import { createImportExtractStage } from './import-extract'
 import { createMatchStage } from './match'
 import { createNormalizeStage } from './normalize'
+import { createPricingStages } from './pricing-handlers'
 import type { ConnectProvider } from './provider'
 
-/** The stages the worker runs. Stages not built yet stay placeholders (cost simulation onward: P0.7). */
+/** The stages the worker runs. A collect job that names no retailer has nothing to do and runs as a placeholder. */
 
 export type StageHandlerOptions = Readonly<{
   db: Db
@@ -42,7 +44,7 @@ export function createProviderConnector(env: AppEnv, log: Logger): ConnectProvid
   return (retailer) => {
     if (env.acquireReplayDir !== undefined) {
       log.warn('acquire_replay_mode', { retailer: retailer.slug, note: 'answering from saved responses, not the network' })
-      return { source: createDirectoryReplaySource(env.acquireReplayDir), fetchAllowance: null, minDelayMs: 0 }
+      return { source: withDelay(createDirectoryReplaySource(env.acquireReplayDir), env.acquireReplayDelayMs), fetchAllowance: null, minDelayMs: 0 }
     }
     if (env.serpApiKey === undefined) return null
     // A retailer may ask for a slower pace, never a faster one.
@@ -135,10 +137,10 @@ export function createStageHandlers(options: StageHandlerOptions): StageHandlers
     return retailer.acquireMode === 'api' ? api(context) : imported(context)
   }
   return Object.freeze({
-    ...placeholders,
     acquire: byAcquireMode(acquire, importAcquire, placeholders.acquire),
     extract: byAcquireMode(extract, importExtract, placeholders.extract),
     normalize,
     match,
+    ...createPricingStages({ db, env, log, now }),
   })
 }

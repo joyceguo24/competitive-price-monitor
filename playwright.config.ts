@@ -6,6 +6,11 @@ const E2E_DATA_DIR = 'data/e2e'
 const E2E_DATABASE = `${E2E_DATA_DIR}/pricing-e2e.db`
 const E2E_REPLAY_DIR = 'tests/fixtures/replay/homedepot'
 const E2E_LOWES_STORE = '1234'
+/**
+ * How long each saved response takes to arrive. A live call takes about that long; with no wait at all
+ * a replayed run ends before the page's first two-second look at it, and before a cancel can land.
+ */
+const E2E_REPLAY_DELAY_MS = '1500'
 
 /**
  * Dashboard end-to-end tests. They run the app against a freshly migrated and
@@ -37,6 +42,7 @@ export default defineConfig({
       DATABASE_PATH: E2E_DATABASE,
       DATA_DIR: E2E_DATA_DIR,
       ACQUIRE_REPLAY_DIR: E2E_REPLAY_DIR,
+      ACQUIRE_REPLAY_DELAY_MS: E2E_REPLAY_DELAY_MS,
       SERPAPI_KEY: '',
       // Blank too: the match step then adjudicates nothing, so no test can reach the Claude API either.
       ANTHROPIC_API_KEY: '',

@@ -10,6 +10,7 @@
     "pipeline:reparse": "tsx scripts/reparse-run.ts",
     "pipeline:renormalize": "tsx scripts/renormalize-run.ts",
     "pipeline:rematch": "tsx scripts/rematch-run.ts",
+    "pipeline:recompare": "tsx scripts/recompare-run.ts",
     "golden:export": "tsx scripts/golden-export.ts",
     "golden:evaluate": "tsx scripts/golden-evaluate.ts",
     "build": "next build",

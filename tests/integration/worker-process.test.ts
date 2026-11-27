@@ -21,8 +21,10 @@ const WAIT_MS = 30_000
 const TEST_TIMEOUT_MS = 90_000
 const CONTENDERS = 4
 const PLAN_LENGTH = 10
-/** Stages still served by the placeholder, which works in timed steps. Take a stage off this list when it becomes real. */
-const SLOW_STAGES: readonly string[] = ['simulate_costs', 'compare', 'recommend']
+const WORKER = 'scripts/worker.ts'
+/** The same worker with its compare stage held up, so a job lasts long enough to be killed in the middle of it. */
+const SLOW_WORKER = 'tests/fixtures/slow-worker.ts'
+const HELD_STAGE = 'compare'
 
 /** A spawned worker answers from saved responses and has no key: a test can never reach the live data API. */
 const OFFLINE = { ACQUIRE_REPLAY_DIR: 'tests/fixtures/replay/homedepot', SERPAPI_KEY: '', ANTHROPIC_API_KEY: '' } as const
@@ -33,8 +35,8 @@ describe('worker process', () => {
   let children: ChildProcess[]
   let output: Map<ChildProcess, string>
 
-  const startWorker = (): ChildProcess => {
-    const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/worker.ts'], {
+  const startWorker = (script: string = WORKER): ChildProcess => {
+    const child = spawn(process.execPath, ['--import', 'tsx', script], {
       env: { ...process.env, ...OFFLINE, DATABASE_PATH: databasePath, DATA_DIR: directory },
       stdio: ['ignore', 'pipe', 'ignore'],
     })
@@ -76,12 +78,11 @@ describe('worker process', () => {
         const runs = createPipelineRunRepository(handle.db)
         const run = startRun(handle.db, 'batteries', Date.now())
 
-        const first = startWorker()
-        // Early in a job that takes about a second, so the kill cannot land in the gap between two jobs.
-        // The collect jobs answer from saved responses and end within milliseconds: a kill aimed at one can miss it.
-        const isEarlyInAJob = () =>
-          jobs.findByRun(run.id).some((job) => SLOW_STAGES.includes(job.stage) && job.status === 'running' && job.progressDone <= 1)
-        await expect.poll(isEarlyInAJob, { timeout: WAIT_MS, interval: 20 }).toBe(true)
+        const first = startWorker(SLOW_WORKER)
+        // Every real stage ends within milliseconds here: a kill aimed at one can land in the gap between two jobs.
+        // The first worker holds its compare job for many seconds, so the kill lands in the middle of it.
+        const isInTheHeldJob = () => jobs.findByRun(run.id).some((job) => job.stage === HELD_STAGE && job.status === 'running')
+        await expect.poll(isInTheHeldJob, { timeout: WAIT_MS, interval: 20 }).toBe(true)
         first.kill('SIGKILL')
         await exited(first)
 
@@ -90,6 +91,7 @@ describe('worker process', () => {
         expect(findWorkerLease(handle.db)?.pid).toBe(first.pid)
         expect(findLiveWorker(handle.db, Date.now())).toBeNull()
         const interrupted = jobs.findRunning()[0]
+        expect(jobs.findById(interrupted.id)?.stage).toBe(HELD_STAGE)
 
         const second = startWorker()
         await expect.poll(() => runs.findById(run.id)?.status, { timeout: WAIT_MS }).toBe('succeeded')

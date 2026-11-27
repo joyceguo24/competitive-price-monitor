@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { type Source, SourceError, type SourceRequest, type SourceResponse } from './source'
 
 /**
@@ -26,6 +27,20 @@ export function createReplaySource(lookup: (request: SourceRequest, timesAsked: 
       if (answer === undefined) throw new SourceError('not_found', 'No saved response for this request')
       if (answer instanceof SourceError) throw answer
       return { body: answer, httpStatus: HTTP_OK }
+    },
+  })
+}
+
+/**
+ * The same source with each answer held back, as an answer from the network
+ * is. A wait that is told to stop rejects, as a call that is told to stop does.
+ */
+export function withDelay(source: Source, delayMs: number): Source {
+  if (delayMs <= 0) return source
+  return Object.freeze({
+    fetch: async (request: SourceRequest, signal: AbortSignal): Promise<SourceResponse> => {
+      await delay(delayMs, undefined, { signal })
+      return source.fetch(request, signal)
     },
   })
 }

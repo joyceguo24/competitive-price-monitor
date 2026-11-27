@@ -15,6 +15,7 @@ export type ImportSource = (typeof IMPORT_SOURCES)[number]
 const LOWES_STORE_NUMBER = /^\d{1,6}$/
 const MAX_LLM_RUN_CAP_USD = 100
 const MAX_DETAIL_CALLS_PER_RUN = 250
+const MAX_REPLAY_DELAY_MS = 60_000
 
 const optionalSecret = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -31,6 +32,7 @@ const envSchema = z.object({
   SERPAPI_MONTHLY_CALL_BUDGET: z.coerce.number().int().positive().default(250),
   SERPAPI_MAX_DETAIL_CALLS_PER_RUN: z.coerce.number().int().nonnegative().max(MAX_DETAIL_CALLS_PER_RUN).optional(),
   ACQUIRE_REPLAY_DIR: optionalSecret,
+  ACQUIRE_REPLAY_DELAY_MS: z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), z.coerce.number().int().min(0).max(MAX_REPLAY_DELAY_MS).default(0)),
   /** Digits only, kept as text: a store number can start with a zero. */
   LOWES_STORE_NUMBER: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -55,6 +57,8 @@ export type AppEnv = Readonly<{
   serpApiMaxDetailCallsPerRun: number | undefined
   /** When set, collection answers from saved responses in this folder instead of the network. */
   acquireReplayDir: string | undefined
+  /** How long each saved response takes to arrive, in milliseconds, so a replayed run lasts long enough to watch and to cancel. Live calls are untouched. */
+  acquireReplayDelayMs: number
   /** The Lowe's store the hand-entered prices are read from. Applied to the database by the seed. */
   lowesStoreNumber: string | undefined
   lowesImportSource: ImportSource
@@ -89,6 +93,7 @@ export function loadEnv(source: Readonly<Record<string, string | undefined>> = p
     serpApiMonthlyCallBudget: values.SERPAPI_MONTHLY_CALL_BUDGET,
     serpApiMaxDetailCallsPerRun: values.SERPAPI_MAX_DETAIL_CALLS_PER_RUN,
     acquireReplayDir: values.ACQUIRE_REPLAY_DIR,
+    acquireReplayDelayMs: values.ACQUIRE_REPLAY_DELAY_MS,
     lowesStoreNumber: values.LOWES_STORE_NUMBER,
     lowesImportSource: values.LOWES_IMPORT_SOURCE,
     simulationSeed: values.SIMULATION_SEED,

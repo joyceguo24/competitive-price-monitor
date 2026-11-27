@@ -8,7 +8,7 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products) and P0.6 (matching products) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products), P0.6 (matching products) and P0.7 (costs, comparing prices, recommending changes) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
 P0.4 was checked with a made-up Lowe's sheet (`data/simulated/`), not a real one. Until real Lowe's prices are entered, every Lowe's product in the dashboard is labelled "Simulated", and nothing computed from them says anything about Lowe's real prices.
 
@@ -28,7 +28,15 @@ This is a consistency check, not the independent check the design asks for: the 
 
 The adjudicator is not connected, by decision. With 77 products the unsettled pairs were few enough to decide by hand, and a decision is kept across runs. Connecting it needs the Claude API client installed, an API key and paid calls. Decide again when the real Lowe's sheet shows how many pairs the rules leave open.
 
-The later steps (cost simulation, compare, recommend) still run placeholder jobs that do no work. Comparing prices is the next step (P0.7).
+P0.7 (costs, compare, recommend) is built. On 27 November 2026 run 3 was compared again with `npm run pipeline:recompare -- 3`, which made no call. **Every number below rests on the 77 made-up Lowe's products and on simulated costs. It shows how the rules behave and says nothing about real Lowe's prices or margins.**
+
+- **Compared:** 65 of the 77 products are compared with Home Depot: 47 with the same item and 18 with the same product in another pack size, priced for our pack size. 9 more are shown without being counted (6 have only a comparable product of another brand, 3 a pack more than twice or less than half ours). 3 have no match.
+- **Position:** we are cheaper on 23, within 1% on 12 and dearer on 30. The price index, our prices as a share of theirs, is 101.3, and 100.0 on the 47 same-item rows alone.
+- **Match:** 25 cuts, 26 rises and 26 holds, for a simulated weekly margin of +$20.84 (rises +$430.11, cuts −$409.27).
+- **Beat by 5%:** 42 cuts, 20 rises and 15 holds, for a simulated weekly margin of −$676.15 (rises +$258.44, cuts −$934.59).
+- **Under both:** 3 prices stood below their 15% margin floor and are raised to it. 17 of the changes rest on a match with another pack size; each is marked, and every figure on the Compare page is shown beside its same-item figure.
+
+Not built in this step: the category benchmark the design describes, what the adjudicator has spent on the Settings page, and approving or rejecting a recommendation.
 
 ## Setup
 
@@ -169,6 +177,52 @@ An answer is stored for every product on the page, so the set is exactly what a 
 
 Labels made on made-up Lowe's rows show how the rules behave. They say nothing about how real Lowe's products match, and the commands say so in their output.
 
+## Comparing prices and recommending changes
+
+The last three steps of a run give our products a cost, compare each with its match, and work out a price under each strategy. They call nothing.
+
+### Costs are simulated
+
+No real cost or sales volume is on hand, so both are made up. Each of our products gets a unit cost and a weekly volume drawn from its item number and `SIMULATION_SEED`, so the same seed always gives the same numbers. The margin drawn depends on the product's tier and is applied to the first price the product ever had.
+
+The numbers are kept in `data/simulated/costs.batteries.csv`, one line a product, and every run reads that file. To try another cost, change `unit_cost` or `weekly_units` on a line and compare the run again. A line that cannot be read stops the cost step and names the line. So does a file that is not saved as UTF-8: in Excel, choose "CSV UTF-8 (Comma delimited)" when saving. A deleted line is put back as it was. Every page and file that shows a cost, a margin or a weekly figure says it is simulated.
+
+### Compare
+
+| Rule | What happens |
+|---|---|
+| Which price | The newest price each side had when the run ended. A price that is hidden, read at another store, older than 10 days, or read more than 72 hours from the other side's price is not compared, and the row says why. |
+| Which match | Accepted matches only. The same item comes before another pack size, then a product in stock before one whose stock is unknown or out, then the nearest pack size. |
+| Other pack sizes | The competitor's price is scaled to our pack size. Larger packs cost less a cell, so such a row is marked, and every figure is shown beside the same figure for same-item rows alone. A pack more than twice or less than half ours is shown and not counted. |
+| Comparable products | Another brand's product is shown for reference. It is never counted and never moves a price. |
+| Promotions | The competitor's promotion price is the one compared, and the row is marked. |
+| A price out of line | A competitor price more than 50% away, cell for cell, from every nearby pack size of the same product is marked. When two or more nearby pack sizes stand against it, it does not move our price. |
+| Parity | A gap under 1% of the competitor's price. |
+| Figures | Coverage, how often we are cheaper, and the price index (our prices as a share of theirs), plain and weighted by simulated weekly units. |
+
+### Recommend
+
+Each active strategy gives every one of our products a row: a cut, a rise or a hold, with the reason.
+
+| Rule | What happens |
+|---|---|
+| Target | Match: the competitor's price for our pack size. Beat by 5%: 5% under it. |
+| Margin floor | No recommended price leaves less than 15% margin on the simulated cost. A price already below the floor is raised to it, whatever the competitor charges. |
+| Largest change | A price moves at most 15% in one run. The margin floor outranks this limit. |
+| Endings | A price ends in .97 or .99 when one lies so near the price aimed at that the next run would leave it there: under 5 cents or 1% of the price, whichever is larger. Otherwise the price keeps the cents the rules gave it, and the row says so. |
+| Too small | A change under 5 cents or 1%, whichever is larger, is a hold. |
+| Holds | No accepted match, a match that is only comparable, a match the rules are less than 0.85 sure of that no person approved, a pack too far from ours, a competitor out of stock, or a competitor price out of line. |
+| Marked, not held | A match with another pack size, a competitor promotion, competitor stock not known, and a promotion of our own. |
+| Rises | Allowed, and listed on their own tab. |
+
+### The pages
+
+**Compare** shows the figures, then one row a product: both prices, the competitor's price for our pack size, the gap, and why a row is not counted. **Recommendations** shows one strategy at a time. Opening a row shows what it was worked out from: both price readings and where each came from, the match, the strategy's settings, each constraint that changed the number, and the cost. A link under the tabs downloads every row of the strategy as a CSV file; each simulated column says so in its name, and each line says what its prices rest on.
+
+### Comparing a run again
+
+`npm run pipeline:recompare -- <run number>` works an ended run out again without collecting anything. Use it after reviewing matches, editing the cost file, or changing a strategy. It uses the prices the run had, judged at the moment the run ended, with the matches and strategies as they are now, and it replaces the run's comparisons, recommendations and figures. It is refused once a person has decided one of the run's recommendations. If its cost step fails, the compare and recommend steps do nothing and what is on file stays.
+
 ## Commands
 
 | Command | What it does |
@@ -180,6 +234,7 @@ Labels made on made-up Lowe's rows show how the rules behave. They say nothing a
 | `npm run pipeline:reparse -- 2` | Parses an ended run's saved responses again and exits. Makes no call. The run keeps its status; the parse job is added to its page. |
 | `npm run pipeline:renormalize -- 3` | Normalizes every product again and exits. Makes no call, and writes only the products whose result changed. The jobs are added to the page of the ended run that is named; any ended run will do. An open run page shows added jobs by itself, within about 10 seconds. |
 | `npm run pipeline:rematch -- 3` | Matches every product again and exits. Writes only the pairs whose result changed, and never a pair a person decided. The job is added to the page of the ended run that is named. |
+| `npm run pipeline:recompare -- 3` | Works out an ended run's costs, comparisons and recommendations again and exits. Makes no call. The jobs are added to the page of the run that is named. |
 | `npm run golden:evaluate` | Scores the matching against the hand-labelled golden set. Makes no call and writes nothing. |
 | `npm run golden:export` | Writes the labelled golden set to `tests/golden/batteries.json`. |
 | `npm run setup` | Applies migrations, then loads the reference data. Safe to repeat. |
@@ -195,6 +250,7 @@ Labels made on made-up Lowe's rows show how the rules behave. They say nothing a
 |---|---|
 | The Home Depot | The SerpApi data API, store 6891 (Bronx Terminal). Needs `SERPAPI_KEY` in `.env.local`. |
 | Lowe's | A price sheet entered by hand, using `data/lowes-batteries-template.csv`, saved into `data/import/lowes/`. Needs `LOWES_STORE_NUMBER` in `.env.local`. |
+| Costs and weekly units | Simulated. Drawn from `SIMULATION_SEED` and kept in `data/simulated/costs.batteries.csv`, which is not committed. No real cost is on file. |
 
 No code in this repository reads lowes.com or homedepot.com. `data/simulated/` holds made-up Lowe's rows for development; see its README.
 
@@ -202,15 +258,15 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 
 | Path | Contents |
 |---|---|
-| `src/core/` | Pure logic: money in integer cents, barcodes, text, the product normalizer and its dictionaries, the matching rules and golden-set scoring (`match/`), pricing settings, the run plan and stepper status. Imports nothing else from the app. |
+| `src/core/` | Pure logic: money in integer cents, barcodes, text, the product normalizer and its dictionaries, the matching rules and golden-set scoring (`match/`), the comparison and its figures (`compare/`), simulated costs and the cost file (`costs/`), the pricing engine and strategy settings (`pricing/`), CSV reading and writing, the run plan and stepper status. Imports nothing else from the app. |
 | `src/llm/` | The adjudicator: stored answers, budget and time limits, and the interface a Claude API client will implement. No client is installed yet. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
 | `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
 | `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, the import folder reader, and the archive under `data/raw/`. |
 | `src/extract/` | Pure parsers: response or sheet text in, typed products and prices out. No network, no database. |
-| `src/pipeline/` | The worker: job runner and stages. Collecting and parsing Home Depot, importing Lowe's sheets, normalizing and matching products are real (`stages/`); cost simulation, compare and recommend are placeholders until P0.7 onward. |
+| `src/pipeline/` | The worker: job runner and stages (`stages/`): collecting and parsing Home Depot, importing Lowe's sheets, normalizing and matching products, simulating costs, comparing and recommending. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
-| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing, normalizing or matching again, the golden-set commands, and the combined dev command. |
+| `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing, normalizing, matching or comparing again, the golden-set commands, and the combined dev command. |
 | `drizzle/` | Generated SQL migrations. Committed. |
 | `data/` | Database, raw responses, logs, imports. Not committed, except the template and `data/simulated/`. |
 | `spike/` | Throwaway code and saved API responses from the feasibility spike. |

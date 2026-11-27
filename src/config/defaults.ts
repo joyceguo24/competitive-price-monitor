@@ -94,6 +94,50 @@ export const DEFAULTS = Object.freeze({
     /** Competitor pack size divided by ours, in basis points: 0.5x to 2x. */
     packRatioBps: Object.freeze({ min: 5_000, max: 20_000 }),
   }),
+  compare: Object.freeze({
+    /** A gap smaller than this share of the competitor's price is parity. */
+    parityBps: 100,
+    outlier: Object.freeze({
+      /**
+       * How far a competitor's per-unit price must lie from every nearby pack size of the same product to be marked.
+       * Set from the Home Depot prices collected on 2026-11-25, on regular prices as the rule reads them: across 60
+       * pairs of neighbouring pack sizes a cell cost 13.5% more in one pack than the other at the median, 39% in
+       * the widest coin-cell pair (small packs of coin cells carry the largest premium) and 45% in the widest pair
+       * that still read as a volume discount (a 30-pack beside a 16-pack). The one price plainly out of line, a
+       * 4-pack priced almost as high as the 8-pack, stood 86% apart. The threshold lies between the two.
+       */
+      thresholdBps: 5_000,
+      /** With this many nearby pack sizes agreeing, the price may not move ours; with fewer it is only marked. */
+      minSiblingsToHold: 2,
+      /** Nearby means between half and twice the pack size, in basis points. */
+      siblingPackRatioBps: Object.freeze({ min: 5_000, max: 20_000 }),
+    }),
+  }),
+  /** Simulated cost and volume (design doc 11). Nothing here is real data. */
+  simulation: Object.freeze({
+    /** Margin on the first observed price, drawn evenly between the bounds, by performance tier. */
+    marginBps: Object.freeze({
+      economy: Object.freeze({ min: 1_800, max: 3_000 }),
+      standard: Object.freeze({ min: 2_500, max: 4_000 }),
+      premium: Object.freeze({ min: 3_000, max: 4_500 }),
+      unknown: Object.freeze({ min: 2_200, max: 3_800 }),
+    }),
+    /** Weekly units before scaling, by performance tier. */
+    baseWeeklyUnits: Object.freeze({ economy: 30, standard: 24, premium: 14, unknown: 20 }),
+    /** The volume multiplier at each tenth of the draw, in basis points. The last steps are the long tail. */
+    unitQuantilesBps: Object.freeze([2_500, 4_000, 5_200, 6_400, 7_700, 9_200, 11_000, 13_500, 17_500, 26_000, 60_000] as const),
+    /** Larger packs sell fewer units. The first entry whose `maxPack` is not below the pack count applies. */
+    packScale: Object.freeze([
+      Object.freeze({ maxPack: 4, bps: 10_000 }),
+      Object.freeze({ maxPack: 8, bps: 8_500 }),
+      Object.freeze({ maxPack: 16, bps: 6_500 }),
+      Object.freeze({ maxPack: 24, bps: 5_000 }),
+    ] as const),
+    largePackBps: 3_500,
+    /** The cost file is refused above either limit. */
+    maxFileBytes: 5 * 1024 * 1024,
+    maxFileRows: 50_000,
+  }),
   sqlite: Object.freeze({
     busyTimeoutMs: 5_000,
   }),
@@ -188,6 +232,12 @@ export const DEFAULTS = Object.freeze({
     productHistoryLimit: 10,
     /** Row problems shown per imported sheet on a run's page; the count of the rest is stated. */
     importIssueLimit: 200,
+    /** Rows on one page of the Compare table. */
+    comparisonPageSize: 50,
+    /** Rows on one page of the Recommendations table. */
+    recommendationPageSize: 50,
+    /** Rows one CSV export of recommendations may hold. A longer list is refused, never cut short without a word. */
+    exportMaxRows: 20_000,
   }),
 })
 

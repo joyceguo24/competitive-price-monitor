@@ -2,6 +2,7 @@ import { STAGE_LABELS } from '@/core/runs/plan'
 import type { RunJob } from '@/db/queries/run-detail'
 import { formatDuration } from '@/lib/format'
 import { JOB_STATUS_LABELS, statLabel } from '../labels'
+import { simulatedNote } from '../simulated-note'
 
 const took = (job: RunJob): string =>
   job.startedAt === null || job.finishedAt === null ? '' : (formatDuration(job.finishedAt - job.startedAt) ?? '')
@@ -17,6 +18,16 @@ function Counts({ stats }: Readonly<{ stats: RunJob['stats'] }>) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Said under the counts of a step that rest on made-up data, so no count is read as a fact about real prices. */
+function SimulatedCounts({ job }: Readonly<{ job: RunJob }>) {
+  const note = simulatedNote(job.stage, job.stats)
+  return note === null ? null : (
+    <p role="note" className="mt-0.5 text-xs">
+      {note}
+    </p>
   )
 }
 
@@ -42,6 +53,7 @@ export function RunJobs({ jobs }: Readonly<{ jobs: readonly RunJob[] }>) {
             <td className="py-1.5 pr-4 tabular-nums">{took(job)}</td>
             <td className="py-1.5">
               <Counts stats={job.stats} />
+              <SimulatedCounts job={job} />
               {job.errorCode !== null && (
                 <p className="text-xs break-words">
                   <span className="font-mono">{job.errorCode}</span>

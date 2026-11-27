@@ -63,6 +63,13 @@ export function centsFromApiNumber(value: number): Cents {
   return cents(rounded)
 }
 
+/** Money for a file: "15.87", with no symbol and no thousands separator. `centsFromDecimalString` reads it back. */
+export function decimalStringFromCents(amount: Cents): string {
+  const absolute = Math.abs(amount)
+  const fraction = String(absolute % CENTS_PER_DOLLAR).padStart(2, '0')
+  return `${amount < 0 ? '-' : ''}${Math.floor(absolute / CENTS_PER_DOLLAR)}.${fraction}`
+}
+
 export function formatCents(amount: Cents): string {
   const absolute = Math.abs(amount)
   const dollars = Math.floor(absolute / CENTS_PER_DOLLAR).toLocaleString('en-US')

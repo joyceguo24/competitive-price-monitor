@@ -9,11 +9,12 @@ import { createMatchRepository, isDecided, type Match, type ProposedMatch } from
 import { createPipelineRunRepository, type PipelineRun } from '@/db/repositories/pipeline-runs'
 import { createProductNormalizationRepository } from '@/db/repositories/product-normalization'
 import type { Product } from '@/db/repositories/products'
-import { createRetailerRepository, type Retailer } from '@/db/repositories/retailers'
+import type { Retailer } from '@/db/repositories/retailers'
 import type { Logger } from '@/lib/logger'
 import { StageInterrupt, type StageContext, type StageHandler, type StageResult } from '../stage'
 import type { AdjudicatedPair, Adjudicator } from './adjudication'
 import { planWrites, type EvaluatedProduct, type WritePlan } from './match-plan'
+import { retailersOf } from './run-scope'
 
 /**
  * Pairs our products with each competitor's (design doc 7). The rules run on
@@ -223,14 +224,6 @@ function conclude(stats: Stats): StageResult {
     errorCode: 'adjudication_incomplete',
     errorDetail: `${gaveUp} of ${stats.sent_to_adjudicator ?? 0} pairs that the rules could not settle were not adjudicated and wait on the Matches page. Run the match step again to retry them (npm run pipeline:rematch)`,
   }
-}
-
-/** The retailers of the run's plan: ours, and each competitor. */
-function retailersOf(db: Db, run: PipelineRun): Readonly<{ self: Retailer | null; competitors: readonly Retailer[] }> {
-  const repository = createRetailerRepository(db)
-  const ids = [...new Set(run.config.plan.flatMap((step) => (step.retailerId === null ? [] : [step.retailerId])))]
-  const retailers = ids.flatMap((id) => repository.findById(id) ?? [])
-  return { self: retailers.find((retailer) => retailer.role === 'self') ?? null, competitors: retailers.filter((retailer) => retailer.role === 'competitor') }
 }
 
 export function createMatchStage(deps: MatchDeps): StageHandler {

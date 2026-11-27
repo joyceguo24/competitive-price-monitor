@@ -44,6 +44,9 @@ next-env.d.ts
 /data/*
 !/data/lowes-batteries-template.csv
 !/data/simulated/
+# the simulated cost file is written by a run and follows the local database, not the repository
+/data/simulated/costs.*.csv
+/data/simulated/costs.*.csv.tmp
 !.env.example
 
 # test output

@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { ACTIVE_RUN_STATUSES, type RunStatus } from '@/core/runs/stepper'
 import type { Executor } from '../connection'
-import { parseJsonColumn, type RunConfigSnapshot, runConfigSnapshotSchema, serializeJsonColumn } from '../json-columns'
+import { parseJsonColumn, readJsonColumn, type RunConfigSnapshot, runConfigSnapshotSchema, serializeJsonColumn } from '../json-columns'
+import { type RunKpis, runKpisSchema } from '../pricing-json'
 import { pipelineRuns, type RUN_TRIGGERS } from '../schema'
 
 export type PipelineRun = Readonly<{
@@ -80,6 +81,21 @@ export function createPipelineRunRepository(executor: Executor) {
         .limit(Math.max(1, Math.min(limit, MAX_HISTORY)))
         .all()
         .map(toRun),
+
+    /** The run's comparison figures, or null when it has none or they are not in today's shape. */
+    findKpis: (id: number): RunKpis | null => {
+      const row = executor.select({ kpis: pipelineRuns.kpis }).from(pipelineRuns).where(eq(pipelineRuns.id, id)).get()
+      return row === undefined || row.kpis === null ? null : readJsonColumn(runKpisSchema, row.kpis)
+    },
+
+    /** Stores the comparison figures. Allowed on an ended run too: comparing it again replaces them, and `computed_at` says when. */
+    setKpis: (id: number, kpis: RunKpis): void => {
+      executor
+        .update(pipelineRuns)
+        .set({ kpis: serializeJsonColumn(runKpisSchema, kpis, 'pipeline_runs.kpis') })
+        .where(eq(pipelineRuns.id, id))
+        .run()
+    },
 
     /**
      * Moves an active run to a new status. A finished run is never rewritten,

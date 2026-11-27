@@ -41,5 +41,10 @@ export const strategyParamsSchema = z
     message: 'allowed_endings must not repeat',
     path: ['allowed_endings'],
   })
+  // A change smaller than the dead-band is not made, so a limit at or below it would hold every price for ever.
+  .refine((params) => params.max_change_bps > params.dead_band.bps, {
+    message: 'max_change_bps must exceed dead_band.bps, or no price could ever move',
+    path: ['max_change_bps'],
+  })
 
 export type StrategyParams = z.infer<typeof strategyParamsSchema>

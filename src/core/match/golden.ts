@@ -1,3 +1,5 @@
+import { randomFrom } from '../random/prng'
+
 /**
  * The golden set (design doc 7.6): drawing the products a person labels, and
  * scoring the matching against their labels. Both are pure: the same input
@@ -18,17 +20,6 @@ export const GOLDEN_ANSWERS = ['neither', ...GOLDEN_CHOICES] as const
 export type GoldenAnswer = (typeof GOLDEN_ANSWERS)[number]
 
 export type Sampled = Readonly<{ id: number; isHoldout: boolean }>
-
-/** A small seeded generator (mulberry32), so a sample can be drawn again exactly. */
-function randomFrom(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    const mixed = Math.imul(state ^ (state >>> 15), state | 1)
-    const again = mixed ^ (mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61))
-    return ((again ^ (again >>> 14)) >>> 0) / 4_294_967_296
-  }
-}
 
 function shuffled<T>(items: readonly T[], random: () => number): readonly T[] {
   return items

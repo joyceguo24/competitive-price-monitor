@@ -12,9 +12,18 @@ describe('loadEnv', () => {
       anthropicApiKey: undefined,
       serpApiKey: undefined,
       serpApiMonthlyCallBudget: 250,
+      acquireReplayDelayMs: 0,
       lowesImportSource: 'folder',
       simulationSeed: 20261124,
     })
+  })
+
+  it('reads how long a saved response takes to arrive, and refuses a wait that is not sensible', () => {
+    expect(loadEnv({ ACQUIRE_REPLAY_DELAY_MS: '1500' }).acquireReplayDelayMs).toBe(1_500)
+    expect(loadEnv({ ACQUIRE_REPLAY_DELAY_MS: '' }).acquireReplayDelayMs).toBe(0)
+    for (const value of ['-1', '1.5', 'soon', '60001']) {
+      expect(() => loadEnv({ ACQUIRE_REPLAY_DELAY_MS: value }), value).toThrow(EnvError)
+    }
   })
 
   it('reads and coerces every variable', () => {
