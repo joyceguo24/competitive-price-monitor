@@ -3,7 +3,8 @@ import type { EvidenceSide, MatchAttributes, MatchCandidate, MatchRule, MatchSet
 /**
  * The rules for one pair (design doc 7.2). Identifier rules (R1, R2) need no
  * attributes and apply to any pair of products. Attribute rules (R3 to R7)
- * apply only to a pair that passed blocking. Unknown never equals anything.
+ * apply only to a pair that passed blocking. Unknown never equals anything,
+ * and is never taken to differ from anything.
  */
 
 const BPS = 10_000
@@ -77,10 +78,16 @@ export function identifierRule(source: MatchCandidate, target: MatchCandidate): 
   return null
 }
 
-/** R3 to R7 for a pair that passed blocking, or null when no rule pairs them (one brand, two different known lines). */
+/**
+ * R3 to R7 for a pair that passed blocking, or null when no rule pairs them:
+ * one brand with two different known lines, or a brand that is not known. A
+ * product with no known brand is not known to be another brand either, so it
+ * is not a comparable: it may be the very same brand.
+ */
 export function attributeRule(source: MatchCandidate, target: MatchCandidate): Exclude<MatchRule, 'R1' | 'R2'> | null {
   const [ours, theirs] = [attributesOf(source), attributesOf(target)]
-  if (bothEqual(source.brand, target.brand)) {
+  if (source.brand === null || target.brand === null) return null
+  if (source.brand === target.brand) {
     if (ours.productLine === null || theirs.productLine === null) return 'R5'
     if (ours.productLine !== theirs.productLine) return null
     return packsDiffer(source, target) ? 'R4' : 'R3'

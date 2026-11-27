@@ -6,8 +6,11 @@ import type { Chemistry, PerformanceTier, Rechargeable, Size } from '../normaliz
  * is pure: the same products and settings always give the same proposals.
  */
 
-/** Bump when a rule, a confidence or the blocking changes: every pair is then proposed afresh. */
-export const MATCH_ALGORITHM_VERSION = 1
+/**
+ * Bump when a rule, a confidence or the blocking changes: every pair is then proposed afresh.
+ * 2: a product whose brand is not known is no longer offered as a comparable of "another brand".
+ */
+export const MATCH_ALGORITHM_VERSION = 2
 
 export const MATCH_RULES = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'] as const
 export type MatchRule = (typeof MATCH_RULES)[number]

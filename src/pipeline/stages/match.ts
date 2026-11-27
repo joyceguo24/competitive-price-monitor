@@ -1,7 +1,7 @@
 import { proposeMatches } from '@/core/match/engine'
 import { resolveOutcome, type MatchOutcome, type UnavailableReason } from '@/core/match/outcome'
-import { evidenceOf, isMatchable, isSameSide } from '@/core/match/rules'
-import type { MatchSettings, Proposal } from '@/core/match/types'
+import { evidenceOf, isBlockable, isMatchable, isSameSide } from '@/core/match/rules'
+import type { MatchCandidate, MatchSettings, Proposal } from '@/core/match/types'
 import { type Db, writeTransaction } from '@/db/connection'
 import { matchEvidenceSchema, readJsonColumn, serializeJsonColumn } from '@/db/json-columns'
 import { toMatchCandidate } from '@/db/match-candidate'
@@ -165,6 +165,13 @@ function statsOf(all: readonly Settled[], settled: readonly Settled[], plan: Wri
   }
 }
 
+/**
+ * Compared products with no known brand. The rules pair such a product by barcode
+ * only (R2 needs the brand as well as the model number): it is not known to be
+ * our brand, nor to be another.
+ */
+const withoutBrand = (candidates: readonly MatchCandidate[]): number => countWhere(candidates, (candidate) => isBlockable(candidate) && candidate.brand === null)
+
 const addStats = (left: Stats, right: Stats): Stats =>
   Object.fromEntries([...new Set([...Object.keys(left), ...Object.keys(right)])].map((key) => [key, (left[key] ?? 0) + (right[key] ?? 0)]))
 
@@ -199,7 +206,10 @@ async function matchCompetitor(work: Work, competitor: Retailer): Promise<Stats>
   )
   const done = write(work, plan)
   const undecided = settled.filter(({ proposal }) => !decided.has(keyOf(proposal)))
-  const stats = { our_products: countWhere(sources, isMatchable), their_products: countWhere(targets, isMatchable), ...statsOf(settled, undecided, plan, done) }
+  const noBrand = withoutBrand([...sources, ...targets])
+  // Said only when there is one, so that a run with nothing to look at stays quiet.
+  const gaps: Stats = noBrand === 0 ? {} : { no_brand: noBrand }
+  const stats = { our_products: countWhere(sources, isMatchable), their_products: countWhere(targets, isMatchable), ...statsOf(settled, undecided, plan, done), ...gaps }
   deps.log.info('match_done', { self: self.slug, competitor: competitor.slug, version: deps.version, ...stats })
   return stats
 }

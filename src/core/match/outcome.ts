@@ -60,6 +60,15 @@ export function contradictsNormalizer(proposal: Proposal, verdict: Verdict): boo
 }
 
 /**
+ * The adjudicator called two products that carry one brand a comparable,
+ * which is a product of another brand. The answer cannot be right as it
+ * stands, so the pair is not stored under it: stored as "comparable", one
+ * click on Approve would keep that type for two products of one brand.
+ */
+export const callsOneBrandAnother = (proposal: Proposal, verdict: Verdict): boolean =>
+  verdict.relationship === 'comparable' && proposal.source.brand !== null && proposal.source.brand === proposal.target.brand
+
+/**
  * The verdict does not fit its own readings: a match of any kind between two
  * sizes, "the same item" for two pack counts it read as different, or
  * "another pack size" for two it read as equal. This is checked on what the
@@ -102,6 +111,8 @@ function forVerdict(proposal: Proposal, verdict: Verdict, minAutoConfidence: num
   const matchType = verdict.relationship === 'not_match' ? 'undetermined' : verdict.relationship
   const said = { matchType, confidence: verdict.confidence, method: 'llm' } as const
   const review = (reviewReason: ReviewReason): MatchOutcome => ({ ...said, status: 'needs_review', reviewReason })
+  // What the model said is kept as evidence; the pair itself stays undetermined, for a person to name its type.
+  if (callsOneBrandAnother(proposal, verdict)) return { ...review('llm_cross_check'), matchType: 'undetermined' }
   if (contradictsNormalizer(proposal, verdict) || contradictsItself(verdict) || leavesReadingOut(verdict)) return review('llm_cross_check')
   // Below the bar the verdict settles nothing: the pair stays undetermined, with what the model said kept as evidence.
   if (verdict.confidence < minAutoConfidence) return { ...review('llm_low_confidence'), matchType: 'undetermined' }

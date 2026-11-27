@@ -38,6 +38,11 @@ describe('resolveBrand', () => {
 describe('resolveLine', () => {
   it.each([
     ['energizer', 'MAX AA Batteries (36-Pack), Double A Alkaline Batteries', 'max', 'standard', 'alkaline'],
+    // MAX Plus is a line of its own, sold above MAX: it must not be read as MAX.
+    ['energizer', 'Energizer MAX Plus AA Batteries (8-Pack), Double A Alkaline Batteries', 'max-plus', 'premium', 'alkaline'],
+    ['energizer', 'Max Plus Advanced Alkaline AAA Batteries (16-Pack)', 'max-plus', 'premium', 'alkaline'],
+    ['energizer', 'Energizer MAX-Plus AA Batteries (4-Pack)', 'max-plus', 'premium', 'alkaline'],
+    ['energizer', 'Energizer MAX+ AA Batteries (4-Pack)', 'max-plus', 'premium', 'alkaline'],
     ['energizer', 'Ultimate Lithium AA Batteries (4-Pack), 1.5V Lithium Double A Batteries', 'ultimate-lithium', 'premium', 'lithium_primary'],
     ['energizer', 'Ultimate AAA Lithium Batteries Consumer Electronics Flashlight 8-Pack', 'ultimate-lithium', 'premium', 'lithium_primary'],
     ['energizer', 'Power Plus Rechargeable AA Batteries (4-Pack), Double A Rechargeable Batteries', 'recharge-power-plus', 'standard', 'nimh'],

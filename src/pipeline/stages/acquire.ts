@@ -374,7 +374,7 @@ const noteOutOfTime = (work: Work, during: FetchTask['kind']): void => {
 
 /**
  * Adds product calls for items that never had one, or whose listing title
- * changed, up to the run's cap. Compared products missing an attribute go first.
+ * changed, up to the run's cap. Compared products missing an attribute go first, then those with no known brand.
  */
 function planDetails(work: Work): void {
   const { deps, retailer, session } = work

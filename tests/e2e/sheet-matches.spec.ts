@@ -102,7 +102,11 @@ test('an automatically accepted pair can be audited, and a rejection survives th
   const rejected = pair(page, SAME_ITEM)
   await expect(rejected.getByRole('heading', { level: 2 })).toContainText('Rejected')
   await expect(rejected).toContainText('Note: Audit: wrong on purpose, to test')
-  await expect(pair(page, NO_LINE).getByRole('heading', { level: 2 })).toContainText('Approved')
+  const approved = pair(page, NO_LINE).getByRole('heading', { level: 2 })
+  await expect(approved).toContainText('Approved')
+  // A person decided this pair, so no estimate stands beside the decision ("0% sure" used to).
+  await expect(approved).not.toContainText(/\d+% sure/)
+  await expect(rejected.getByRole('heading', { level: 2 })).not.toContainText(/\d+% sure/)
   await page.goto('/matches?view=audit')
   await expect(page.getByRole('status')).toHaveText('1 pair')
 })
@@ -149,6 +153,9 @@ test('the golden set is drawn once, and a product is labelled by hand', async ({
   const form = page.getByRole('form', { name: `Label the candidates for ${SAME_ITEM}` })
   const theirs = form.getByRole('row').filter({ hasText: THEIRS })
   await expect(theirs.getByRole('radio', { name: 'Neither', exact: true })).toBeChecked()
+  // Both model numbers are on the page: two lines of one brand can share a size and a title.
+  await expect(page.getByText(/Ours, item 910001 · model E91SBP36H · /)).toBeVisible()
+  await expect(theirs).toContainText('Model E91SBP36H')
   await theirs.getByRole('radio', { name: 'Same item' }).check()
   const other = form.getByRole('row').filter({ hasText: 'Coppertop' })
   await other.getByRole('radio', { name: 'Neither, but a near miss' }).check()
@@ -162,4 +169,8 @@ test('the golden set is drawn once, and a product is labelled by hand', async ({
   await page.goto('/matches/golden?product=abc')
   await expect(status).toContainText(/^1 of \d+ products labelled\./)
   await expect(page.getByRole('button', { name: 'Draw the sample' })).toHaveCount(0)
+
+  // A product entered without a model number says so.
+  await page.getByRole('navigation', { name: 'Products to label' }).getByRole('link', { name: NO_LINE }).click()
+  await expect(page.getByText(/Ours, item 910003 · no model number · /)).toBeVisible()
 })

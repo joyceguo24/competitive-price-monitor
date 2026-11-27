@@ -11,6 +11,8 @@ export type GoldenItem = Readonly<{
   productId: number
   title: string
   externalId: string
+  /** The model number as the retailer gives it. Two lines of one brand can share a size and a title; this tells them apart. */
+  model: string | null
   brand: string | null
   size: string | null
   packCount: number | null
@@ -37,6 +39,7 @@ const toItem = ({ product, candidate }: GoldenProduct): GoldenItem => ({
   productId: product.id,
   title: product.title,
   externalId: product.externalId,
+  model: product.modelRaw,
   brand: candidate.brand,
   size: candidate.attributes?.size ?? null,
   packCount: candidate.attributes?.packCount ?? null,

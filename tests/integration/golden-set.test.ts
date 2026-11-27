@@ -101,6 +101,9 @@ describe('golden set', () => {
       [otherPack.id, false, true, true, 'neither', false],
       [otherBrand.id, false, false, true, 'neither', false],
     ])
+    // Each product carries its model number as the retailer gives it: two lines of one brand can share a size and a title.
+    expect(page.current?.model).toBe('E91BP8')
+    expect(page.current?.candidates.map((row) => row.model)).toEqual(['E91BP8', null, null])
     // Another size of the same brand is shown; a product of neither the brand nor the size is not.
     expect(loadGoldenPage(db(), aaa.id).current?.candidates.map((row) => row.productId).sort()).toEqual([samePack.id, otherPack.id].sort())
     expect(loadGoldenPage(db(), coin.id).current?.candidates.map((row) => [row.productId, row.isSameSize])).toEqual([[theirCoin.id, true], [otherBrand.id, false]])

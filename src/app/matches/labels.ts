@@ -48,7 +48,7 @@ const REVIEW_REASON_TEXT: Readonly<Record<string, string>> = {
   assumed_pack_count: 'No pack count was stated for one of these products, so one cell was assumed.',
   llm_unavailable: 'The rules could not settle this pair and no adjudicator was available.',
   llm_low_confidence: 'The adjudicator was not sure enough for its answer to be taken.',
-  llm_cross_check: 'The adjudicator read a size or pack count that differs from the one stored, or left one out.',
+  llm_cross_check: 'The adjudicator read a size or pack count that differs from the one stored, left one out, or called two products of one brand a comparable of another brand.',
   budget_exhausted: 'The adjudication budget for the run was used up before this pair.',
   llm_out_of_time: 'The run ended its adjudication time before this pair.',
   llm_refused: 'The adjudicator declined to answer for this pair.',
@@ -69,3 +69,15 @@ export function packRatioText(packRatioBps: number | null): string {
 }
 
 export const confidenceText = (confidence: number): string => `${Math.round(confidence * 100)}%`
+
+/**
+ * "97% sure": what the rules or the adjudicator estimated for the type they
+ * gave the pair. Empty where there is no such estimate to show: a pair that
+ * waits undecided, one nobody could estimate, and one a person decided,
+ * whose type is the person's and may not be the one that was estimated.
+ */
+export function confidenceBadgeText(match: Pick<MatchRow, 'status' | 'matchType' | 'confidence'>): string {
+  const decidedByPerson = match.status === 'approved' || match.status === 'rejected'
+  const waitsUndecided = match.status === 'needs_review' && match.matchType === 'undetermined'
+  return decidedByPerson || waitsUndecided || match.confidence === 0 ? '' : `${confidenceText(match.confidence)} sure`
+}

@@ -48,6 +48,8 @@ export const BRANDS: readonly Brand[] = [
     line('ultimate-lithium', ['ultimate lithium', 'ultimate'], 'premium', 'lithium_primary'),
     line('recharge-power-plus', ['recharge power plus', 'power plus'], 'standard', 'nimh'),
     line('recharge-universal', ['recharge universal'], 'standard', 'nimh'),
+    // Listed before MAX: MAX Plus is sold above it, and a title naming it names MAX as well.
+    line('max-plus', ['max plus', 'max-plus', 'max+'], 'premium', 'alkaline'),
     line('max', ['max'], 'standard', 'alkaline'),
   ]),
   brand('duracell', 'Duracell', [line('optimum', ['optimum'], 'premium', 'alkaline'), line('coppertop', ['coppertop'], 'standard', 'alkaline')]),

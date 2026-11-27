@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULTS } from '@/config/defaults'
+import { ADJUDICATION_PROMPT_VERSION } from '@/core/match/adjudication-input'
 import type { Verdict } from '@/core/match/verdict'
 import { createLlmCallRepository } from '@/db/repositories/llm-calls'
 import type { Product } from '@/db/repositories/products'
@@ -81,7 +82,9 @@ describe('adjudicator', () => {
       { purpose: 'match_adjudication', model: 'claude-opus-5-5', promptVersion: promptVersionOf({ effort: 'low', maxTokens: 4_000 }), stopReason: 'end_turn', inputTokens: 900, outputTokens: 150, costMicrousd: 6_600, latencyMs: 0, status: 'succeeded', response: JSON.stringify(verdict()), createdAt: harness.now() },
     ])
     expect(stored()[0].inputHash).toMatch(/^[0-9a-f]{64}$/)
-    expect(stored()[0].promptVersion).toMatch(/^1\.[0-9a-f]{12}$/)
+    expect(stored()[0].promptVersion).toMatch(new RegExp(`^${ADJUDICATION_PROMPT_VERSION}\\.[0-9a-f]{12}$`))
+    // The bar the model is told about is the one its answer is held to.
+    expect(asked[0].system).toContain(`Go below ${DEFAULTS.match.minAutoConfidence} whenever`)
     expect(stored()[0].request).toBe(asked[0].user.split('\n')[1])
     expect(stored()[0].pipelineRunId).toBeGreaterThan(0)
     expect(result).toMatchObject({ status: 'succeeded', stats: { sent_to_adjudicator: 1, adjudicated: 1, auto_accepted: 1, adjudication_cost_cents: 1 } })
@@ -164,21 +167,25 @@ describe('adjudicator', () => {
   })
 
   it('shows a person everything the model settled on its own, a turned-down pair included, and nothing it could not be checked on', async () => {
-    const [comparable, unreadable] = morePairs([2, 6])
+    const [otherPack, unreadable, sameBrand] = morePairs([2, 6, 8])
     const says = (request: LlmRequest): LlmResponse => {
-      if (request.user.includes('(2-Pack)')) return answer(verdict({ relationship: 'comparable', target_pack_count: 2 }))
+      if (request.user.includes('(2-Pack)')) return answer(verdict({ relationship: 'equivalent', target_pack_count: 2 }))
       if (request.user.includes('(6-Pack)')) return answer(verdict({ relationship: 'not_match', confidence: 0.99, source_size: null, target_size: null, source_pack_count: null, target_pack_count: null }))
+      if (request.user.includes('(8-Pack)')) return answer(verdict({ relationship: 'comparable', confidence: 0.99, target_pack_count: 8 }))
       return answer(verdict({ relationship: 'not_match', confidence: 0.97 }))
     }
     const result = await run({ client: client(says) })
-    expect(result.stats).toMatchObject({ auto_accepted: 1, auto_rejected: 1, review_llm_cross_check: 1 })
+    expect(result.stats).toMatchObject({ auto_accepted: 1, auto_rejected: 1, review_llm_cross_check: 2 })
     expect(bench.pair(ours, theirs)).toMatchObject({ status: 'auto_rejected', method: 'llm' })
-    expect(bench.pair(ours, comparable)).toMatchObject({ status: 'auto_accepted', matchType: 'comparable', method: 'llm' })
+    expect(bench.pair(ours, otherPack)).toMatchObject({ status: 'auto_accepted', matchType: 'equivalent', method: 'llm' })
     // An answer that read no size and no count cannot be checked, so it settles nothing however sure it says it is.
     expect(bench.pair(ours, unreadable)).toMatchObject({ status: 'needs_review', reviewReason: 'llm_cross_check' })
+    // Both are Duracell on file, and a comparable is a product of another brand: the answer does not fit, so a person looks.
+    // The pair is stored as not settled, so the review form offers no type to approve with one click.
+    expect(bench.pair(ours, sameBrand)).toMatchObject({ status: 'needs_review', matchType: 'undetermined', reviewReason: 'llm_cross_check' })
     const audit = loadMatchList(harness.database.db, { view: 'audit' }, 50)
-    expect(audit.rows.map((row) => [row.target.productId, row.status]).sort()).toEqual([[theirs.id, 'auto_rejected'], [comparable.id, 'auto_accepted']].sort())
-    expect(audit.counts).toMatchObject({ audit: 2, queue: 1 })
+    expect(audit.rows.map((row) => [row.target.productId, row.status]).sort()).toEqual([[theirs.id, 'auto_rejected'], [otherPack.id, 'auto_accepted']].sort())
+    expect(audit.counts).toMatchObject({ audit: 2, queue: 2 })
   })
 
   it('treats a call that fails outright as unanswered: nothing is stored, no credential is logged, and the next run asks again', async () => {

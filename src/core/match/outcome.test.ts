@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basisKeyOf, contradictsItself, contradictsNormalizer, decisionBasisOf, isSameBasis, leavesReadingOut, resolveOutcome } from './outcome'
+import { basisKeyOf, callsOneBrandAnother, contradictsItself, contradictsNormalizer, decisionBasisOf, isSameBasis, leavesReadingOut, resolveOutcome } from './outcome'
 import { verdictSchema, type Verdict } from './verdict'
 import type { EvidenceSide, Proposal } from './types'
 
@@ -54,6 +54,13 @@ describe('resolveOutcome', () => {
     expect(resolveOutcome(ambiguous({ reviewReason: 'assumed_pack_count' }), said({ relationship: 'not_match', confidence: 0.99 }), MIN)).toMatchObject({ matchType: 'undetermined', method: 'llm', status: 'needs_review', reviewReason: 'assumed_pack_count' })
   })
 
+  it('sends a confident "comparable" for two products of one brand to a person, and stores the pair as not settled', () => {
+    // A comparable is a product of another brand. Stored as said, one click on Approve would keep that for two Duracells.
+    expect(resolveOutcome(ambiguous(), said({ relationship: 'comparable', confidence: 0.99 }), MIN)).toEqual({ matchType: 'undetermined', confidence: 0.99, method: 'llm', status: 'needs_review', reviewReason: 'llm_cross_check' })
+    // With another brand on file the answer fits, and is taken like any other.
+    expect(resolveOutcome(ambiguous({ target: { ...SIDE, brand: 'energizer' } }), said({ relationship: 'comparable', confidence: 0.99 }), MIN)).toMatchObject({ matchType: 'comparable', status: 'auto_accepted' })
+  })
+
   it.each([
     ['a pack count the normalizer did not', { source_pack_count: 8 }],
     ['a size the normalizer did not', { target_size: 'CR2025' as const }],
@@ -74,6 +81,19 @@ describe('contradictsNormalizer', () => {
     const packs = ambiguous({ packRatioBps: 20_000, target: { ...SIDE, pack_count: 8 } })
     expect(contradictsNormalizer(packs, verdict({ target_pack_count: 8 }))).toBe(true)
     expect(contradictsNormalizer(packs, verdict({ relationship: 'equivalent', target_pack_count: 8 }))).toBe(false)
+  })
+})
+
+describe('callsOneBrandAnother', () => {
+  it('is a "comparable" for two products the normalizer reads as one brand', () => {
+    expect(callsOneBrandAnother(ambiguous(), verdict({ relationship: 'comparable' }))).toBe(true)
+    for (const relationship of ['exact', 'equivalent', 'not_match'] as const) expect(callsOneBrandAnother(ambiguous(), verdict({ relationship }))).toBe(false)
+  })
+
+  it('is nothing the answer could contradict when another brand is on file, or none on a side', () => {
+    expect(callsOneBrandAnother(ambiguous({ target: { ...SIDE, brand: 'energizer' } }), verdict({ relationship: 'comparable' }))).toBe(false)
+    expect(callsOneBrandAnother(ambiguous({ target: { ...SIDE, brand: null } }), verdict({ relationship: 'comparable' }))).toBe(false)
+    expect(callsOneBrandAnother(ambiguous({ source: { ...SIDE, brand: null }, target: { ...SIDE, brand: null } }), verdict({ relationship: 'comparable' }))).toBe(false)
   })
 })
 

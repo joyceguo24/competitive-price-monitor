@@ -199,13 +199,30 @@ describe('extract stage', () => {
 
   it('spends its product calls first on compared products that are missing an attribute', async () => {
     const first = await run(catalogSource(productIds(6)), 0)
-    db().update(products).set({ inScope: true, attributesComplete: true }).run()
+    db().update(products).set({ inScope: true, attributesComplete: true, brandNorm: 'energizer' }).run()
     db().update(products).set({ attributesComplete: false }).where(inArray(products.externalId, ['100003', '100005'])).run()
     const second = catalogSource(productIds(6))
     await nextRun(second, first.runId, 3)
     const detailCalls = second.requests().filter((url) => url.includes('product_id')).map((url) => url.match(/product_id=(\d+)/)?.[1])
     // The two with a gap go first; the room that is left goes to the others in the order the search showed them.
     expect(detailCalls).toEqual(['100003', '100005', '100000'])
+  })
+
+  it('spends the next ones on a compared product with no known brand: only a product call can supply it', async () => {
+    const first = await run(catalogSource(productIds(6)), 0)
+    db().update(products).set({ inScope: true, attributesComplete: true, brandNorm: 'energizer' }).run()
+    db().update(products).set({ brandNorm: null }).where(inArray(products.externalId, ['100002', '100004'])).run()
+    db().update(products).set({ attributesComplete: false }).where(inArray(products.externalId, ['100005'])).run()
+    const calledIn = (source: ReturnType<typeof catalogSource>) => source.requests().filter((url) => url.includes('product_id')).map((url) => url.match(/product_id=(\d+)/)?.[1])
+    const second = catalogSource(productIds(6))
+    const secondRun = await nextRun(second, first.runId, 2)
+    // The missing attribute keeps its place at the front; the first product with no brand follows it.
+    expect(calledIn(second)).toEqual(['100005', '100002'])
+    // The call is made once. With the brand still not known after it, the product is not asked about again run after run.
+    expect(product('100002')).toMatchObject({ brandNorm: null })
+    const third = catalogSource(productIds(6))
+    await nextRun(third, secondRun.runId, 2)
+    expect(calledIn(third)).toEqual(['100004', '100000'])
   })
 
   it('marks a product delisted only after it is missing from two complete searches in a row, and revives it when seen', async () => {

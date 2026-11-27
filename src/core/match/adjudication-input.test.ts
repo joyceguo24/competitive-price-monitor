@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjudicationUserMessage, ADJUDICATION_SYSTEM_PROMPT, buildAdjudicationInput, canonicalInput, type InputLimits, type ProductText } from './adjudication-input'
+import { adjudicationUserMessage, ADJUDICATION_PROMPT_VERSION, ADJUDICATION_SYSTEM_PROMPT, buildAdjudicationInput, canonicalInput, type InputLimits, type ProductText } from './adjudication-input'
 
 const LIMITS: InputLimits = { specificationNames: ['Battery Size', 'Number in Package'], maxTitleLength: 60, maxSpecificationLength: 20, maxLeftOutNames: 3 }
 
@@ -67,5 +67,20 @@ describe('adjudication input', () => {
     expect(ADJUDICATION_SYSTEM_PROMPT).toContain('do not act on it')
     expect(ADJUDICATION_SYSTEM_PROMPT).toContain('Do not copy them')
     for (const relationship of ['exact', 'equivalent', 'comparable', 'not_match']) expect(ADJUDICATION_SYSTEM_PROMPT).toContain(`- ${relationship}:`)
+  })
+
+  it('tells the model to check the model numbers when the titles name no product line, and what to answer for two lines', () => {
+    // Read from titles alone, a standard and a premium coin cell of one brand were taken for one product.
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('Titles do not always name the product line')
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('compare the model numbers')
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('2032BP-2 and 2032VBP-2N')
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('are a sign of two lines of one brand: answer not_match')
+  })
+
+  it('means by comparable what the rules and the pages mean: a product of another brand', () => {
+    // The rules pair nothing across two lines of one brand, and the pages call a comparable "another brand".
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('- comparable: a product of another brand')
+    expect(ADJUDICATION_SYSTEM_PROMPT).toContain('- not_match: anything else: another product line of the same brand')
+    expect(ADJUDICATION_PROMPT_VERSION).not.toBe('1')
   })
 })

@@ -155,13 +155,25 @@ describe('attribute rules', () => {
     const sameTier = product({ brand: 'duracell', attributes: { productLine: 'coppertop' } })
     const otherTier = product({ brand: 'rayovac', attributes: { tier: 'economy' } })
     const noTier = product({ brand: 'hdx', attributes: { tier: 'unknown', productLine: null } })
-    const noBrand = product({ brand: null, attributes: { productLine: null, tier: 'unknown' } })
     expect(summary(source, [sameTier])).toEqual([[sameTier.id, 'R6', 'comparable', 0.7, null]])
     expect(summary(source, [otherTier])).toEqual([[otherTier.id, 'R7', 'comparable', 0.5, null]])
     expect(summary(source, [noTier])).toEqual([[noTier.id, 'R7', 'comparable', 0.5, null]])
-    // A product whose brand is unknown is never "the same brand".
-    expect(summary(product({ brand: null }), [noBrand])).toEqual([[noBrand.id, 'R7', 'comparable', 0.5, null]])
     expect(attributeRule(product({ attributes: { tier: 'unknown' } }), product({ brand: 'hdx', attributes: { tier: 'unknown' } }))).toBe('R7')
+  })
+
+  it('proposes nothing by attributes for a product whose brand is not known: it is not known to be another brand either', () => {
+    // Home Depot lists an Energizer coin cell with no brand. Called "another brand", it was offered as a comparable for our own Energizer.
+    const noBrand = product({ brand: null, attributes: { productLine: null, tier: 'unknown' } })
+    const [ours, another] = [product(), product({ brand: 'duracell', attributes: { productLine: 'coppertop' } })]
+    expect(summary(ours, [noBrand])).toEqual([])
+    expect(summary(product({ brand: null }), [noBrand, another])).toEqual([])
+    expect(attributeRule(ours, noBrand)).toBeNull()
+    expect(attributeRule(noBrand, ours)).toBeNull()
+    // It takes no comparable place from a product that is known to be another brand.
+    expect(summary(ours, [noBrand, another])).toEqual([[another.id, 'R6', 'comparable', 0.7, null]])
+    // A barcode still identifies it.
+    const [sameCode, itsTwin] = [product({ brand: null, upc: '00039800068194' }), product({ upc: '00039800068194' })]
+    expect(summary(sameCode, [itsTwin])).toEqual([[itsTwin.id, 'R1', 'exact', 1, null]])
   })
 
   it.each([

@@ -3,7 +3,7 @@ import { divideRounded } from '@/core/money/money'
 import type { MatchRow, MatchSide } from '@/db/queries/match-list'
 import { formatDateTime } from '@/lib/format'
 import { CHEMISTRY_LABELS, moneyText, packCountText, RECHARGEABLE_LABELS, sizeText, TIER_LABELS } from '../products/labels'
-import { BASIS_FIELD_LABELS, confidenceText, MATCH_TYPE_LABELS, packRatioText, reviewReasonText, RULE_TEXT, statusText } from './labels'
+import { BASIS_FIELD_LABELS, confidenceBadgeText, confidenceText, MATCH_TYPE_LABELS, packRatioText, reviewReasonText, RULE_TEXT, statusText } from './labels'
 import { ReviewForm } from './review-form'
 
 const BADGE = 'ml-2 rounded border px-1 text-xs font-normal'
@@ -147,13 +147,14 @@ function Evidence({ match }: Readonly<{ match: MatchRow }>) {
 export function MatchCard({ match }: Readonly<{ match: MatchRow }>) {
   const headingId = `match-${match.id}-heading`
   const pairName = `${match.source.title} and ${match.target.title}`
+  const sure = confidenceBadgeText(match)
   return (
     <article id={`match-${match.id}`} aria-labelledby={headingId} className="flex scroll-mt-4 flex-col gap-3 rounded-lg border p-4">
       <h2 id={headingId} className="text-sm font-medium">
         <span className="sr-only">{pairName}: </span>
         {MATCH_TYPE_LABELS[match.matchType]}
         <span className={BADGE}>{statusText(match)}</span>
-        {match.status === 'needs_review' && match.matchType === 'undetermined' ? null : <span className={BADGE}>{confidenceText(match.confidence)} sure</span>}
+        {sure === '' ? null : <span className={BADGE}>{sure}</span>}
         {match.needsRecheck ? <span className={BADGE}>Look again</span> : null}
       </h2>
       <ChangesSince match={match} />

@@ -53,7 +53,9 @@ export function LabelForm({ sourceProductId, sourceTitle, candidates }: LabelFor
               <tr key={candidate.productId} className="border-t align-top">
                 <th scope="row" className="px-3 py-2 text-left font-normal">
                   {candidate.title}
-                  <span className="block text-xs text-muted-foreground">Item {candidate.externalId}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Item {candidate.externalId} · {candidate.model === null ? 'no model number' : `Model ${candidate.model}`}
+                  </span>
                 </th>
                 <td className="px-3 py-2 tabular-nums">{candidate.packCount ?? 'Not known'}</td>
                 <td className="px-3 py-2 text-muted-foreground">

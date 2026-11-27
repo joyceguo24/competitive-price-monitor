@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { MATCH_ALGORITHM_VERSION } from '@/core/match/types'
 import type { Verdict } from '@/core/match/verdict'
 import type { Match } from '@/db/repositories/matches'
 import { createLogger } from '@/lib/logger'
@@ -8,6 +9,8 @@ import { createMatchStage } from '@/pipeline/stages/match'
 import { createMatchBench, type MatchBench } from './match-helpers'
 import { createStageHarness, type StageHarness } from './stage-helpers'
 
+/** A version the stored pairs were not made with, as after a change to the rules. */
+const NEXT_VERSION = MATCH_ALGORITHM_VERSION + 1
 const MAX_8 = 'Energizer MAX Alkaline AA Batteries (8-Pack)'
 const MAX_24 = 'MAX AA Batteries (24-Pack), Double A Alkaline Batteries'
 const COPPERTOP_8 = 'Coppertop AA Alkaline Batteries (8-Pack)'
@@ -49,11 +52,28 @@ describe('match stage', () => {
       stats: { our_products: 1, their_products: 5, pairs: 3, pairs_written: 3, pairs_unchanged: 0, match_exact: 1, match_equivalent: 1, match_comparable: 1, auto_accepted: 3, to_review: 0, sent_to_adjudicator: 0 },
     })
     expect(bench.all()).toHaveLength(3)
-    expect(bench.pair(ours, sameModel)).toMatchObject({ matchType: 'exact', method: 'brand_model', confidence: 0.97, status: 'auto_accepted', packRatioBps: 10_000, algorithmVersion: 1, reviewReason: null, llmCallId: null, needsRecheck: false })
+    // Every compared product has a brand here, so nothing is said about brands.
+    expect(result.stats).not.toHaveProperty('no_brand')
+    expect(bench.pair(ours, sameModel)).toMatchObject({ matchType: 'exact', method: 'brand_model', confidence: 0.97, status: 'auto_accepted', packRatioBps: 10_000, algorithmVersion: MATCH_ALGORITHM_VERSION, reviewReason: null, llmCallId: null, needsRecheck: false })
     expect(bench.pair(ours, otherPack)).toMatchObject({ matchType: 'equivalent', method: 'attributes', confidence: 0.9, packRatioBps: 30_000 })
     expect(bench.pair(ours, otherBrand)).toMatchObject({ matchType: 'comparable', confidence: 0.7, status: 'auto_accepted' })
     const evidence = bench.evidenceOf(bench.pair(ours, sameModel)!)
     expect(evidence).toMatchObject({ rule: 'R2', verdict: null, decided_on: null, source: { brand: 'energizer', model: 'E91BP8', size: 'AA', pack_count: 8, product_line: 'max' }, target: { model: 'E91BP8', pack_count: 8 } })
+  })
+
+  it('pairs a product with no known brand with nothing by its attributes, and counts it', async () => {
+    const ours = bench.ours({ title: 'Energizer CR2016 Lithium Coin Batteries (2-Pack)' })
+    const noBrand = bench.theirs({ title: '2016 Batteries (2 Pack), 3V Lithium Coin Batteries', brand: null })
+    const otherBrand = bench.theirs({ title: 'CR2016 3-Volt Lithium Coin Battery (2-Pack)', brand: 'Duracell' })
+    // Set aside, so its missing brand costs nothing and is not counted.
+    bench.theirs({ title: 'Recharge Value Charger for NiMH Rechargeable AA and AAA Batteries', brand: null })
+
+    const result = await bench.match()
+
+    // It is not known to be another brand, so it is no comparable: it may be our own brand under a title that names none.
+    expect(bench.pair(ours, noBrand)).toBeNull()
+    expect(bench.pair(ours, otherBrand)).toMatchObject({ matchType: 'comparable', status: 'auto_accepted' })
+    expect(result).toMatchObject({ status: 'succeeded', stats: { pairs: 1, match_comparable: 1, no_brand: 1 } })
   })
 
   it('writes nothing when it runs again over unchanged products', async () => {
@@ -75,9 +95,9 @@ describe('match stage', () => {
     const ours = bench.ours({ title: MAX_8 })
     const theirs = bench.theirs({ title: MAX_24 })
     await bench.match()
-    const result = await rerun({ version: 2 })
+    const result = await rerun({ version: NEXT_VERSION })
     expect(result.stats).toMatchObject({ pairs_written: 1, pairs_unchanged: 0 })
-    expect(bench.pair(ours, theirs)).toMatchObject({ algorithmVersion: 2, updatedAt: harness.now() })
+    expect(bench.pair(ours, theirs)).toMatchObject({ algorithmVersion: NEXT_VERSION, updatedAt: harness.now() })
   })
 
   it('sends a pair to a person when a product has an assumed pack count, and an identifier match the attributes contradict', async () => {
@@ -150,8 +170,8 @@ describe('match stage', () => {
       const [ours, theirs] = plantCoins()
       const answered: Adjudicator = async (pairs) => pairs.map(() => ({ adjudication: { kind: 'verdict', verdict: verdict() }, llmCallId: null }))
       await bench.match({ adjudicator: answered })
-      expect((await rerun({ version: 2 })).stats).toMatchObject({ pairs_written: 1, adjudicated: 0 })
-      expect(bench.pair(ours, theirs)).toMatchObject({ status: 'needs_review', reviewReason: 'llm_unavailable', algorithmVersion: 2 })
+      expect((await rerun({ version: NEXT_VERSION })).stats).toMatchObject({ pairs_written: 1, adjudicated: 0 })
+      expect(bench.pair(ours, theirs)).toMatchObject({ status: 'needs_review', reviewReason: 'llm_unavailable', algorithmVersion: NEXT_VERSION })
     })
 
     it('count a pair the adjudicator returned no answer for as a failed call, not as having no adjudicator', async () => {
@@ -209,7 +229,7 @@ describe('match stage', () => {
       expect(second).toMatchObject({ status: 'rejected', matchType: 'comparable' })
 
       // A new algorithm version rewrites every pair a run owns. These two are not a run's.
-      const result = await rerun({ version: 2 })
+      const result = await rerun({ version: NEXT_VERSION })
 
       expect(result.stats).toMatchObject({ pairs: 2, pairs_written: 0, decisions_kept: 2, to_recheck: 0, superseded: 0 })
       expect(bench.pair(ours, approved)).toEqual(first)
@@ -296,7 +316,7 @@ describe('match stage', () => {
         return pairs.map(() => ({ adjudication: { kind: 'unavailable', reason: 'llm_refused' }, llmCallId: null }))
       }
 
-      const result = await bench.match({ adjudicator: whileItWorks, version: 2 })
+      const result = await bench.match({ adjudicator: whileItWorks, version: NEXT_VERSION })
 
       expect(result.stats).toMatchObject({ pairs_written: 0, superseded: 0, to_recheck: 0, decisions_kept: 2 })
       expect(decided.map((match) => bench.all().find((row) => row.id === match.id))).toEqual(decided)
@@ -396,7 +416,7 @@ describe('match stage', () => {
       bench.theirs({ title: MAX_24 })
       const logged: Record<string, unknown>[] = []
       await bench.match({ log: createLogger((line) => void logged.push(JSON.parse(line) as Record<string, unknown>)) })
-      expect(logged).toMatchObject([{ event: 'match_done', self: 'lowes', competitor: 'homedepot', version: 1, pairs: 1, match_equivalent: 1 }])
+      expect(logged).toMatchObject([{ event: 'match_done', self: 'lowes', competitor: 'homedepot', version: MATCH_ALGORITHM_VERSION, pairs: 1, match_equivalent: 1 }])
     })
   })
 })

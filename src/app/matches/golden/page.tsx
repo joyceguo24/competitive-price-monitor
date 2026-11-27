@@ -71,11 +71,11 @@ function Labelling({ page }: Readonly<{ page: GoldenPage }>) {
             {current.title}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Ours, item {current.externalId} · {describe(current)}
+            Ours, item {current.externalId} · {current.model === null ? 'no model number' : `model ${current.model}`} · {describe(current)}
           </p>
           <p className="max-w-2xl text-sm">
             For each of their products below, say whether it is the same item as ours, the same product in another pack size, or neither. Mark a neither as a near miss when it looks like a match and is not. Judge from the products
-            themselves: what the matching proposed is deliberately not shown here.
+            themselves: what the matching proposed is deliberately not shown here. Compare the model numbers as well as the titles: a brand can sell two lines in one size under titles that read alike.
           </p>
           {current.candidates.length === 0 ? <p className="text-sm">The other retailer has no product of this brand or size. Save to record that.</p> : null}
           {current.candidates.some((candidate) => candidate.isNew) ? (
