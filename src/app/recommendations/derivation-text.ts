@@ -1,9 +1,11 @@
 import { BPS_SCALE, ratioBps } from '@/core/money/money'
 import type { StrategyParams } from '@/core/pricing/strategy-params'
-import type { StrategyType } from '@/core/pricing/types'
+import type { ReasonCode, StrategyType } from '@/core/pricing/types'
 import type { StoredComparisonDetails } from '@/db/pricing-json'
+import type { ComparisonRow } from '@/db/queries/comparison-list'
 import type { RecommendationRow } from '@/db/queries/recommendation-list'
 import { moneyText, percentText, signedMoneyText, signedPercentText } from '../_pricing/format'
+import { exclusionText } from '../compare/labels'
 import { MATCH_TYPE_LABELS } from '../matches/labels'
 
 /** The sentences of a recommendation's derivation. Text only: the panel lays them out. */
@@ -87,15 +89,39 @@ export function strategySettings(strategyType: StrategyType, params: StrategyPar
     ['Least match confidence', percentText(Math.round(params.min_confidence * BPS_SCALE))],
     ['Pack sizes', `From ${ratio(params.pack_ratio_bps.min)} to ${ratio(params.pack_ratio_bps.max)} times ours`],
     ['Leaves a price alone within', `${toleranceText(params.dead_band)} of it, whichever is larger`],
+    ['A competitor price in doubt', params.hold_price_in_doubt ? 'Holds ours: one that stands apart from another pack size of the product while its stock is not shown' : 'Moves ours, with a note'],
   ]
 }
 
 type Outlier = NonNullable<StoredComparisonDetails['outlier']>
 
-/** How the competitor's price stands apart from the other pack sizes of the same product, and what follows from it. */
-export function outlierText(outlier: Outlier): string {
+const ENOUGH_AGREE = 'Enough of them agree for this price to move none of ours.'
+const ONLY_NOTED = 'Too few pack sizes agree to hold a price on, so it is only noted.'
+const HELD_WITH_STOCK = 'Too few pack sizes agree to hold a price on that alone. The competitor’s stock is not shown either, and on the two doubts together this strategy holds our price.'
+
+/**
+ * How the competitor's price stands apart from the other pack sizes of the same product, and what follows from it.
+ * `heldInDoubt` says the recommendation holds on this price as one of two doubts, so it is more than noted.
+ */
+export function outlierText(outlier: Outlier, heldInDoubt = false): string {
   const others = outlier.siblings === 1 ? 'the 1 other pack size' : `each of the ${outlier.siblings} other pack sizes`
   const nearest = outlier.nearest_pack_count === 1 ? 'single' : `${outlier.nearest_pack_count}-pack`
-  const consequence = outlier.holds ? 'Enough of them agree for this price to move none of ours.' : 'Too few pack sizes agree to hold a price on, so it is only noted.'
+  const consequence = outlier.holds ? ENOUGH_AGREE : heldInDoubt ? HELD_WITH_STOCK : ONLY_NOTED
   return `A cell costs ${outlier.direction === 'above' ? 'more' : 'less'} here than in ${others} of the product near it; the nearest is the ${nearest} at ${moneyText(outlier.nearest_price_cents)}. ${consequence}`
+}
+
+const HELD_IN_DOUBT: ReasonCode = 'competitor_price_in_doubt'
+
+/**
+ * What there is to say about the competitor's side beyond its reading, each a sentence. A promotion and the stock
+ * are stated with the reading itself. `reasonCode` is why the recommendation moves or holds.
+ */
+export function competitorNotes(comparison: Pick<ComparisonRow, 'competitorName' | 'exclusionReason' | 'details'>, reasonCode: string): readonly string[] {
+  const { details } = comparison
+  if (details === null) return []
+  return [
+    ...(comparison.exclusionReason === null ? [] : [`Not counted in the figures: ${exclusionText(comparison.exclusionReason).toLowerCase()}.`]),
+    ...(details.outlier === null ? [] : [outlierText(details.outlier, reasonCode === HELD_IN_DOUBT)]),
+    ...(details.accepted_matches > 1 ? [`The product has ${details.accepted_matches} accepted matches at ${comparison.competitorName}; this is the one the run compared with.`] : []),
+  ]
 }

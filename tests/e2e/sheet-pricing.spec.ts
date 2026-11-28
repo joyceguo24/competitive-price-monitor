@@ -127,8 +127,9 @@ test('the recommendations page prices each product under the chosen strategy and
   await expect(match).toHaveAttribute('aria-current', 'true')
   await expect(match).toContainText('Match the competitor’s price')
   await expect(match).toContainText(/Weekly margin if every change is made: [+-]?\$[\d,]+\.\d\dSimulated/)
-  // One of the two changes rests on another pack size, and the page says so beside the strategy.
-  await expect(match).toContainText('1 change rests on a match with another pack size')
+  // The seeded strategies act on the same item only: the other pack is compared and moves no price, and the page says so beside the strategy.
+  await expect(match).toContainText('1 price holds because its only match is another pack size or a comparable product, which this strategy does not act on.')
+  await expect(match).not.toContainText('rests on a match with another pack size')
   await expect(strategies).toContainText('It assumes sales do not respond to price, and the weekly units are simulated.')
 
   // Starts on the changes, largest weekly effect first.
@@ -158,28 +159,43 @@ test('the recommendations page prices each product under the chosen strategy and
 })
 
 test('a row opens its full derivation', async ({ page }) => {
-  await page.goto('/recommendations?view=increase')
+  await page.goto('/recommendations?view=decrease')
   const table = page.getByRole('table', { name: /^Recommended prices/ })
-  await table.getByRole('link', { name: OTHER_PACK }).click()
+  await table.getByRole('link', { name: SAME_ITEM }).click()
   await expect(page).toHaveURL(/open=\d+#recommendation-detail$/)
-  const detail = page.getByRole('region', { name: OTHER_PACK })
-  // Their 36-pack at $15.87 is $10.58 for our 24; no allowed ending lies near enough, so the price is left as worked out.
-  await expect(detail).toContainText('The strategy aims at $10.58.')
-  await expect(detail).toContainText('Raise from $9.98 to $10.58, +$0.60 (+6%): matches the competitor.')
-  await expect(detail).toContainText('No allowed price ending was near enough to take.')
-  await expect(detail).toContainText('Rests on another pack size of the product.')
+  const detail = page.getByRole('region', { name: SAME_ITEM })
+  // Their price for the same 36 cells is $15.87, and $15.97 is the allowed ending the price can rest on.
+  await expect(detail).toContainText('The strategy aims at $15.87.')
+  await expect(detail).toContainText('Price ending: $15.87 becomes $15.97.')
+  await expect(detail).toContainText('Cut from $17.98 to $15.97, -$2.01 (-11.2%): matches the competitor.')
+  await expect(detail).toContainText('The competitor’s price is a promotion.')
   await expect(detail).toContainText('Price sheet lowes/week-4-pricing.csv')
-  await expect(detail).toContainText('Their pack holds 1.5 times as many cells as ours.')
-  await expect(detail).toContainText('Gap-$0.60 (-5.7%): we are cheaper')
+  await expect(detail).toContainText('Gap+$2.11 (+13.3%): we are dearer')
   await expect(detail).toContainText('Margin floor15% of the price')
+  // The two settings that say which comparisons may move a price.
+  await expect(detail).toContainText('Acts onSame item')
+  await expect(detail).toContainText('A competitor price in doubtHolds ours')
   await expect(detail.getByRole('heading', { level: 3, name: /Cost and margin/ })).toContainText('Simulated')
   await expect(detail).toContainText(/Unit cost used\$\d+\.\d\d/)
   await expect(detail.getByRole('link', { name: THEIRS })).toHaveAttribute('href', /\/products\?product=\d+#product-detail$/)
-  await expect(table.getByRole('row').filter({ hasText: OTHER_PACK })).toHaveAttribute('aria-current', 'true')
+  await expect(table.getByRole('row').filter({ hasText: SAME_ITEM })).toHaveAttribute('aria-current', 'true')
 
   await detail.getByRole('link', { name: 'Close' }).click()
   await expect(page).not.toHaveURL(/open=/)
-  await expect(page.getByRole('region', { name: OTHER_PACK })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: SAME_ITEM })).toHaveCount(0)
+
+  // The other pack holds, and says why: a larger pack costs less a cell, so its price is shown and moves none of ours.
+  await page.goto('/recommendations?view=hold&sort=title')
+  const held = table.getByRole('row').filter({ hasText: OTHER_PACK })
+  await expect(held.getByRole('cell')).toHaveText(['$9.98', '$10.58', '$9.98', /^Hold\s*Matched only in another pack size, which this strategy does not act on$/, /^\d+(\.\d)?%$/, '$0.00', ''])
+  await held.getByRole('link', { name: OTHER_PACK }).click()
+  const holding = page.getByRole('region', { name: OTHER_PACK })
+  await expect(holding).toContainText('The strategy set no price to aim at: matched only in another pack size, which this strategy does not act on.')
+  await expect(holding).toContainText('Hold at $9.98: matched only in another pack size, which this strategy does not act on.')
+  // Their 36-pack at $15.87 is $10.58 for our 24: the comparison is all there, it only moves nothing.
+  await expect(holding).toContainText('Their pack holds 1.5 times as many cells as ours.')
+  await expect(holding).toContainText('Gap-$0.60 (-5.7%): we are cheaper')
+  await expect(holding).not.toContainText('Rests on another pack size of the product.')
 
   // A row of another strategy, or one that does not exist, opens nothing.
   await page.goto('/recommendations?open=999999')
@@ -205,6 +221,9 @@ test('the recommendations download as a CSV file that names what is simulated', 
   expect(cut).toContain(`recorded price and simulated cost,${runId},`)
   expect(cut).toContain(',17.98,The Home Depot,100232088,')
   expect(cut).toContain(',exact,15.87,15.87,15.87,15.97,-2.01,decrease,match_competitor,Matches the competitor,price_ending 15.87>15.97,')
+  // The other pack is written out with its comparison and the reason it moves nothing.
+  const held = lines.find((line) => line.includes(',930002,')) ?? ''
+  expect(held).toContain(',equivalent,15.87,10.58,,9.98,0.00,hold,match_type_not_allowed,"Matched only in another pack size, which this strategy does not act on",')
 
   const invalid = await request.get('/api/recommendations/export?run=abc&strategy=1')
   expect(invalid.status()).toBe(400)

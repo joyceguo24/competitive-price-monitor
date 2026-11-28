@@ -4,7 +4,7 @@ import { draftRecommendation } from './recommendation'
 import type { StrategyParams } from './strategy-params'
 import type { Strategy } from './types'
 
-/** The seeded Phase 0 settings (decision D5): same item or another pack size, confidence 0.85, packs within 0.5x to 2x. */
+/** The widest settings Phase 0 has used: another pack size may move a price, and a price in doubt does too. Each rule is then tested on its own. */
 const PARAMS: StrategyParams = {
   schema_version: 1,
   beat_bps: 0,
@@ -18,7 +18,12 @@ const PARAMS: StrategyParams = {
   min_confidence: 0.85,
   pack_ratio_bps: { min: 5_000, max: 20_000 },
   allow_increase: true,
+  hold_price_in_doubt: false,
 }
+/** The seeded Phase 0 settings: the same item alone moves a price, and a competitor price in doubt holds ours. */
+const SEEDED: StrategyParams = { ...PARAMS, eligible_match_types: ['exact'], hold_price_in_doubt: true }
+/** The two doubts about one competitor price, neither enough alone to stop it. */
+const IN_DOUBT = ['competitor_stock_unknown', 'price_outlier'] as const
 const MATCH: Strategy = { type: 'match', params: PARAMS }
 
 const compared = (overrides: Partial<PricedComparison> = {}): PricedComparison => ({
@@ -69,12 +74,35 @@ describe('judgeEligibility', () => {
   })
 
   it('follows the strategy: one that allows only the same item holds for another pack size', () => {
-    const sameItemOnly: StrategyParams = { ...PARAMS, eligible_match_types: ['exact'] }
-    expect(judgeEligibility(compared({ matchType: 'equivalent' }), sameItemOnly).ineligibleReason).toBe('match_type_not_allowed')
+    expect(judgeEligibility(compared({ matchType: 'equivalent' }), SEEDED).ineligibleReason).toBe('match_type_not_allowed')
+    expect(judgeEligibility(compared(), SEEDED)).toEqual({ competitorEquivCents: 1_899, ineligibleReason: null, flags: [] })
     expect(judgeEligibility(compared({ matchType: 'comparable' }), { ...PARAMS, eligible_match_types: ['comparable'] })).toEqual({ competitorEquivCents: 1_899, ineligibleReason: null, flags: ['similar_product_match'] })
   })
 
-  it('lets a promotion, unknown stock and a suspected outlier move the price, each marked', () => {
+  it('holds a price in doubt when the strategy says so: apart from one nearby pack size, and its stock not shown', () => {
+    expect(judgeEligibility(compared({ flags: [...IN_DOUBT] }), SEEDED)).toEqual({ competitorEquivCents: null, ineligibleReason: 'competitor_price_in_doubt', flags: [] })
+    expect(judgeEligibility(compared({ flags: ['competitor_promo', 'self_promo', ...IN_DOUBT] }), SEEDED)).toEqual({ competitorEquivCents: null, ineligibleReason: 'competitor_price_in_doubt', flags: ['self_promo'] })
+  })
+
+  it('lets one doubt alone move the price, marked', () => {
+    expect(judgeEligibility(compared({ flags: ['price_outlier'] }), SEEDED)).toEqual({ competitorEquivCents: 1_899, ineligibleReason: null, flags: ['price_outlier'] })
+    expect(judgeEligibility(compared({ flags: ['competitor_stock_unknown'] }), SEEDED)).toEqual({ competitorEquivCents: 1_899, ineligibleReason: null, flags: ['competitor_stock_unknown'] })
+    // A promotion says nothing against the price itself.
+    expect(judgeEligibility(compared({ flags: ['competitor_promo', 'price_outlier'] }), SEEDED).ineligibleReason).toBeNull()
+  })
+
+  it('names the stronger finding before the doubt: out of stock, then a price two or more pack sizes stand against', () => {
+    expect(judgeEligibility(compared({ flags: ['competitor_out_of_stock', 'price_outlier'] }), SEEDED).ineligibleReason).toBe('competitor_out_of_stock')
+    expect(judgeEligibility(compared({ flags: [...IN_DOUBT], isOutlierHeld: true }), SEEDED).ineligibleReason).toBe('competitor_price_outlier')
+  })
+
+  it('holds another pack size for being one, whatever is in doubt about its price', () => {
+    expect(judgeEligibility(compared({ matchType: 'equivalent', flags: [...IN_DOUBT] }), SEEDED).ineligibleReason).toBe('match_type_not_allowed')
+    // Under a strategy that acts on another pack size, the doubt is what holds it.
+    expect(judgeEligibility(compared({ matchType: 'equivalent', flags: [...IN_DOUBT] }), { ...PARAMS, hold_price_in_doubt: true }).ineligibleReason).toBe('competitor_price_in_doubt')
+  })
+
+  it('with that hold off, lets a promotion, unknown stock and a suspected outlier move the price, each marked', () => {
     const comparison = compared({ flags: ['competitor_promo', 'competitor_stock_unknown', 'price_outlier'] })
     expect(judgeEligibility(comparison, PARAMS)).toEqual({ competitorEquivCents: 1_899, ineligibleReason: null, flags: ['competitor_promo', 'competitor_stock_unknown', 'price_outlier'] })
   })
@@ -133,6 +161,16 @@ describe('draftRecommendation', () => {
   it('reports no margin without a cost row and nothing at all without a price', () => {
     expect(draftRecommendation({ ...base, unitCostCents: null, weeklyUnits: null, comparisons: [compared()] }).draft).toMatchObject({ action: 'hold', reasonCode: 'no_cost', marginBeforeBps: null, marginAfterBps: null, estWeeklyMarginDeltaCents: null, floorPriceCents: null })
     expect(draftRecommendation({ ...base, currentPriceCents: null, comparisons: [compared()] }).draft).toMatchObject({ action: 'hold', reasonCode: 'no_current_price', recommendedPriceCents: null, marginBeforeBps: null, marginAfterBps: null, estWeeklyMarginDeltaCents: null })
+  })
+
+  it('holds on a competitor price in doubt at no change, and still raises a price that is below its floor', () => {
+    const seeded: Strategy = { type: 'match', params: SEEDED }
+    const doubted = compared({ flags: [...IN_DOUBT] })
+    expect(draftRecommendation({ ...base, strategy: seeded, comparisons: [doubted] }).draft).toMatchObject({ action: 'hold', reasonCode: 'competitor_price_in_doubt', targetPriceCents: null, recommendedPriceCents: 2_198, estWeeklyMarginDeltaCents: 0, flags: [] })
+    // Cost $20.00 puts the floor at $23.53, above the price: the doubt stops the cut, never the correction.
+    expect(draftRecommendation({ ...base, unitCostCents: 2_000, strategy: seeded, comparisons: [doubted] }).draft).toMatchObject({ action: 'increase', reasonCode: 'floor_correction', targetPriceCents: 2_353 })
+    // The same comparison under a strategy without the hold is a cut, with both doubts noted.
+    expect(draftRecommendation({ ...base, comparisons: [doubted] }).draft).toMatchObject({ action: 'decrease', reasonCode: 'match_competitor', flags: ['competitor_stock_unknown', 'price_outlier'] })
   })
 
   it('holds a product the compare step never saw', () => {

@@ -26,7 +26,8 @@ describe('recommend stage', () => {
   /**
    * Four of our products, all packs of four:
    * - dearer: $10.00 against the same item at $9.00, cost $6.00, 10 a week
-   * - cheaper: $8.00 against a pack of eight at $18.00 ($9.00 for four), cost $5.00, 30 a week
+   * - cheaper: $8.00 against a pack of eight at $18.00 ($9.00 for four), cost $5.00, 30 a week.
+   *   The seeded strategies act on the same item only, so it is compared and its price is left alone
    * - unmatched: $7.00, no match, no cost
    * - underwater: $5.00, no match, cost $4.60 (the 15% floor is $5.42), 10 a week
    */
@@ -64,7 +65,7 @@ describe('recommend stage', () => {
 
     expect(result).toEqual({
       status: 'succeeded',
-      stats: { priced_products: 4, simulated_products: 4, strategies: 2, comparisons: 4, recommendations: 8, price_decreases: 2, price_increases: 4, holds: 2, floor_corrections: 2 },
+      stats: { priced_products: 4, simulated_products: 4, strategies: 2, comparisons: 4, recommendations: 8, price_decreases: 2, price_increases: 2, holds: 4, floor_corrections: 2 },
     })
     expect(bench.recommendations()).toHaveLength(8)
     // Match: the target is $9.00, and $8.99 is an allowed ending a cent away.
@@ -88,11 +89,12 @@ describe('recommend stage', () => {
     const beaten = bench.recommendationOf(planted.dearer, beat)
     expect(beaten).toMatchObject({ targetPriceCents: 855, recommendedPriceCents: 855, action: 'decrease', reasonCode: 'beat_competitor', marginAfterBps: 2_982, estWeeklyMarginDeltaCents: -1_450 })
     expect(beaten === undefined ? null : bench.constraintsOf(beaten)).toEqual({ schema_version: 1, steps: [], flags: ['ending_skipped'], floor_price_cents: 706 })
-    // A raise towards a dearer competitor, resting on another pack size: allowed, and marked.
-    const raised = bench.recommendationOf(planted.cheaper, match)
-    expect(raised).toMatchObject({ currentPriceCents: 800, targetPriceCents: 900, recommendedPriceCents: 899, action: 'increase', reasonCode: 'match_competitor', marginBeforeBps: 3_750, marginAfterBps: 4_438, estWeeklyMarginDeltaCents: 2_970 })
-    expect(raised === undefined ? null : bench.constraintsOf(raised).flags).toEqual(['other_pack_match'])
-    expect(bench.constraintsOf(bench.recommendationOf(planted.cheaper, beat) ?? raised!).flags).toEqual(['ending_skipped', 'other_pack_match'])
+    // Matched only in another pack size: the row names the comparison, and neither strategy moves the price.
+    for (const strategy of [match, beat]) {
+      const packed = bench.recommendationOf(planted.cheaper, strategy)
+      expect(packed).toMatchObject({ comparisonId: bench.comparisonOf(planted.cheaper)?.id, currentPriceCents: 800, targetPriceCents: null, recommendedPriceCents: 800, action: 'hold', reasonCode: 'match_type_not_allowed', marginBeforeBps: 3_750, marginAfterBps: 3_750, estWeeklyMarginDeltaCents: 0 })
+      expect(packed === undefined ? null : bench.constraintsOf(packed)).toEqual({ schema_version: 1, steps: [], flags: [], floor_price_cents: 589 })
+    }
     // A hold is a row too.
     expect(bench.recommendationOf(planted.unmatched, match)).toMatchObject({
       comparisonId: bench.comparisonOf(planted.unmatched)?.id,
@@ -170,9 +172,9 @@ describe('recommend stage', () => {
     expect(bench.kpis()).toEqual({
       ...compared,
       strategies: [
-        // -$10.10 a week on the cut, +$29.70 and +$4.20 on the two raises.
-        { strategy_config_id: strategyId('Match'), products: 4, decrease: 1, increase: 2, hold: 1, floor_corrections: 1, other_pack_moves: 1, reasons: { match_competitor: 2, no_match: 1, floor_correction: 1 }, opportunity_cents: 2_380, increase_cents: 3_390, decrease_cents: -1_010 },
-        { strategy_config_id: strategyId('Beat by 5%'), products: 4, decrease: 1, increase: 2, hold: 1, floor_corrections: 1, other_pack_moves: 1, reasons: { beat_competitor: 2, no_match: 1, floor_correction: 1 }, opportunity_cents: 620, increase_cents: 2_070, decrease_cents: -1_450 },
+        // -$10.10 a week on the cut, +$4.20 on the floor correction; the other pack and the unmatched product hold.
+        { strategy_config_id: strategyId('Match'), products: 4, decrease: 1, increase: 1, hold: 2, floor_corrections: 1, other_pack_moves: 0, reasons: { match_competitor: 1, match_type_not_allowed: 1, no_match: 1, floor_correction: 1 }, opportunity_cents: -590, increase_cents: 420, decrease_cents: -1_010 },
+        { strategy_config_id: strategyId('Beat by 5%'), products: 4, decrease: 1, increase: 1, hold: 2, floor_corrections: 1, other_pack_moves: 0, reasons: { beat_competitor: 1, match_type_not_allowed: 1, no_match: 1, floor_correction: 1 }, opportunity_cents: -1_030, increase_cents: 420, decrease_cents: -1_450 },
       ],
     })
   })
@@ -183,19 +185,23 @@ describe('recommend stage', () => {
     await bench.compare()
     const [matchSeed] = SEED_STRATEGIES
     const before = strategyId('Match')
-    // The Match strategy is edited while the run is in progress: same items only from now on.
-    const edited = strategies().ensureVersion({ ...matchSeed, params: { ...matchSeed.params, eligible_match_types: ['exact'] } }, harness.now()).config
+    // The Match strategy is edited while the run is in progress: another pack size may move a price from now on.
+    const edited = strategies().ensureVersion({ ...matchSeed, params: { ...matchSeed.params, eligible_match_types: ['exact', 'equivalent'] } }, harness.now()).config
     expect(edited.id).not.toBe(before)
 
     await bench.recommend(job)
     expect([...new Set(bench.recommendations().map((row) => row.strategyConfigId))]).toEqual([before, strategyId('Beat by 5%')])
-    expect(bench.recommendationOf(planted.cheaper, before)).toMatchObject({ action: 'increase' })
+    expect(bench.recommendationOf(planted.cheaper, before)).toMatchObject({ action: 'hold', reasonCode: 'match_type_not_allowed', recommendedPriceCents: 800 })
 
     harness.endRun(job.pipelineRunId)
     await bench.recommend(job)
     expect([...new Set(bench.recommendations().map((row) => row.strategyConfigId))].sort()).toEqual([strategyId('Beat by 5%'), edited.id].sort())
-    expect(bench.recommendationOf(planted.cheaper, edited.id)).toMatchObject({ action: 'hold', reasonCode: 'match_type_not_allowed', recommendedPriceCents: 800 })
-    expect(bench.kpis()?.strategies.map((figures) => figures.strategy_config_id).sort()).toEqual([strategyId('Beat by 5%'), edited.id].sort())
+    // A raise towards a dearer competitor, resting on another pack size: allowed under the edited strategy, and marked.
+    const raised = bench.recommendationOf(planted.cheaper, edited.id)
+    expect(raised).toMatchObject({ currentPriceCents: 800, targetPriceCents: 900, recommendedPriceCents: 899, action: 'increase', reasonCode: 'match_competitor', marginBeforeBps: 3_750, marginAfterBps: 4_438, estWeeklyMarginDeltaCents: 2_970 })
+    expect(raised === undefined ? null : bench.constraintsOf(raised).flags).toEqual(['other_pack_match'])
+    // The figures count that move under the edited strategy alone.
+    expect(bench.kpis()?.strategies.map((figures) => [figures.strategy_config_id, figures.other_pack_moves]).sort()).toEqual([[strategyId('Beat by 5%'), 0], [edited.id, 1]].sort())
   })
 
   it('writes no recommendation when no strategy applies, and says so in the figures', async () => {
@@ -312,6 +318,38 @@ describe('recommend stage', () => {
 
     expect(bench.recommendationOf(outOfStock, strategyId('Match'))).toMatchObject({ action: 'hold', reasonCode: 'competitor_out_of_stock' })
     expect(bench.recommendationOf(apart, strategyId('Match'))).toMatchObject({ action: 'hold', reasonCode: 'competitor_price_outlier' })
+  })
+
+  it('holds on a competitor price in doubt: apart from one other pack size, on a listing whose stock is not shown', async () => {
+    // Their pack of four at $20.00 is $5.00 a cell and their pack of eight at $18.00 is $2.25: one of the two is the odd one.
+    const plantApart = (availability: 'unknown' | 'in_stock') => {
+      const ours = bench.ours()
+      bench.price(ours, { cents: 1_000 })
+      const four = bench.theirs({ pack: 4 })
+      bench.price(four, { cents: 2_000, availability })
+      bench.pair(ours, four)
+      const eight = bench.theirs({ pack: 8 })
+      bench.price(eight, { cents: 1_800 })
+      bench.pair(ours, eight, { type: 'equivalent' })
+      bench.cost(ours, 600)
+      return ours
+    }
+    const unseen = plantApart('unknown')
+    const stocked = plantApart('in_stock')
+    await bench.compare()
+
+    await bench.recommend()
+
+    const doubted = bench.comparisonOf(unseen)
+    expect(doubted === undefined ? null : bench.detailsOf(doubted)).toMatchObject({ flags: ['competitor_stock_unknown', 'price_outlier'], outlier: { siblings: 1, holds: false } })
+    for (const strategy of [strategyId('Match'), strategyId('Beat by 5%')]) {
+      expect(bench.recommendationOf(unseen, strategy)).toMatchObject({ comparisonId: doubted?.id, action: 'hold', reasonCode: 'competitor_price_in_doubt', targetPriceCents: null, recommendedPriceCents: 1_000 })
+    }
+    // The same price on a listing that shows its stock moves ours, and the one doubt left is noted.
+    const moved = bench.recommendationOf(stocked, strategyId('Match'))
+    expect(moved).toMatchObject({ action: 'increase', reasonCode: 'match_competitor', targetPriceCents: 2_000 })
+    expect(moved === undefined ? null : bench.constraintsOf(moved).flags).toContain('price_outlier')
+    expect(bench.kpis()?.strategies.map((figures) => figures.reasons.competitor_price_in_doubt)).toEqual([1, 1])
   })
 
   it('writes nothing once the job is no longer its own, and fails a job that names no run', async () => {

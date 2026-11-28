@@ -4,9 +4,9 @@ import { signedMoneyText } from '../_pricing/format'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { STRATEGY_TYPE_LABELS } from './labels'
 import { recommendationsHref, type RecommendationsView } from './search-params'
+import { counted, strategyNotes } from './strategy-notes'
 
 const CARD = 'flex flex-col gap-1 rounded-lg border p-4 text-sm'
-const count = (value: number, one: string, many: string): string => `${value} ${value === 1 ? one : many}`
 
 function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: StrategyFigures; view: RecommendationsView; isCurrent: boolean }>) {
   return (
@@ -22,7 +22,7 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
         </span>
         <span className="text-muted-foreground">{STRATEGY_TYPE_LABELS[figures.strategyType]}</span>
         <span>
-          {count(figures.decrease, 'cut', 'cuts')} · {count(figures.increase, 'raise', 'raises')} · {count(figures.hold, 'hold', 'holds')}
+          {counted(figures.decrease, 'cut', 'cuts')} · {counted(figures.increase, 'raise', 'raises')} · {counted(figures.hold, 'hold', 'holds')}
         </span>
         <span className="tabular-nums">
           Weekly margin if every change is made: {signedMoneyText(figures.opportunity_cents)}
@@ -31,10 +31,9 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
         <span className="text-muted-foreground tabular-nums">
           From raises {signedMoneyText(figures.increase_cents)}, from cuts {signedMoneyText(figures.decrease_cents)}
         </span>
-        {figures.floor_corrections === 0 ? null : <span>{count(figures.floor_corrections, 'price is', 'prices are')} below the margin floor now and raised to it.</span>}
-        {figures.other_pack_moves === 0 ? null : (
-          <span>{count(figures.other_pack_moves, 'change rests', 'changes rest')} on a match with another pack size, where the price of a cell differs by pack size alone.</span>
-        )}
+        {strategyNotes(figures).map((note) => (
+          <span key={note}>{note}</span>
+        ))}
       </Link>
     </li>
   )

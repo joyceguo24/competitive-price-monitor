@@ -46,7 +46,7 @@ P0.8 (a second run, and hardening) is built. On 27 November 2026 run 4 collected
 - **Delisting:** 9 products were missing from this search, 6 of them compared products. None is marked delisted yet: that takes two complete searches in a row, so the next run decides. The rule was exercised on a throwaway copy of the database, with saved responses from which 3 products had been removed: after the second such search the 3 were marked, kept their pairs and left the comparison.
 - **Product calls:** 50 of the 156 compared Home Depot products have had theirs. Of the other 106, 100 wait their turn at 25 a run, and 6 were missing from this search, so none is planned for them.
 - **Run 4 compared:** 65 of the 77 products are compared (47 with the same item, 18 with another pack size), 9 are shown without being counted and 3 have no match. We are cheaper on 24, within 1% on 10 and dearer on 31. The price index is 99.2, and 98.2 on the same-item rows alone.
-- **Run 4 recommended:** under Match, 25 cuts, 28 rises and 24 holds, for a simulated weekly margin of +$138.80. Under Beat by 5%, 39 cuts, 22 rises and 16 holds, for −$499.52. Under both, 6 prices stood below their margin floor and are raised to it (3 in run 3): the 3 new ones are made-up promotion prices that began on 27 November.
+- **Run 4 recommended, as first worked out** (the two rule changes described further down replaced these figures): under Match, 25 cuts, 28 rises and 24 holds, for a simulated weekly margin of +$138.80. Under Beat by 5%, 39 cuts, 22 rises and 16 holds, for −$499.52. Under both, 6 prices stood below their margin floor and are raised to it (3 in run 3): the 3 new ones are made-up promotion prices that began on 27 November.
 
 What the second run exposed, and what was changed:
 
@@ -58,12 +58,31 @@ What the second run exposed, and what was changed:
 
 One note from P0.7 is settled: a response identical to one already archived adds no price reading. Each of the 44 responses of run 4 was a new file, because every answer carries its own search number and time. Identical answers come back only when the same request is repeated inside the provider's one-hour cache, and then they are the same reading.
 
+After P0.8, on 27 November 2026, two recommendation rules were tightened. **Both are Claude's decisions.** Claude (the AI assistant) had recommended them in its reports on P0.7 and P0.8, and made them when the owner said to do the next steps. The owner has not confirmed either one by name, and the first narrows decision #15 of `REQUIREMENTS.md`, which she confirmed on 23 November. Each is one setting of the strategies; "Changing a strategy" below says how to put it back.
+
+- **Only a same-item match moves a price.** A match with another pack size is still compared, shown and counted on the Compare page, and it no longer moves a price of ours. A larger pack costs less a cell, about 12% for each doubling at Home Depot. That is about as much as the largest change allowed in one run, so a change resting on another pack size could not be told from the difference between pack sizes.
+- **A competitor price in doubt holds ours.** A price is in doubt when it stands apart from the one other pack size near it and the listing does not show its stock. One nearby pack size cannot say which of the two prices is the odd one, and a listing that hides its stock may not be on sale. Either doubt alone still only marks the row.
+
+Run 4 was then compared again with `npm run pipeline:recompare -- 4`, which made no call. **Every figure rests on made-up Lowe's prices and simulated costs.**
+
+| Run 4 | Before | After |
+|---|---|---|
+| Match | 25 cuts, 28 rises, 24 holds: +$138.80 a week | 13 cuts, 23 rises, 41 holds: +$238.21 a week |
+| Beat by 5% | 39 cuts, 22 rises, 16 holds: −$499.52 a week | 26 cuts, 18 rises, 33 holds: −$318.93 a week |
+
+- **Other pack sizes:** under each strategy 17 changes had rested on a match with another pack size. 16 of them are holds now. The 17th is a price below its margin floor, which is raised to the floor whatever its match.
+- **A price in doubt:** one price holds for it under both strategies, the Energizer Ultimate Lithium AAA 8-pack (made-up price $23.98 against $15.99 at Home Depot, whose 4-pack costs $14.87). It had been cut to $20.39, the largest cut allowed.
+- **Holds by setting:** 26 products hold because their only match is another pack size (20) or a comparable product of another brand (6). The page says so beside each strategy and on each row.
+- **Unchanged:** the 6 floor corrections, and every row and figure of the Compare page.
+- **Run 3** was not compared again. Its recommendations keep the strategy versions they were worked out under, which the Recommendations page marks "Version no longer in use".
+
 Still open after the last build step:
 
 - **No real Lowe's price has been entered.** What exit criteria 2, 4, 5 and 6 show, they show with made-up Lowe's rows and simulated costs.
 - **Exit criterion 3 stays open.** It asks for a person's audit of the matches. The audit so far is Claude's, on made-up rows.
 - **Exit criterion 1 was met in the browser tests, not on real data.** Every real run was started from the command line. Starting a run with the dashboard button and watching every step is what the browser tests do, against saved responses.
 - **Run 4 came three days after the first run, not a week.** Delisting has not happened on real data yet.
+- **The two rule changes above wait for the owner's word.** They stay unless she says otherwise.
 
 ## Setup
 
@@ -221,7 +240,7 @@ The numbers are kept in `data/simulated/costs.batteries.csv`, one line a product
 |---|---|
 | Which price | The newest price each side had when the run ended. A price that is hidden, read at another store, older than 10 days, or read more than 72 hours from the other side's price is not compared, and the row says why. |
 | Which match | Accepted matches only. The same item comes before another pack size, then a product in stock before one whose stock is unknown or out, then the nearest pack size. |
-| Other pack sizes | The competitor's price is scaled to our pack size. Larger packs cost less a cell, so such a row is marked, and every figure is shown beside the same figure for same-item rows alone. A pack more than twice or less than half ours is shown and not counted. |
+| Other pack sizes | The competitor's price is scaled to our pack size. Larger packs cost less a cell, so such a row is marked, and every figure is shown beside the same figure for same-item rows alone. A pack more than twice or less than half ours is shown and not counted. Under the seeded strategies a row of this kind moves no price (see Recommend). |
 | Comparable products | Another brand's product is shown for reference. It is never counted and never moves a price. |
 | Promotions | The competitor's promotion price is the one compared, and the row is marked. |
 | A price out of line | A competitor price more than 50% away, cell for cell, from every nearby pack size of the same product is marked. When two or more nearby pack sizes stand against it, it does not move our price. |
@@ -235,12 +254,14 @@ Each active strategy gives every one of our products a row: a cut, a rise or a h
 | Rule | What happens |
 |---|---|
 | Target | Match: the competitor's price for our pack size. Beat by 5%: 5% under it. |
+| Which matches | Only a match with the same item moves a price. This is the strategy setting `eligible_match_types`, narrowed on 27 November 2026. |
 | Margin floor | No recommended price leaves less than 15% margin on the simulated cost. A price already below the floor is raised to it, whatever the competitor charges. |
 | Largest change | A price moves at most 15% in one run. The margin floor outranks this limit. |
 | Endings | A price ends in .97 or .99 when one lies so near the price aimed at that the next run would leave it there: under 5 cents or 1% of the price, whichever is larger. Otherwise the price keeps the cents the rules gave it, and the row says so. |
 | Too small | A change under 5 cents or 1%, whichever is larger, is a hold. |
-| Holds | No accepted match, a match that is only comparable, a match the rules are less than 0.85 sure of that no person approved, a pack too far from ours, a competitor out of stock, or a competitor price out of line. |
-| Marked, not held | A match with another pack size, a competitor promotion, competitor stock not known, and a promotion of our own. |
+| Holds | No accepted match, a match that is another pack size or only comparable, a match the rules are less than 0.85 sure of that no person approved, a pack too far from ours, a competitor out of stock, a competitor price out of line, or a competitor price in doubt. The row says which. |
+| A price in doubt | A competitor price that stands apart from the one other pack size near it, on a listing that does not show its stock. This is the strategy setting `hold_price_in_doubt`, added on 27 November 2026. |
+| Marked, not held | A competitor promotion, competitor stock not known, a competitor price that stands apart from one other pack size, and a promotion of our own. Under a strategy that acts on another pack size, such a match is marked too. |
 | Rises | Allowed, and listed on their own tab. |
 
 ### The pages
@@ -250,6 +271,20 @@ Each active strategy gives every one of our products a row: a cut, a rise or a h
 ### Comparing a run again
 
 `npm run pipeline:recompare -- <run number>` works an ended run out again without collecting anything. Use it after reviewing matches, editing the cost file, or changing a strategy. It uses the prices the run had, judged at the moment the run ended, with the matches and strategies as they are now, and it replaces the run's comparisons, recommendations and figures. It is refused once a person has decided one of the run's recommendations. If its cost step fails, the compare and recommend steps do nothing and what is on file stays.
+
+### Changing a strategy
+
+The two strategies and their settings are in `src/config/seed-data.ts`. There is no editing screen. After a change:
+
+1. `npm run setup` stores a new version of each changed strategy and retires the old one.
+2. `npm run pipeline:recompare -- <run number>` works the run out under the new versions.
+
+Recommendations already on file keep the version they were worked out under, so an older run still explains itself. The Settings page shows what each active strategy acts on, and each recommendation shows the settings of its own version.
+
+| To | Set in `SHARED_STRATEGY_PARAMS` |
+|---|---|
+| Let a match with another pack size move a price again | `eligible_match_types: ['exact', 'equivalent']` |
+| Let a competitor price in doubt move ours again, with a note | `hold_price_in_doubt: false` |
 
 ## Commands
 

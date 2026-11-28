@@ -10,7 +10,8 @@ import type { IneligibleReason } from './types'
  *
  * A promotion at the competitor, unknown stock and a suspected outlier do
  * not stop a price: they are passed on as notes for whoever reads the
- * recommendation.
+ * recommendation. Unknown stock and a suspected outlier together are two
+ * doubts about one price, and a strategy may hold on them.
  */
 
 /** What a reader should know about the comparison a recommendation rests on. */
@@ -40,6 +41,8 @@ export type Eligibility = Readonly<{
 
 const MATCH_TYPE_FLAG: Readonly<Record<string, AdvisoryFlag>> = { equivalent: 'other_pack_match', comparable: 'similar_product_match' }
 const PASSED_ON: readonly AdvisoryFlag[] = ['competitor_promo', 'competitor_stock_unknown', 'price_outlier']
+/** One nearby pack size cannot say which of two prices is the odd one, and a listing whose stock is not shown may not be on sale at all. */
+const DOUBTS: readonly ComparisonFlag[] = ['price_outlier', 'competitor_stock_unknown']
 
 function ineligibleReasonOf(comparison: PricedComparison, params: StrategyParams): IneligibleReason | null {
   if (comparison.matchId === null) return 'no_match'
@@ -49,7 +52,8 @@ function ineligibleReasonOf(comparison: PricedComparison, params: StrategyParams
   const ratio = comparison.packRatioBps
   if (ratio === null || ratio < params.pack_ratio_bps.min || ratio > params.pack_ratio_bps.max) return 'pack_ratio_out_of_bounds'
   if (comparison.flags.includes('competitor_out_of_stock')) return 'competitor_out_of_stock'
-  return comparison.isOutlierHeld ? 'competitor_price_outlier' : null
+  if (comparison.isOutlierHeld) return 'competitor_price_outlier'
+  return params.hold_price_in_doubt && DOUBTS.every((doubt) => comparison.flags.includes(doubt)) ? 'competitor_price_in_doubt' : null
 }
 
 export function judgeEligibility(comparison: PricedComparison | null, params: StrategyParams): Eligibility {

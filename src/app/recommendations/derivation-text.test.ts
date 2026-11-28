@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { StrategyParams } from '@/core/pricing/strategy-params'
-import { changeText, outcomeText, outlierText, sourceText, strategySettings, weeklyEffectText } from './derivation-text'
+import type { StoredComparisonDetails } from '@/db/pricing-json'
+import { changeText, competitorNotes, outcomeText, outlierText, sourceText, strategySettings, weeklyEffectText } from './derivation-text'
 
 const PARAMS: StrategyParams = {
   schema_version: 1,
@@ -15,6 +16,7 @@ const PARAMS: StrategyParams = {
   min_confidence: 0.85,
   pack_ratio_bps: { min: 5_000, max: 20_000 },
   allow_increase: true,
+  hold_price_in_doubt: true,
 }
 
 describe('recommendation derivation text', () => {
@@ -59,16 +61,18 @@ describe('recommendation derivation text', () => {
       ['Least match confidence', '85%'],
       ['Pack sizes', 'From 0.5 to 2 times ours'],
       ['Leaves a price alone within', '$0.05 or 1% of it, whichever is larger'],
+      ['A competitor price in doubt', 'Holds ours: one that stands apart from another pack size of the product while its stock is not shown'],
     ])
   })
 
   it('says what a beat strategy undercuts by, and when a rule is off', () => {
     expect(strategySettings('beat_pct', PARAMS)[0]).toEqual(['Aims at', '5% below the competitor’s price for our pack size'])
     expect(strategySettings('beat_abs', PARAMS)[0]).toEqual(['Aims at', '$0.25 below the competitor’s price for our pack size'])
-    const loose = strategySettings('match', { ...PARAMS, allowed_endings: [], allow_increase: false, eligible_match_types: ['exact'] })
+    const loose = strategySettings('match', { ...PARAMS, allowed_endings: [], allow_increase: false, eligible_match_types: ['exact'], hold_price_in_doubt: false })
     expect(loose).toContainEqual(['Price endings', 'Any'])
     expect(loose).toContainEqual(['Raises', 'Not allowed'])
     expect(loose).toContainEqual(['Acts on', 'Same item'])
+    expect(loose).toContainEqual(['A competitor price in doubt', 'Moves ours, with a note'])
     expect(strategySettings('match', { ...PARAMS, allowed_endings: [5] })).toContainEqual(['Price endings', '.05, when one lies within $0.05 or 3% of the price aimed at, whichever is larger, and so near it that the next run would leave the price alone'])
   })
 
@@ -79,5 +83,37 @@ describe('recommendation derivation text', () => {
     expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 })).toBe(
       'A cell costs less here than in the 1 other pack size of the product near it; the nearest is the single at $4.99. Too few pack sizes agree to hold a price on, so it is only noted.',
     )
+  })
+
+  it('says so when a price too few pack sizes stand against holds ours all the same, as one of two doubts', () => {
+    expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 }, true)).toBe(
+      'A cell costs less here than in the 1 other pack size of the product near it; the nearest is the single at $4.99. Too few pack sizes agree to hold a price on that alone. The competitor’s stock is not shown either, and on the two doubts together this strategy holds our price.',
+    )
+    // Enough pack sizes hold a price by themselves, and the reason given is theirs.
+    expect(outlierText({ direction: 'above', siblings: 2, holds: true, nearest_price_cents: 1_899, nearest_pack_count: 16 }, true)).toMatch(/Enough of them agree for this price to move none of ours\.$/)
+  })
+
+  describe('competitorNotes', () => {
+    const DETAILS: StoredComparisonDetails = { schema_version: 1, flags: [], competitor_availability: 'in_stock', competitor_regular_price_cents: null, outlier: null, accepted_matches: 1 }
+    const APART: StoredComparisonDetails['outlier'] = { direction: 'below', siblings: 1, holds: false, nearest_price_cents: 1_487, nearest_pack_count: 4 }
+    const row = (overrides: Partial<Parameters<typeof competitorNotes>[0]> = {}) => ({ competitorName: 'The Home Depot', exclusionReason: null, details: DETAILS, ...overrides })
+
+    it('has nothing to add to a plain comparison, or to one whose details cannot be read', () => {
+      expect(competitorNotes(row(), 'match_competitor')).toEqual([])
+      expect(competitorNotes(row({ details: null, exclusionReason: 'comparable_only' }), 'match_type_not_allowed')).toEqual([])
+    })
+
+    it('says why a row is not counted, and which of several matches was compared', () => {
+      expect(competitorNotes(row({ exclusionReason: 'comparable_only', details: { ...DETAILS, accepted_matches: 3 } }), 'match_type_not_allowed')).toEqual([
+        expect.stringMatching(/^Not counted in the figures: .+\.$/),
+        'The product has 3 accepted matches at The Home Depot; this is the one the run compared with.',
+      ])
+    })
+
+    it('says a price that stands apart is only noted when the price moved, and that it holds ours when the row holds on it', () => {
+      const apart = row({ details: { ...DETAILS, flags: ['competitor_stock_unknown', 'price_outlier'], competitor_availability: 'unknown', outlier: APART } })
+      expect(competitorNotes(apart, 'match_competitor')).toEqual([expect.stringMatching(/so it is only noted\.$/)])
+      expect(competitorNotes(apart, 'competitor_price_in_doubt')).toEqual([expect.stringMatching(/on the two doubts together this strategy holds our price\.$/)])
+    })
   })
 })

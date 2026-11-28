@@ -31,7 +31,8 @@ describe('pricing page queries', () => {
   /**
    * Five of our products: dearer than the same item, cheaper than a pack of
    * eight, compared with a similar product only, unmatched, and one below its
-   * margin floor with nothing to compare it with.
+   * margin floor with nothing to compare it with. The seeded strategies act
+   * on the same item only, so the pack of eight is compared and moves no price.
    */
   const plant = async () => {
     const dearer = bench.ours({ title: 'B dearer' })
@@ -84,6 +85,8 @@ describe('pricing page queries', () => {
         ['Match', 'match', true, 5],
         ['Beat by 5%', 'beat_pct', true, 5],
       ])
+      // What each strategy version acts on comes with its figures: the page words its notes from it.
+      expect(run?.strategies.map((figures) => figures.actsOn)).toEqual([['exact'], ['exact']])
     })
 
     it('gives the run asked for, not a newer one, and nothing for a run that was never compared', async () => {
@@ -103,10 +106,21 @@ describe('pricing page queries', () => {
       const stored = JSON.parse(db.select({ kpis: pipelineRuns.kpis }).from(pipelineRuns).where(eq(pipelineRuns.id, bench.runId())).get()?.kpis ?? '{}')
       const orphaned = { ...stored, strategies: [{ ...stored.strategies[0], strategy_config_id: 999 }], competitors: [{ ...stored.competitors[0], retailer_id: 999 }] }
       db.update(pipelineRuns).set({ kpis: JSON.stringify(orphaned) }).where(eq(pipelineRuns.id, bench.runId())).run()
-      expect(loadPricingRun(db)).toMatchObject({ competitors: [{ retailerName: 'Unknown' }], strategies: [{ name: 'Unknown', isActive: false }] })
+      expect(loadPricingRun(db)).toMatchObject({ competitors: [{ retailerName: 'Unknown' }], strategies: [{ name: 'Unknown', isActive: false, actsOn: null }] })
 
       db.update(pipelineRuns).set({ kpis: '{"schema_version":0}' }).where(eq(pipelineRuns.id, bench.runId())).run()
       expect(loadPricingRun(db)).toBeNull()
+    })
+
+    it('still names a strategy whose settings cannot be read, without saying what it acts on', async () => {
+      await plant()
+      const { db } = harness.database
+      db.update(strategyConfigs).set({ params: '{}' }).where(eq(strategyConfigs.id, strategyId('Match'))).run()
+
+      expect(loadPricingRun(db)?.strategies.map((figures) => [figures.name, figures.actsOn])).toEqual([
+        ['Match', null],
+        ['Beat by 5%', ['exact']],
+      ])
     })
   })
 
@@ -221,8 +235,8 @@ describe('pricing page queries', () => {
 
       const list = loadRecommendationList(harness.database.db, filters(), PAGE_SIZE)
 
-      // Under Match: one cut, two raises (one of them a floor correction), two holds.
-      expect(list.counts).toEqual({ changes: 3, decrease: 1, increase: 2, hold: 2, all: 5 })
+      // Under Match: one cut, one raise (a floor correction), three holds.
+      expect(list.counts).toEqual({ changes: 2, decrease: 1, increase: 1, hold: 3, all: 5 })
       expect(list).toMatchObject({ matching: 5, page: 1, pageCount: 1 })
       expect(loadRecommendationList(harness.database.db, filters({ strategyConfigId: 999 }), PAGE_SIZE)).toMatchObject({ counts: { all: 0 }, matching: 0, rows: [] })
     })
@@ -231,15 +245,15 @@ describe('pricing page queries', () => {
       await plant()
 
       expect(titles()).toEqual(['A cheaper', 'B dearer', 'C similar', 'D unmatched', 'E underwater'])
-      expect(titles({ view: 'changes' })).toEqual(['A cheaper', 'B dearer', 'E underwater'])
+      expect(titles({ view: 'changes' })).toEqual(['B dearer', 'E underwater'])
       expect(titles({ view: 'decrease' })).toEqual(['B dearer'])
-      expect(titles({ view: 'increase' })).toEqual(['A cheaper', 'E underwater'])
-      expect(titles({ view: 'hold' })).toEqual(['C similar', 'D unmatched'])
-      // Weekly effect: +$29.70, -$10.10, +$4.20; the two holds have none and go last.
-      expect(titles({ sort: 'effect' })).toEqual(['A cheaper', 'B dearer', 'E underwater', 'C similar', 'D unmatched'])
-      // Price change: -$1.01, +$0.99, +$0.42, and none on the holds.
-      expect(titles({ sort: 'change' })).toEqual(['B dearer', 'A cheaper', 'E underwater', 'C similar', 'D unmatched'])
-      // Margin after: 15.13%, 33.26%, 44.38%; the two without a cost go last.
+      expect(titles({ view: 'increase' })).toEqual(['E underwater'])
+      expect(titles({ view: 'hold' })).toEqual(['A cheaper', 'C similar', 'D unmatched'])
+      // Weekly effect: -$10.10, +$4.20, then the hold with a cost at $0.00; the two holds without a cost have none and go last.
+      expect(titles({ sort: 'effect' })).toEqual(['B dearer', 'E underwater', 'A cheaper', 'C similar', 'D unmatched'])
+      // Price change: -$1.01, +$0.42, and none on the three holds.
+      expect(titles({ sort: 'change' })).toEqual(['B dearer', 'E underwater', 'A cheaper', 'C similar', 'D unmatched'])
+      // Margin after: 15.13%, 33.26%, 37.5%; the two without a cost go last.
       expect(titles({ sort: 'margin' })).toEqual(['E underwater', 'B dearer', 'A cheaper', 'C similar', 'D unmatched'])
     })
 
@@ -263,6 +277,7 @@ describe('pricing page queries', () => {
         product: { id: planted.dearer.id, title: 'B dearer' },
         currentPriceCents: 1_000,
         competitorEquivPriceCents: 900,
+        matchType: 'exact',
         targetPriceCents: 900,
         recommendedPriceCents: 899,
         action: 'decrease',
@@ -277,6 +292,21 @@ describe('pricing page queries', () => {
     })
   })
 
+  describe('a hold in the list', () => {
+    it('says what kind of match it rests on, so the page can say why the strategy leaves it alone', async () => {
+      await plant()
+
+      const rows = loadRecommendationList(harness.database.db, { runId: bench.runId(), strategyConfigId: strategyId('Match'), view: 'hold', sort: 'title', page: 1 }, PAGE_SIZE).rows
+
+      expect(rows.map((row) => [row.product.title, row.reasonCode, row.matchType, row.competitorEquivPriceCents])).toEqual([
+        // The pack of eight at $18.00 is $9.00 for our four: compared, shown, and not acted on.
+        ['A cheaper', 'match_type_not_allowed', 'equivalent', 900],
+        ['C similar', 'match_type_not_allowed', 'comparable', 500],
+        ['D unmatched', 'no_match', null, null],
+      ])
+    })
+  })
+
   describe('loadRecommendationDetail', () => {
     it('gives a recommendation with the comparison, the cost row and the strategy it was derived from', async () => {
       const planted = await plant()
@@ -287,7 +317,7 @@ describe('pricing page queries', () => {
 
       expect(detail).toMatchObject({
         recommendation: { id: row?.id, recommendedPriceCents: 899 },
-        strategy: { id: strategyId('Match'), name: 'Match', strategyType: 'match', isActive: true, params: { floor_margin_bps: 1_500, max_change_bps: 1_500, eligible_match_types: ['exact', 'equivalent'] } },
+        strategy: { id: strategyId('Match'), name: 'Match', strategyType: 'match', isActive: true, params: { floor_margin_bps: 1_500, max_change_bps: 1_500, eligible_match_types: ['exact'], hold_price_in_doubt: true } },
         comparison: { id: row?.comparisonId, match: { id: planted.sameMatch }, ours: { observationId: planted.ourDearer.id }, theirs: { observationId: planted.theirSame.id } },
         cost: { unitCostCents: 600, weeklyUnits: 10, basisPriceCents: 1_200, generatedAt: harness.now() },
       })
@@ -329,7 +359,7 @@ describe('pricing page queries', () => {
 
       expect(exported.isCutShort).toBe(false)
       expect(exported.rows.map((row) => [row.recommendation.product.title, row.recommendation.action, row.weeklyUnits, row.comparison?.target?.id ?? null])).toEqual([
-        ['A cheaper', 'increase', 30, expect.any(Number)],
+        ['A cheaper', 'hold', 30, expect.any(Number)],
         ['B dearer', 'decrease', 10, planted.sameItem.id],
         ['C similar', 'hold', null, expect.any(Number)],
         ['D unmatched', 'hold', null, null],

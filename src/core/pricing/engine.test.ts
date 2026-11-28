@@ -17,6 +17,7 @@ export const PARAMS: StrategyParams = {
   min_confidence: 0.85,
   pack_ratio_bps: { min: 5_000, max: 20_000 },
   allow_increase: true,
+  hold_price_in_doubt: true,
 }
 
 const MATCH: Strategy = { type: 'match', params: PARAMS }

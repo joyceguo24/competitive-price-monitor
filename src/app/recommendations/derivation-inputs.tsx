@@ -9,7 +9,7 @@ import { confidenceText, MATCH_TYPE_LABELS, packRatioText } from '../matches/lab
 import { matchesHref } from '../matches/search-params'
 import { AVAILABILITY_LABELS } from '../products/labels'
 import { PRODUCT_DETAIL_ID, productsHref } from '../products/search-params'
-import { outlierText, sourceText, strategySettings } from './derivation-text'
+import { competitorNotes, sourceText, strategySettings } from './derivation-text'
 import { STRATEGY_TYPE_LABELS } from './labels'
 
 /** What a recommendation was worked out from: the two price readings, the match, the strategy and the cost. */
@@ -68,15 +68,8 @@ function comparedFacts(comparison: ComparisonRow): readonly Fact[] {
   return [['For our pack size', `${moneyText(comparison.competitorEquivPriceCents)} ${packRatioText(comparison.match?.packRatioBps ?? null)}`.trim()], ...gap]
 }
 
-function TheirNotes({ comparison }: Readonly<{ comparison: ComparisonRow }>) {
-  const { details } = comparison
-  if (details === null) return null
-  // A promotion and the stock are stated with the reading itself.
-  const notes = [
-    ...(comparison.exclusionReason === null ? [] : [`Not counted in the figures: ${exclusionText(comparison.exclusionReason).toLowerCase()}.`]),
-    ...(details.outlier === null ? [] : [outlierText(details.outlier)]),
-    ...(details.accepted_matches > 1 ? [`The product has ${details.accepted_matches} accepted matches at ${comparison.competitorName}; this is the one the run compared with.`] : []),
-  ]
+function TheirNotes({ comparison, reasonCode }: Readonly<{ comparison: ComparisonRow; reasonCode: string }>) {
+  const notes = competitorNotes(comparison, reasonCode)
   if (notes.length === 0) return null
   return (
     <ul className="list-disc pl-5 text-sm">
@@ -88,7 +81,7 @@ function TheirNotes({ comparison }: Readonly<{ comparison: ComparisonRow }>) {
 }
 
 export function TheirReading({ detail }: DetailProps) {
-  const { comparison } = detail
+  const { comparison, recommendation } = detail
   if (comparison === null) return <p className="text-sm">The run compared nothing for this product.</p>
   if (comparison.match === null) return <p className="text-sm">No accepted match at {comparison.competitorName}.</p>
   const { match, target, theirs } = comparison
@@ -119,7 +112,7 @@ export function TheirReading({ detail }: DetailProps) {
     <div className="flex flex-col gap-2">
       <Facts facts={[...product, matched, ...(theirs === null ? [] : readingFacts(theirs)), ...comparedFacts(comparison)]} />
       {theirs === null ? <p className="text-sm">No usable price of theirs was read for this run.</p> : null}
-      <TheirNotes comparison={comparison} />
+      <TheirNotes comparison={comparison} reasonCode={recommendation.reasonCode} />
     </div>
   )
 }

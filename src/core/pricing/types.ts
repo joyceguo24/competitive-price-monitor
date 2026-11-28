@@ -22,6 +22,8 @@ export const INELIGIBLE_REASONS = [
   'competitor_out_of_stock',
   /** The competitor's price is far out of line with its own nearby pack sizes of the same product. */
   'competitor_price_outlier',
+  /** Two doubts about one competitor price: it is out of line with one nearby pack size, and its stock is not shown. Only under a strategy that holds on them. */
+  'competitor_price_in_doubt',
 ] as const
 export type IneligibleReason = (typeof INELIGIBLE_REASONS)[number]
 

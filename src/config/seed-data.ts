@@ -111,10 +111,17 @@ const SHARED_STRATEGY_PARAMS: StrategyParams = {
     bps: DEFAULTS.pricing.endingTolerance.bps,
   },
   dead_band: { min_cents: DEFAULTS.pricing.deadBand.minCents, bps: DEFAULTS.pricing.deadBand.bps },
-  eligible_match_types: ['exact', 'equivalent'],
+  // The same item only. A larger pack costs less a cell (about 12% for each doubling at Home Depot), so a match
+  // with another pack size carries a bias about as large as the largest change allowed. Such a match is still
+  // compared and shown. To act on it again, add 'equivalent' here and run `npm run setup`.
+  // Narrowed by Claude on 2026-11-27; it waits for the owner's word (REQUIREMENTS.md, decision 15).
+  eligible_match_types: ['exact'],
   min_confidence: DEFAULTS.pricing.minMatchConfidence,
   pack_ratio_bps: { min: DEFAULTS.pricing.packRatioBps.min, max: DEFAULTS.pricing.packRatioBps.max },
   allow_increase: true,
+  // A competitor price that stands apart from one nearby pack size, on a listing whose stock is not shown, holds ours.
+  // Added by Claude on 2026-11-27 with the change above. Set it to false to let such a price move ours again, marked.
+  hold_price_in_doubt: true,
 }
 
 /** Phase 0 runs both strategies against the same comparisons (REQUIREMENTS 6.4). */

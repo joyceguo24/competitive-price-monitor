@@ -194,6 +194,26 @@ describe('strategy config repository', () => {
     expect(database.db.select().from(strategyConfigs).all()).toHaveLength(2)
   })
 
+  it('reads a version stored before a setting existed with that setting off, and writes the seeded one over it', () => {
+    const repository = createStrategyConfigRepository(database.db)
+    // As every version was stored before the hold on a price in doubt existed: without the key.
+    const stored = Object.fromEntries(Object.entries(match.params).filter(([key]) => key !== 'hold_price_in_doubt'))
+    const old = database.db
+      .insert(strategyConfigs)
+      .values({ categoryId: null, name: match.name, strategyType: match.strategyType, params: JSON.stringify(stored), isActive: true, createdAt: FIXED_NOW })
+      .returning({ id: strategyConfigs.id })
+      .get()
+    expect(repository.findActive().map((row) => [row.id, row.params.hold_price_in_doubt])).toEqual([[old.id, false]])
+
+    const seeded = repository.ensureVersion(match, LATER)
+
+    expect(seeded.outcome).toBe('inserted')
+    expect(repository.findActive().map((row) => [row.id, row.params.hold_price_in_doubt])).toEqual([[seeded.config.id, true]])
+    // The retired version still reads as what its recommendations were priced under.
+    expect(repository.findByIds([old.id]).map((row) => [row.isActive, row.params.hold_price_in_doubt, row.params.floor_margin_bps])).toEqual([[false, false, match.params.floor_margin_bps]])
+    expect(repository.ensureVersion(match, LATER).outcome).toBe('unchanged')
+  })
+
   it('runs several strategies side by side', () => {
     const repository = createStrategyConfigRepository(database.db)
     repository.ensureVersion(match, FIXED_NOW)

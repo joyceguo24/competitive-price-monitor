@@ -39,6 +39,8 @@ test('settings shows the seeded strategies and thresholds', async ({ page }) => 
   const strategies = page.getByRole('region', { name: 'Pricing strategies' }).getByRole('listitem')
   await expect(strategies).toHaveCount(2)
   await expect(strategies.first()).toContainText('Match: 15% margin floor, at most 15% change per run')
+  // Which comparisons may move a price is a setting of the strategy, and the page says it.
+  await expect(strategies.first()).toContainText('Acts on: same item. A competitor price in doubt holds ours.')
   await expect(page.getByRole('region', { name: 'Thresholds' })).toContainText('10 days')
   await expect(page.getByText('The database is not set up')).toHaveCount(0)
 })

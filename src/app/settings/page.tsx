@@ -9,10 +9,11 @@ import { MATCH_ALGORITHM_VERSION } from '@/core/match/types'
 import { BPS_SCALE } from '@/core/money/money'
 import { NORMALIZER_VERSION } from '@/core/normalize/version'
 import type { PerformanceTier } from '@/core/normalize/types'
-import { createStrategyConfigRepository, type StrategyConfig } from '@/db/repositories/strategy-configs'
+import { createStrategyConfigRepository } from '@/db/repositories/strategy-configs'
 import { readDatabase } from '../_lib/web-data'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { TIER_LABELS } from '../products/labels'
+import { strategySummary } from './strategy-summary'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -42,7 +43,7 @@ const THRESHOLDS: readonly Threshold[] = [
   },
   {
     label: 'Such a price moves none of ours when at least',
-    value: `${DEFAULTS.compare.outlier.minSiblingsToHold} other pack sizes agree`,
+    value: `${DEFAULTS.compare.outlier.minSiblingsToHold} other pack sizes agree, or fewer when its stock is not shown either and the strategy holds a price in doubt`,
   },
 ]
 
@@ -78,12 +79,6 @@ function SettingList({ rows }: Readonly<{ rows: readonly Threshold[] }>) {
   )
 }
 
-function describeStrategy(strategy: StrategyConfig): string {
-  const { params } = strategy
-  const endings = params.allowed_endings.map((ending) => `.${String(ending).padStart(2, '0')}`).join(' or ')
-  return `${percent(params.floor_margin_bps)} margin floor, at most ${percent(params.max_change_bps)} change per run, prices end in ${endings}`
-}
-
 async function SettingsSection() {
   await connection()
   const strategies = readDatabase((db) => createStrategyConfigRepository(db).findActive())
@@ -99,7 +94,7 @@ async function SettingsSection() {
         <ul className="text-sm">
           {strategies.map((strategy) => (
             <li key={strategy.id} className="border-t py-1.5 first:border-t-0">
-              <span className="font-medium">{strategy.name}</span>: {describeStrategy(strategy)}
+              <span className="font-medium">{strategy.name}</span>: {strategySummary(strategy.params)}
             </li>
           ))}
         </ul>

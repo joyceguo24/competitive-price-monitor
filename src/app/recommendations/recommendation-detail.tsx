@@ -30,9 +30,10 @@ function Working({ detail }: DetailProps) {
   const change = changeText(row)
   const effect = weeklyEffectText(row, cost?.weeklyUnits ?? null)
   const steps = row.constraints?.steps ?? []
+  const reason = reasonText(row.reasonCode, row.matchType).toLowerCase()
   return (
     <ol className="list-decimal pl-5 text-sm">
-      {row.targetPriceCents === null ? <li>The strategy set no price to aim at: {reasonText(row.reasonCode).toLowerCase()}.</li> : <li>The strategy aims at {moneyText(row.targetPriceCents)}.</li>}
+      {row.targetPriceCents === null ? <li>The strategy set no price to aim at: {reason}.</li> : <li>The strategy aims at {moneyText(row.targetPriceCents)}.</li>}
       {steps.map((step) => (
         <li key={`${step.code}-${step.before_cents}`}>
           {STEP_LABELS[step.code]}: {moneyText(step.before_cents)} becomes {moneyText(step.after_cents)}.
@@ -43,7 +44,7 @@ function Working({ detail }: DetailProps) {
           {outcomeText(row)}
           {change === '' ? '' : `, ${change}`}
         </strong>
-        : {reasonText(row.reasonCode).toLowerCase()}.
+        : {reason}.
       </li>
       {effect === '' ? null : (
         <li>

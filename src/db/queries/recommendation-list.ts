@@ -32,6 +32,8 @@ export type RecommendationRow = Readonly<{
   currentPriceCents: number | null
   /** The competitor's price for our pack size, from the comparison of the run. */
   competitorEquivPriceCents: number | null
+  /** The kind of match that comparison rests on, as it stood when the run compared. Null without a match. */
+  matchType: (typeof comparisons.$inferSelect)['matchType']
   /** The strategy's price before any constraint. */
   targetPriceCents: number | null
   recommendedPriceCents: number | null
@@ -96,7 +98,7 @@ type JoinedRow = ReturnType<typeof selectJoined>[number]
 
 function selectJoined(executor: Executor, condition: SQL | undefined, order: readonly SQL[], limit: number, offset: number) {
   return executor
-    .select({ recommendation: priceRecommendations, product: products, competitorEquivPriceCents: comparisons.competitorEquivPriceCents, weeklyUnits: productCosts.weeklyUnits })
+    .select({ recommendation: priceRecommendations, product: products, competitorEquivPriceCents: comparisons.competitorEquivPriceCents, matchType: comparisons.matchType, weeklyUnits: productCosts.weeklyUnits })
     .from(priceRecommendations)
     .innerJoin(products, eq(products.id, priceRecommendations.productId))
     .leftJoin(comparisons, eq(comparisons.id, priceRecommendations.comparisonId))
@@ -108,7 +110,7 @@ function selectJoined(executor: Executor, condition: SQL | undefined, order: rea
     .all()
 }
 
-function toRow({ recommendation, product, competitorEquivPriceCents }: JoinedRow): RecommendationRow {
+function toRow({ recommendation, product, competitorEquivPriceCents, matchType }: JoinedRow): RecommendationRow {
   return {
     id: recommendation.id,
     runId: recommendation.pipelineRunId,
@@ -117,6 +119,7 @@ function toRow({ recommendation, product, competitorEquivPriceCents }: JoinedRow
     product: { id: product.id, title: product.title, externalId: product.externalId, url: product.url, packCount: product.packCount, isSimulated: product.isSimulated },
     currentPriceCents: recommendation.currentPriceCents,
     competitorEquivPriceCents,
+    matchType,
     targetPriceCents: recommendation.targetPriceCents,
     recommendedPriceCents: recommendation.recommendedPriceCents,
     action: recommendation.action,

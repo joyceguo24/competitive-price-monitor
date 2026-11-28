@@ -14,6 +14,7 @@ const VALID: StrategyParams = {
   min_confidence: 0.85,
   pack_ratio_bps: { min: 5_000, max: 20_000 },
   allow_increase: true,
+  hold_price_in_doubt: true,
 }
 
 const problemOf = (params: unknown): string | undefined => {
@@ -24,6 +25,13 @@ const problemOf = (params: unknown): string | undefined => {
 describe('strategyParamsSchema', () => {
   it('accepts the seeded settings unchanged', () => {
     expect(strategyParamsSchema.parse(VALID)).toEqual(VALID)
+  })
+
+  it('reads a version stored before the hold on a price in doubt existed as one that does not hold', () => {
+    const stored = Object.fromEntries(Object.entries(VALID).filter(([key]) => key !== 'hold_price_in_doubt'))
+    expect(strategyParamsSchema.parse(stored)).toEqual({ ...VALID, hold_price_in_doubt: false })
+    expect(strategyParamsSchema.parse({ ...VALID, hold_price_in_doubt: false }).hold_price_in_doubt).toBe(false)
+    expect(problemOf({ ...VALID, hold_price_in_doubt: 'yes' })).toBeDefined()
   })
 
   it('refuses pack bounds the wrong way round, and an ending named twice', () => {

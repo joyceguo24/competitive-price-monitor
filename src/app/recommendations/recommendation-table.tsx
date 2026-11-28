@@ -112,7 +112,7 @@ export function RecommendationTable({ rows, view, openId }: TableProps) {
             <Recommended row={row} />
             <td className={CELL}>
               {ACTION_LABELS[row.action]}
-              <span className="block text-xs text-muted-foreground">{reasonText(row.reasonCode)}</span>
+              <span className="block text-xs text-muted-foreground">{reasonText(row.reasonCode, row.matchType)}</span>
             </td>
             <Margin row={row} />
             <td className={MONEY}>{row.estWeeklyMarginDeltaCents === null ? '' : signedMoneyText(row.estWeeklyMarginDeltaCents)}</td>

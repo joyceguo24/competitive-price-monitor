@@ -1,4 +1,5 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm'
+import { strategyParamsSchema, type StrategyParams } from '@/core/pricing/strategy-params'
 import type { RunStatus } from '@/core/runs/stepper'
 import type { Executor } from '../connection'
 import { readJsonColumn } from '../json-columns'
@@ -18,6 +19,8 @@ export type StrategyFigures = StoredStrategyKpis &
     strategyType: (typeof strategyConfigs.$inferSelect)['strategyType']
     /** False for a version that has since been edited or retired. */
     isActive: boolean
+    /** The kinds of match this version lets move a price. Null when the strategy is gone or its settings cannot be read. */
+    actsOn: readonly StrategyParams['eligible_match_types'][number][] | null
   }>
 
 export type PricingRun = Readonly<{
@@ -65,7 +68,8 @@ export function loadPricingRun(executor: Executor, runId?: number): PricingRun |
     competitors: kpis.competitors.map((figures) => ({ ...figures, retailerName: retailerNames.get(figures.retailer_id) ?? UNKNOWN })),
     strategies: kpis.strategies.map((figures) => {
       const strategy = strategies.get(figures.strategy_config_id)
-      return { ...figures, name: strategy?.name ?? UNKNOWN, strategyType: strategy?.strategyType ?? 'match', isActive: strategy?.isActive ?? false }
+      const params = strategy === undefined ? null : readJsonColumn(strategyParamsSchema, strategy.params)
+      return { ...figures, name: strategy?.name ?? UNKNOWN, strategyType: strategy?.strategyType ?? 'match', isActive: strategy?.isActive ?? false, actsOn: params?.eligible_match_types ?? null }
     }),
   }
 }

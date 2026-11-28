@@ -87,7 +87,7 @@ function toLine(run: ExportRun, strategyName: string, { recommendation: row, com
     price_change: money(change),
     action: row.action,
     reason_code: row.reasonCode,
-    reason: reasonText(row.reasonCode),
+    reason: reasonText(row.reasonCode, row.matchType),
     constraints_applied: (row.constraints?.steps ?? []).map((step) => `${step.code} ${money(step.before_cents)}>${money(step.after_cents)}`).join(LIST_SEPARATOR),
     notes: (row.constraints?.flags ?? []).join(LIST_SEPARATOR),
     unit_cost_simulated: money(row.unitCostCents),

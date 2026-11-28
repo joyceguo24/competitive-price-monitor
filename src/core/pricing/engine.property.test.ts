@@ -31,6 +31,8 @@ const paramsArb: fc.Arbitrary<StrategyParams> = fc.record({
   min_confidence: fc.constant(0.85),
   pack_ratio_bps: fc.constant({ min: 5_000, max: 20_000 }),
   allow_increase: fc.boolean(),
+  // The engine never reads it: which comparison may move a price is settled before the engine runs.
+  hold_price_in_doubt: fc.boolean(),
 })
 
 /** Prices cluster where endings and bands interact: near each other, and near whole dollars. */

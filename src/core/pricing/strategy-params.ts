@@ -32,6 +32,15 @@ export const strategyParamsSchema = z
     /** Competitor pack size divided by ours. */
     pack_ratio_bps: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }),
     allow_increase: z.boolean(),
+    /**
+     * Hold our price when the competitor's price is out of line with one nearby
+     * pack size and its stock is not shown. Either doubt alone only marks the
+     * recommendation. A version stored before this setting existed did not
+     * hold, so it reads as off. It is stored without the key all the same, so
+     * seeding the setting as off writes a new version over it that means the
+     * same: one row more, and no recommendation differs.
+     */
+    hold_price_in_doubt: z.boolean().default(false),
   })
   .refine((params) => params.pack_ratio_bps.min <= params.pack_ratio_bps.max, {
     message: 'pack_ratio_bps.min must not exceed pack_ratio_bps.max',

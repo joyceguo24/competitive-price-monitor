@@ -15,6 +15,7 @@ const row = (overrides: Partial<RecommendationRow> = {}): RecommendationRow => (
   product: { id: 5, title: 'Energizer MAX AA (4-Pack)', externalId: 'SIM-1001', url: 'https://lowes.invalid/pd/SIM-1001', packCount: 4, isSimulated: true },
   currentPriceCents: 1_000,
   competitorEquivPriceCents: 900,
+  matchType: 'equivalent',
   targetPriceCents: 900,
   recommendedPriceCents: 899,
   action: 'decrease',
@@ -101,6 +102,7 @@ describe('recommendations CSV export', () => {
       comparisonId: null,
       currentPriceCents: null,
       competitorEquivPriceCents: null,
+      matchType: null,
       targetPriceCents: null,
       recommendedPriceCents: null,
       action: 'hold',
@@ -116,6 +118,16 @@ describe('recommendations CSV export', () => {
 
     const cells = Object.fromEntries(EXPORT_COLUMNS.map((column, index) => [column, line?.[index]]))
     expect(cells).toMatchObject({ data_basis: 'recorded price and simulated cost', pack_count: '', current_price: '', competitor: '', competitor_product: '', match_type: '', recommended_price: '', price_change: '', action: 'hold', reason: 'We have no usable price', constraints_applied: '', notes: '', unit_cost_simulated: '', weekly_units_simulated: '' })
+  })
+
+  it('says of a hold which kind of match the strategy does not act on', () => {
+    const held = row({ action: 'hold', reasonCode: 'match_type_not_allowed', targetPriceCents: null, recommendedPriceCents: 1_000, estWeeklyMarginDeltaCents: 0, constraints: { schema_version: 1, steps: [], flags: [], floor_price_cents: 706 } })
+
+    const [, line] = read(recommendationsCsv(RUN, 'Match', exported([{ recommendation: held, comparison: comparison(), weeklyUnits: 10 }])))
+
+    const cells = Object.fromEntries(EXPORT_COLUMNS.map((column, index) => [column, line?.[index]]))
+    // The comparison is still written out: the other pack is compared and shown, and moves no price.
+    expect(cells).toMatchObject({ match_type: 'equivalent', competitor_price_for_our_pack: '9.00', target_price: '', recommended_price: '10.00', price_change: '0.00', action: 'hold', reason_code: 'match_type_not_allowed', reason: 'Matched only in another pack size, which this strategy does not act on', weekly_margin_change_simulated: '0.00' })
   })
 
   it('leaves the weekly units blank when the units on file no longer give the stored weekly figure', () => {
