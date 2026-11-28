@@ -58,7 +58,7 @@ What the second run exposed, and what was changed:
 
 One note from P0.7 is settled: a response identical to one already archived adds no price reading. Each of the 44 responses of run 4 was a new file, because every answer carries its own search number and time. Identical answers come back only when the same request is repeated inside the provider's one-hour cache, and then they are the same reading.
 
-After P0.8, on 27 November 2026, two recommendation rules were tightened. **Both are Claude's decisions.** Claude (the AI assistant) had recommended them in its reports on P0.7 and P0.8, and made them when the owner said to do the next steps. The owner has not confirmed either one by name, and the first narrows decision #15 of `REQUIREMENTS.md`, which she confirmed on 23 November. Each is one setting of the strategies; "Changing a strategy" below says how to put it back.
+After P0.8, on 27 November 2026, two recommendation rules were tightened. **Both are Claude's decisions.** Claude (the AI assistant) had recommended them in its reports on P0.7 and P0.8, and made them when the owner said to do the next steps. The owner did not confirm either one by name, and the first narrows decision #15 of `REQUIREMENTS.md`, which she confirmed on 23 November. On 28 November she asked whether the rules should go back and left the choice to Claude, which kept both. Each is one setting of the strategies; "Changing a strategy" below says how to put it back.
 
 - **Only a same-item match moves a price.** A match with another pack size is still compared, shown and counted on the Compare page, and it no longer moves a price of ours. A larger pack costs less a cell, about 12% for each doubling at Home Depot. That is about as much as the largest change allowed in one run, so a change resting on another pack size could not be told from the difference between pack sizes.
 - **A competitor price in doubt holds ours.** A price is in doubt when it stands apart from the one other pack size near it and the listing does not show its stock. One nearby pack size cannot say which of the two prices is the odd one, and a listing that hides its stock may not be on sale. Either doubt alone still only marks the row.
@@ -82,7 +82,7 @@ Still open after the last build step:
 - **Exit criterion 3 stays open.** It asks for a person's audit of the matches. The audit so far is Claude's, on made-up rows.
 - **Exit criterion 1 was met in the browser tests, not on real data.** Every real run was started from the command line. Starting a run with the dashboard button and watching every step is what the browser tests do, against saved responses.
 - **Run 4 came three days after the first run, not a week.** Delisting has not happened on real data yet.
-- **The two rule changes above wait for the owner's word.** They stay unless she says otherwise.
+- **The two rule changes above are to be looked at again with real Lowe's prices.** If too few real products turn out to have a same-item match, the next step is to correct for pack size, or to act on another pack size only where the difference between pack sizes cannot explain the move. It is not to go back to the uncorrected rule.
 
 ## Setup
 

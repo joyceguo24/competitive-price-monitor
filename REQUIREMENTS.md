@@ -1,7 +1,7 @@
 # Pricing Intelligence Agent — Requirements & Discovery Doc
 
-> **Status:** Revision 2.3 — Phase 0 scope and decisions are fixed, and every build step, P0.0 to P0.8, is built (the last on 2026-11-27). Phase 0 is not closed: the Lowe's side has only run on made-up prices, and exit criterion 3 still needs a person. See "Where Phase 0 stands" in Section 10. Revision 2.3 narrowed decision #15 and added one hold; both changes are Claude's and wait for Joyce's word (Section 11, Still Open, F).
-> **Last Updated:** 2026-11-27
+> **Status:** Revision 2.3 — Phase 0 scope and decisions are fixed, and every build step, P0.0 to P0.8, is built (the last on 2026-11-27). Phase 0 is not closed: the Lowe's side has only run on made-up prices, and exit criterion 3 still needs a person. See "Where Phase 0 stands" in Section 10. Revision 2.3 narrowed decision #15 and added one hold. Both changes are Claude's. On 2026-11-28 Joyce asked whether they should go back and left the choice to Claude, which kept both (Section 11, #15).
+> **Last Updated:** 2026-11-28
 > **Owner:** Joyce
 > **Design doc:** [Engineering Design & Implementation Plan](https://claude.ai/artifact/LMqwjFQXjCJN9dPv18pmF4)
 
@@ -564,7 +564,7 @@ Gate: Phase 1 is not planned in detail until Phase 0 has met its exit criteria. 
 
 ## 11. Decisions
 
-Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change. Row 15 was narrowed on 2026-11-27 by Claude, not by Joyce; the row says so, and it is listed under Still Open until she confirms it or puts it back.
+Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change. Row 15 was narrowed on 2026-11-27 by Claude, not by Joyce. On 2026-11-28 she asked whether it should go back and told Claude to do what it thought best; Claude kept it. The row says so.
 
 | # | Decision | Options | Status | Resolution |
 |---|----------|---------|--------|------------|
@@ -582,7 +582,7 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 | 12 | Anti-bot posture | Stealth + UA rotation / Honest browser | **DECIDED** | No stealth, no user-agent rotation, no proxies. We do not hide automation. Outcome after the spike: no scraper of our own at all (#19, #20). Originally: Real Chrome, headed, one profile. If blocked: stop, then assisted capture or file import |
 | 13 | LLM spend | None / Capped / Uncapped | **DECIDED** | Optional. Hard cap per pipeline run, default $5. Model is configurable: default `claude-opus-5-5` at low effort (about $3 for a first full run, estimated); `claude-haiku-5-5` is the cheap alternative (about $0.10). The golden set decides whether the cheaper model is accurate enough |
 | 14 | Batteries scope | Whole retail category / Consumer cells only | **DECIDED** | Single-size consumer cells: AA, AAA, C, D, 9V, coin/button, specialty (CR123A, 23A, N, AAAA), including rechargeable NiMH. Everything else is stored but out of scope |
-| 15 | What may drive a recommendation | Any match / Exact only / Exact + equivalent | **DECIDED** 2026-11-23 as exact + equivalent. **Narrowed 2026-11-27 by Claude; not yet confirmed by Joyce** | Accepted `exact` matches only, confidence ≥ 0.85. An `equivalent` match (pack ratio 0.5–2×) is compared, shown and counted in the comparison figures, and moves no price. `comparable` (cross-brand) is display-only. Why it was narrowed: a larger pack costs less a cell, about 12% for each doubling at Home Depot, which is about as much as the largest change allowed in one run, so a change resting on another pack size could not be told from the difference between pack sizes. In run 4, 17 of the 53 changes under Match rested on one. Claude recommended this in its P0.7 and P0.8 reports and made the change when told to do the next steps. It is one strategy setting, `eligible_match_types`; `README.md`, "Changing a strategy", says how to put it back |
+| 15 | What may drive a recommendation | Any match / Exact only / Exact + equivalent | **DECIDED** 2026-11-23 as exact + equivalent. **Narrowed 2026-11-27 by Claude, and kept on 2026-11-28**, when Joyce asked whether it should go back and left the choice to Claude | Accepted `exact` matches only, confidence ≥ 0.85. An `equivalent` match (pack ratio 0.5–2×) is compared, shown and counted in the comparison figures, and moves no price. `comparable` (cross-brand) is display-only. Why it was narrowed: a larger pack costs less a cell, about 12% for each doubling at Home Depot, which is about as much as the largest change allowed in one run, so a change resting on another pack size could not be told from the difference between pack sizes. In run 4, 17 of the 53 changes under Match rested on one. Claude recommended this in its P0.7 and P0.8 reports and made the change when told to do the next steps. It is one strategy setting, `eligible_match_types`; `README.md`, "Changing a strategy", says how to put it back. To be looked at again once real Lowe's prices are in. If too few real products turn out to have a same-item match, the next step is to correct for pack size, or to act on another pack size only where the difference between pack sizes cannot explain the move. It is not to go back to the uncorrected rule |
 | 16 | Margin definition | Markup on cost / Gross margin on price | **DECIDED** | Gross margin on price: (price − cost) ÷ price. Floor 15% |
 | 17 | Marketplace (3P) offers | Include / Exclude | **DECIDED** | Record the seller where visible; exclude non-1P from comparison |
 | 18 | Scheduling | Cron / Manual | **DECIDED** | Manual trigger in Phase 0 |
@@ -598,7 +598,7 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 | C | App at the repository root or in a subdirectory. Default if nothing is said: repository root | Joyce | P0.1 |
 | D | ~~How Home Depot data comes in~~ Done 2026-11-24: SerpApi (#20) | — | — |
 | E | Whether SerpApi can browse a Home Depot subcategory directly (`hd_filter_tokens`). If not, one keyword search per battery size plus a scope filter | First call of P0.3 | P0.3 |
-| F | Whether the two rules Claude tightened on 2026-11-27 stay: only a same-item match moves a price (#15), and a competitor price in doubt holds ours (6.4). If nothing is said, they stay. Each is put back with one line (`README.md`, "Changing a strategy") | Joyce | Before recommendations on real Lowe's prices are judged |
+| F | ~~Whether the two rules Claude tightened on 2026-11-27 stay~~ Settled 2026-11-28: Joyce asked whether they should go back and left the choice to Claude, which kept both. To be looked at again once real Lowe's prices show how many products have only another pack size (#15) | — | — |
 
 ---
 
@@ -642,7 +642,7 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 
 ## Next Steps
 
-> All 20 decisions are DECIDED; #15 was narrowed by Claude on 2026-11-27 and waits for Joyce's word. Open items are in Section 11 under "Still Open".
+> All 20 decisions are DECIDED; #15 was narrowed by Claude on 2026-11-27 and kept on 2026-11-28, when Joyce left the choice to Claude. Open items are in Section 11 under "Still Open".
 
 1. ~~Review this doc together~~ DONE
 2. ~~Make decisions on Section 11~~ DONE (2026-11-23)
@@ -653,7 +653,7 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 7. ~~P0.1 foundation~~ — done 2026-11-24 (`README.md` has the setup commands)
 8. ~~P0.2 dashboard shell and job runner~~ — done 2026-11-24 (the pipeline steps ran placeholder jobs until each real stage was built)
 9. ~~P0.3 → P0.8~~ — built 2026-11-24 to 2026-11-27, in the order given in Section 10. Not every exit gate is closed: see "Where Phase 0 stands" there
-10. **Open after the build:** the real Lowe's sheet (step 6); then a person's labels and audit of the matches on those products (exit criterion 3); and the next run, which decides whether the 9 Home Depot products missing on 27 November are delisted. Also Joyce's word on the two rules Claude tightened (Still Open, F)
+10. **Open after the build:** the real Lowe's sheet (step 6); then a person's labels and audit of the matches on those products (exit criterion 3); and the next run, which decides whether the 9 Home Depot products missing on 27 November are delisted
 
 Do **not** start with "Phase 0a: `npx create-next-app`" from the old handoff note. That order is superseded by Section 10.
 
@@ -714,7 +714,7 @@ Made at the end of the build (P0.8), to bring this file in line with what was bu
 
 ### Revision 2.3 — 2026-11-27
 
-Made the same day as revision 2.2, after run 4. **Both changes are Claude's.** Claude recommended them in its reports on P0.7 and P0.8 and made them when Joyce said to do the next steps. She has not confirmed either by name, and the first changes a decision she confirmed on 2026-11-23. Both are settings of the strategies, and each is put back with one line (`README.md`, "Changing a strategy"). Every figure below rests on made-up Lowe's prices and simulated costs.
+Made the same day as revision 2.2, after run 4. **Both changes are Claude's.** Claude recommended them in its reports on P0.7 and P0.8 and made them when Joyce said to do the next steps. She did not confirm either by name, and the first changes a decision she confirmed on 2026-11-23. On 2026-11-28 she asked whether the rules should go back and told Claude to do what it thought best; Claude kept both, for the reasons in the table. Both are settings of the strategies, and each is put back with one line (`README.md`, "Changing a strategy"). Every figure below rests on made-up Lowe's prices and simulated costs.
 
 | Area | Revision 2.2 | Revision 2.3 | Why |
 |------|--------------|--------------|-----|
@@ -722,4 +722,4 @@ Made the same day as revision 2.2, after run 4. **Both changes are Claude's.** C
 | Competitor price in doubt (6.4) | Flagged; the price still moved ours | Holds ours when the price stands apart from the one other pack size near it and its stock is not shown. Either doubt alone still only flags | One nearby pack size cannot say which of two prices is the odd one, and a listing that hides its stock may not be on sale. In run 4 this holds one price, which had been cut by the full 15% |
 | Run 4 under Match | 25 cuts, 28 rises, 24 holds; +$138.80 a week | 13 cuts, 23 rises, 41 holds; +$238.21 a week | Compared again under the new settings; no call was made |
 | Run 4 under Beat by 5% | 39 cuts, 22 rises, 16 holds; −$499.52 a week | 26 cuts, 18 rises, 33 holds; −$318.93 a week | As above |
-| Status of #15 | DECIDED by Joyce | Narrowed by Claude; listed under Still Open (F) until Joyce confirms it or puts it back | A decision the owner confirmed does not change without a record of who changed it |
+| Status of #15 | DECIDED by Joyce | Narrowed by Claude on 2026-11-27 and kept on 2026-11-28, when Joyce left the choice to Claude | A decision the owner confirmed does not change without a record of who changed it |
