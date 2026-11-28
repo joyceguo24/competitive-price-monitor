@@ -156,14 +156,50 @@ describe('summarizeStepper', () => {
     expect(statuses([job(0, 'running', { heartbeatAt: null })])[0]).toBe('running')
   })
 
-  it('measures duration from the first start to the last finish, or to now while running', () => {
+  const durationOf = (jobs: readonly JobSnapshot[], step = 0, runStatus: RunStatus = 'running') => summarizeStepper({ plan, jobs, runStatus, now: NOW })[step].durationMs
+
+  it('measures a step by the time its jobs took, up to now for one that is running', () => {
     const done = [
       job(6, 'succeeded', { startedAt: NOW - 9000, finishedAt: NOW - 4000 }),
       ...succeeded(6),
     ]
-    expect(summarizeStepper({ plan, jobs: done, runStatus: 'running', now: NOW })[1].durationMs).toBe(5000)
-    const running = [job(0, 'running', { startedAt: NOW - 2500 })]
-    expect(summarizeStepper({ plan, jobs: running, runStatus: 'running', now: NOW })[0].durationMs).toBe(2500)
-    expect(summarizeStepper({ plan, jobs: [], runStatus: 'running', now: NOW })[0].durationMs).toBeNull()
+    expect(durationOf(done, 1)).toBe(5000)
+    expect(durationOf([job(0, 'running', { startedAt: NOW - 2500 })])).toBe(2500)
+    expect(durationOf([])).toBeNull()
+  })
+
+  it('leaves out the wait between two jobs of a step, and has nothing to show until one has started', () => {
+    const jobs = [
+      job(0, 'succeeded', { startedAt: NOW - 9000, finishedAt: NOW - 8000 }),
+      job(1, 'succeeded', { startedAt: NOW - 3000, finishedAt: NOW - 1000 }),
+      job(2, 'queued', { startedAt: null, finishedAt: null }),
+    ]
+    expect(durationOf(jobs)).toBe(3000)
+    expect(durationOf([job(0, 'queued', { startedAt: null, finishedAt: null })])).toBeNull()
+  })
+
+  it('counts every attempt at a job', () => {
+    const retried = [job(0, 'failed', { startedAt: NOW - 9000, finishedAt: NOW - 5000 }), job(0, 'succeeded', { startedAt: NOW - 4000, finishedAt: NOW - 1000 })]
+    expect(durationOf(retried)).toBe(7000)
+  })
+
+  it('does not count the time between a run and a job of it done again later', () => {
+    // A run that ended a good while ago: six jobs of a second each. One was done again just now with a re-do command.
+    const LONG_AGO = NOW - 900_000
+    const original = succeeded(6).map((done) => ({ ...done, startedAt: LONG_AGO, finishedAt: LONG_AGO + 1000 }))
+    const redone = job(2, 'succeeded', { startedAt: NOW - 2000, finishedAt: NOW - 500 })
+    const [collect] = summarizeStepper({ plan, jobs: [...original, redone], runStatus: 'succeeded', now: NOW })
+    expect(collect).toMatchObject({ status: 'succeeded', jobsDone: 6, jobsTotal: 6, durationMs: 6 * 1000 + 1500 })
+  })
+
+  it('counts an interrupted job from its first start, the interruption included, and never a stopped job that has no finish', () => {
+    // A job the worker handed back keeps its first start while it waits to be taken again, and when it is.
+    // Its time therefore includes the wait: nothing on the job says when the work stopped.
+    expect(durationOf([job(0, 'queued', { startedAt: NOW - 60_000, finishedAt: null })])).toBe(60_000)
+    expect(durationOf([job(0, 'succeeded', { startedAt: NOW - 60_000, finishedAt: NOW - 1000 })])).toBe(59_000)
+    // Should a stopped job ever lack its finish, its time is not known: it must not grow with the clock.
+    expect(durationOf([job(0, 'failed', { startedAt: NOW - 60_000, finishedAt: null })])).toBe(0)
+    // A finish recorded before the start (a clock set back) counts as no time, not as negative time.
+    expect(durationOf([job(0, 'succeeded', { startedAt: NOW, finishedAt: NOW - 10 })])).toBe(0)
   })
 })

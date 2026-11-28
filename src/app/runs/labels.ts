@@ -1,4 +1,5 @@
 import type { JobStatus } from '@/core/runs/stepper'
+import { percentText } from '../_pricing/format'
 
 export const JOB_STATUS_LABELS: Readonly<Record<JobStatus, string>> = {
   queued: 'Waiting',
@@ -24,10 +25,22 @@ const STAT_LABELS: Readonly<Record<string, string>> = {
   rows_rejected: 'Rows left out',
   rows_to_confirm: 'Prices to confirm',
   calls: 'Calls made',
+  tasks: 'Calls planned',
+  tasks_done: 'Calls answered with a usable response',
   listing_pages: 'Search pages',
+  listing_pages_expected: 'Search pages expected',
   product_calls: 'Product calls',
+  product_calls_deferred: 'Product calls left for a later run',
   products_seen: 'Products seen',
+  responses: 'Responses read',
+  unreadable: 'Responses that could not be read',
+  product_records: 'Product records read',
   observations_added: 'Prices recorded',
+  delisted: 'Products marked no longer listed',
+  delist_held: 'Delistings held back to be checked',
+  parse_yield_bps: 'Products that could be read',
+  hidden_prices: 'Products shown without a price',
+  ticks: 'Steps of a placeholder job, which did no work',
   products: 'Products',
   written: 'Changed',
   unchanged: 'Unchanged',
@@ -110,7 +123,16 @@ const STAT_LABELS: Readonly<Record<string, string>> = {
   floor_corrections: 'Prices below their margin floor',
 }
 
-export const statLabel = (key: string): string => STAT_LABELS[key] ?? key.replaceAll('_', ' ')
+/** True when a figure has a name of its own. A name every object inherits, such as `toString`, is not one. */
+export const isNamedStat = (key: string): boolean => Object.hasOwn(STAT_LABELS, key)
+
+export const statLabel = (key: string): string => (isNamedStat(key) ? STAT_LABELS[key] : key.replaceAll('_', ' '))
+
+/** Figures stored in parts of ten thousand. They are shown as a percentage. */
+const SHARE_STATS: ReadonlySet<string> = new Set(['parse_yield_bps'])
+
+/** A figure as the run page prints it. */
+export const statValue = (key: string, value: number): string => (SHARE_STATS.has(key) ? percentText(value) : String(value))
 
 const REFUSAL_LABELS: Readonly<Record<string, string>> = {
   malformed_quotes: 'A quotation mark is not closed',

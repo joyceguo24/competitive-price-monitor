@@ -4,12 +4,14 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDirectoryReplaySource } from '@/acquire/replay-directory'
+import { isNamedStat } from '@/app/runs/labels'
 import { DEFAULTS } from '@/config/defaults'
 import { loadEnv } from '@/config/env'
 import { createPipelineRunRepository } from '@/db/repositories/pipeline-runs'
 import { createProductRepository } from '@/db/repositories/products'
 import { jobs, priceRecommendations, products } from '@/db/schema'
 import { createLogger, silentLogger } from '@/lib/logger'
+import type { StageResult } from '@/pipeline/stage'
 import { createProviderConnector, createStageHandlers } from '@/pipeline/stages/handlers'
 import { createStageHarness, LOWES_STORE, sheetText, type StageHarness } from './stage-helpers'
 
@@ -130,12 +132,13 @@ describe('stage handlers', () => {
   it('reads only the made-up sheet when LOWES_IMPORT_SOURCE is simulated', async () => {
     mkdirSync(path.join(dataDir, 'simulated'), { recursive: true })
     copyFileSync('data/simulated/lowes-batteries-simulated.csv', path.join(dataDir, 'simulated', 'lowes-batteries-simulated.csv'))
-    harness.advance(24 * 60 * 60 * 1000)
+    // The sheet's newest prices are dated three days after the clock starts.
+    harness.advance(4 * 24 * 60 * 60 * 1000)
     const handlers = createStageHandlers({ db: harness.database.db, env: env({ LOWES_IMPORT_SOURCE: 'simulated' }), log: silentLogger, now: harness.now })
     const lowesJob = harness.startJob('acquire', harness.lowes)
     expect(await handlers.acquire(harness.context(lowesJob))).toMatchObject({ status: 'succeeded', stats: { files_new: 1 } })
     const extractJob = harness.jobOf(lowesJob.pipelineRunId, 'extract', harness.lowes)
-    expect(await handlers.extract(harness.context(extractJob))).toMatchObject({ status: 'succeeded', stats: { rows_imported: 154 } })
+    expect(await handlers.extract(harness.context(extractJob))).toMatchObject({ status: 'succeeded', stats: { rows_imported: 231 } })
   })
 
   it('keeps a collect job that names no retailer as a placeholder, and runs every later step for real', async () => {
@@ -155,23 +158,29 @@ describe('stage handlers', () => {
   it('prices the made-up sheet against the replayed competitor through every step of a run', async () => {
     mkdirSync(path.join(dataDir, 'simulated'), { recursive: true })
     copyFileSync('data/simulated/lowes-batteries-simulated.csv', path.join(dataDir, 'simulated', 'lowes-batteries-simulated.csv'))
-    // The sheet's newest prices are dated the day the clock starts on; a day on they are in the past and fresh.
-    harness.advance(24 * 60 * 60 * 1000)
+    // The sheet's newest prices are dated three days after the clock starts; four days on they are in the past and fresh.
+    harness.advance(4 * 24 * 60 * 60 * 1000)
     const { db } = harness.database
     const handlers = createStageHandlers({ db, env: env({ LOWES_IMPORT_SOURCE: 'simulated', ACQUIRE_REPLAY_DIR: REPLAY_DIR }), log: silentLogger, now: harness.now })
     const first = harness.startJob('acquire', harness.lowes)
     const run = first.pipelineRunId
+    // Every figure a job reports is printed on the run's page: each one is collected here, to check below that it has a name there.
+    const reported = new Set<string>()
+    const noted = (result: StageResult): StageResult => {
+      Object.keys(result.stats ?? {}).forEach((key) => reported.add(key))
+      return result
+    }
     for (const retailer of [harness.lowes, harness.homeDepot]) {
       for (const stage of ['acquire', 'extract', 'normalize'] as const) {
-        expect((await handlers[stage](harness.context(harness.jobOf(run, stage, retailer)))).status, `${stage} ${retailer.slug}`).toBe('succeeded')
+        expect(noted(await handlers[stage](harness.context(harness.jobOf(run, stage, retailer)))).status, `${stage} ${retailer.slug}`).toBe('succeeded')
       }
     }
-    expect(await handlers.match(harness.context(harness.jobOf(run, 'match')))).toMatchObject({ status: 'succeeded' })
+    expect(noted(await handlers.match(harness.context(harness.jobOf(run, 'match'))))).toMatchObject({ status: 'succeeded' })
 
     // Each of the last three steps builds on the one before it, and looks at how that one ended: the job is ended as the worker would end it.
     const work = async (stage: 'simulate_costs' | 'compare' | 'recommend') => {
       const job = harness.jobOf(run, stage)
-      const result = await handlers[stage](harness.context(job))
+      const result = noted(await handlers[stage](harness.context(job)))
       db.update(jobs).set({ status: result.status }).where(eq(jobs.id, job.id)).run()
       return result
     }
@@ -179,8 +188,12 @@ describe('stage handlers', () => {
     const compared = await work('compare')
     const recommended = await work('recommend')
 
+    // All ten jobs reported something, and the run page has a name for each figure.
+    expect(reported.size).toBeGreaterThan(60)
+    expect([...reported].filter((key) => !isNamedStat(key)), 'figures the run page has no name for').toEqual([])
+
     const priced = costs.stats?.priced_products ?? 0
-    // The sheet holds 77 items, each at two dates.
+    // The sheet holds 77 items, each at three dates.
     expect(priced).toBe(77)
     expect(costs).toMatchObject({ status: 'succeeded', stats: { costs_generated: priced, costs_loaded: priced, without_price: 0 } })
     expect(readFileSync(path.join(dataDir, 'simulated', 'costs.batteries.csv'), 'utf8').trimEnd().split('\n')).toHaveLength(priced + 1)

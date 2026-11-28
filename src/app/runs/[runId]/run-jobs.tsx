@@ -1,7 +1,7 @@
 import { STAGE_LABELS } from '@/core/runs/plan'
 import type { RunJob } from '@/db/queries/run-detail'
 import { formatDuration } from '@/lib/format'
-import { JOB_STATUS_LABELS, statLabel } from '../labels'
+import { JOB_STATUS_LABELS, statLabel, statValue } from '../labels'
 import { simulatedNote } from '../simulated-note'
 
 const took = (job: RunJob): string =>
@@ -14,7 +14,7 @@ function Counts({ stats }: Readonly<{ stats: RunJob['stats'] }>) {
     <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
       {entries.map(([key, value]) => (
         <li key={key}>
-          {statLabel(key)}: <span className="tabular-nums text-foreground">{value}</span>
+          {statLabel(key)}: <span className="tabular-nums text-foreground">{statValue(key, value)}</span>
         </li>
       ))}
     </ul>

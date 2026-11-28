@@ -450,8 +450,11 @@ describe('price-sheet import', () => {
     ]
     harness.writeSheet('mixed.csv', sheetText(rows))
     harness.writeSheet('copied-by-mistake.csv', readFileSync(SIMULATED_SHEET))
+    // Four days on, no date in the made-up sheet lies in the future: its rows are refused for what they are.
+    harness.advance(4 * DAY_MS)
     const { extracted } = await run()
-    expect(extracted).toMatchObject({ status: 'partial', stats: { rows_imported: 1, rows_rejected: 156 } })
+    // The 2 made-up rows of the first sheet, and all 231 of the copied one.
+    expect(extracted).toMatchObject({ status: 'partial', stats: { rows_imported: 1, rows_rejected: 233 } })
     expect(lowesProducts().map((row) => [row.externalId, row.isSimulated])).toEqual([['1001', false]])
     // A made-up row is refused for its store when that is wrong, and for its item number when the store was faked.
     expect(issues().filter((issue) => issue.code === 'simulated_not_allowed')).toMatchObject([{ line: 2, columnName: 'item_number', severity: 'error' }])
@@ -464,19 +467,19 @@ describe('price-sheet import', () => {
     harness.writeSheet('lowes-batteries-simulated.csv', readFileSync(SIMULATED_SHEET), 'simulated')
     harness.writeSheet('other.csv', sheetText([{ item_number: '1001' }]), 'simulated')
     harness.writeSheet('real.csv', sheetText([{ item_number: '1001' }]))
-    // The made-up sheet is dated the day the test clock starts; a day later it is in the past everywhere.
-    harness.advance(DAY_MS)
+    // The made-up sheet's newest prices are dated three days after the test clock starts; four days on they are in the past everywhere.
+    harness.advance(4 * DAY_MS)
     const { acquired, extracted, runId } = await run({ source: 'simulated' })
 
     expect(acquired).toMatchObject({ status: 'succeeded', stats: { files_found: 1, files_new: 1 } })
-    // Two weeks of 77 products, with no price move large enough to need confirming.
-    expect(extracted).toMatchObject({ status: 'succeeded', stats: { files: 1, rows_read: 154, rows_imported: 154, rows_rejected: 0, rows_to_confirm: 0 } })
+    // Three dates of 77 products, with no price move large enough to need confirming.
+    expect(extracted).toMatchObject({ status: 'succeeded', stats: { files: 1, rows_read: 231, rows_imported: 231, rows_rejected: 0, rows_to_confirm: 0 } })
     expect(tasks(runId).map((task) => task.url)).toEqual(['import:simulated/lowes-batteries-simulated.csv'])
     expect(lowesProducts()).toHaveLength(77)
     expect(lowesProducts().every((row) => row.isSimulated && row.externalId.startsWith('SIM-') && row.url.startsWith('https://simulated.invalid/'))).toBe(true)
-    expect(observations()).toHaveLength(154)
+    expect(observations()).toHaveLength(231)
     expect(observations().every((row) => row.storeId === 'SIM-0000' && row.supersededAt === null)).toBe(true)
-    expect(observations().filter((row) => row.isPromo)).toHaveLength(7)
+    expect(observations().filter((row) => row.isPromo)).toHaveLength(17)
     // Made-up sheets are archived apart from real ones.
     expect(db().select().from(snapshotTable).all()[0].path).toMatch(/^lowes-simulated\/\d{4}-\d{2}\/listing-[0-9a-f]{64}\.csv$/)
   })
@@ -527,8 +530,9 @@ describe('price-sheet import', () => {
 
   it('refuses a real sheet in a database that holds made-up prices', async () => {
     harness.writeSheet('lowes-batteries-simulated.csv', readFileSync(SIMULATED_SHEET), 'simulated')
-    harness.advance(DAY_MS)
+    harness.advance(4 * DAY_MS)
     const simulated = await run({ source: 'simulated' })
+    expect(simulated.extracted).toMatchObject({ status: 'succeeded', stats: { rows_imported: 231 } })
     harness.writeSheet('real.csv', sheetText([{ item_number: '1001' }]))
     const real = await nextRun(simulated.runId)
     expect(real.acquired).toMatchObject({ status: 'failed', errorCode: 'mixed_data' })

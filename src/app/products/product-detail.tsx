@@ -4,32 +4,18 @@ import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
 import { ProductAttributesTable } from './product-attributes'
+import { productFacts } from './product-facts'
 import { ProductMatches } from './product-matches'
 import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
 
 function Facts({ product }: Readonly<{ product: ProductDetail }>) {
-  // A price sheet gives a date, not a time.
-  const seen = product.isHandEntered ? formatDate : formatDateTime
-  const facts: readonly (readonly [string, string])[] = [
-    ['Retailer', product.retailerName],
-    ['Item number', product.externalId],
-    ['Brand', product.brand ?? 'Unknown'],
-    ['Model', product.model ?? 'Unknown'],
-    ['Barcode (GTIN-14)', product.upc ?? 'Not known'],
-    ['Pack quantity', product.packQuantity === null ? 'Not known' : String(product.packQuantity)],
-    ['First seen', seen(product.firstSeenAt)],
-    ['Last seen', seen(product.lastSeenAt)],
-    ...(product.isHandEntered
-      ? []
-      : ([['Product details fetched', product.detailsFetchedAt === null ? 'Not yet' : formatDateTime(product.detailsFetchedAt)]] as const)),
-    ...Object.entries(product.specifications),
-  ]
   return (
     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-      {facts.map(([name, value]) => (
-        <div key={name} className="contents">
+      {/* A row of the specification table may carry the name of a fixed fact, so the place is part of the key. */}
+      {productFacts(product).map(([name, value], index) => (
+        <div key={`${index}:${name}`} className="contents">
           <dt className="text-muted-foreground">{name}</dt>
           <dd>{value}</dd>
         </div>

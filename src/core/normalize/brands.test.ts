@@ -27,6 +27,16 @@ describe('resolveBrand', () => {
     expect(resolveBrand('Acme  Cells™', 'AA Batteries')).toEqual({ value: 'acme cells', source: 'structured_data', is_known: false })
   })
 
+  it('reads the word a retailer writes for no brand as no brand, and then looks at the title', () => {
+    const none = { value: null, source: 'none', is_known: false }
+    // As two Home Depot product pages gave it on 27 November 2026; the search had named no brand for either.
+    expect(resolveBrand('Unbranded', '2016 Batteries (2 Pack), 3V Lithium Coin Batteries')).toEqual(none)
+    expect(resolveBrand(' UNBRANDED ', 'AA USB Rechargeable Lithium Batteries (4-Pack)')).toEqual(none)
+    expect(resolveBrand('Unbranded', 'Energizer 2016 Batteries (2 Pack)')).toEqual({ value: 'energizer', source: 'title', is_known: true })
+    // A brand whose name only contains the word is a brand.
+    expect(resolveBrand('Unbranded Power Co', 'AA Batteries')).toEqual({ value: 'unbranded power co', source: 'structured_data', is_known: false })
+  })
+
   it('has no two brands sharing a key or a spelling', () => {
     const keys = BRANDS.map((brand) => brand.key)
     const spellings = BRANDS.flatMap((brand) => brand.aliases)

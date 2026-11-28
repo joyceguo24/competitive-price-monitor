@@ -49,6 +49,7 @@ export type StepView = Readonly<{
   currentStage: JobStage | null
   taskDone: number
   taskTotal: number | null
+  /** The time the step's jobs took, added up: see `measureDuration`. Null until one has started. */
   durationMs: number | null
   /** True when a job ended partial: the step is done, with gaps. */
   hasWarning: boolean
@@ -94,13 +95,36 @@ function resolveStatus(jobs: readonly JobSnapshot[], total: number, runStatus: R
   return 'running'
 }
 
-function measureDuration(jobs: readonly JobSnapshot[], status: StepStatus, now: number): number | null {
-  const starts = jobs.flatMap((job) => (job.startedAt === null ? [] : [job.startedAt]))
-  if (starts.length === 0) return null
-  const isLive = status === 'running' || status === 'stalled' || status === 'queued'
-  const ends = jobs.flatMap((job) => (job.finishedAt === null ? [] : [job.finishedAt]))
-  const end = isLive || ends.length === 0 ? now : Math.max(...ends)
-  return Math.max(0, end - Math.min(...starts))
+const LIVE: readonly JobStatus[] = ['queued', 'running']
+
+/**
+ * The time one job took: from its first start to its finish, or to now while
+ * it is still to be finished. A job that has not started took none, and
+ * neither did a stopped job whose finish was never recorded: its time is not
+ * known.
+ *
+ * A job keeps its first start when the worker hands it back, so a job that
+ * was interrupted and taken up again counts the interruption as well. Only
+ * the last heartbeat could tell the two apart, and handing a job back clears
+ * it.
+ */
+function tookMs(job: JobSnapshot, now: number): number {
+  if (job.startedAt === null) return 0
+  const end = job.finishedAt ?? (LIVE.includes(job.status) ? now : job.startedAt)
+  return Math.max(0, end - job.startedAt)
+}
+
+/**
+ * The time a step's jobs took, added up: every job at the step's positions,
+ * a job done again later with one of the re-do commands included. The waits
+ * between one job and the next are left out, so the hours between a run and
+ * a job of it done again are not counted, and neither is the moment the
+ * worker takes to pick up the next job. After a re-do the sum can be a little
+ * more than the run itself took. Null until a job of the step has started.
+ */
+function measureDuration(attempts: readonly JobSnapshot[], now: number): number | null {
+  if (attempts.every((job) => job.startedAt === null)) return null
+  return attempts.reduce((total, job) => total + tookMs(job, now), 0)
 }
 
 export function summarizeStepper(input: StepperInput): readonly StepView[] {
@@ -111,6 +135,8 @@ export function summarizeStepper(input: StepperInput): readonly StepView[] {
       const job = latest.get(index)
       return job === undefined ? [] : [job]
     })
+    // Every job at the step's positions, the earlier attempts with the newest.
+    const attempts = input.jobs.filter((job) => positions.includes(job.planIndex))
     const status = resolveStatus(jobs, positions.length, input.runStatus, input.now)
     const current = jobs.find((job) => job.status === 'running' || job.status === 'queued')
     const broken = jobs.find((job) => BROKEN.includes(job.status))
@@ -123,7 +149,7 @@ export function summarizeStepper(input: StepperInput): readonly StepView[] {
       currentStage: current === undefined ? null : input.plan[current.planIndex].stage,
       taskDone: current?.progressDone ?? 0,
       taskTotal: current?.progressTotal ?? null,
-      durationMs: measureDuration(jobs, status, input.now),
+      durationMs: measureDuration(attempts, input.now),
       hasWarning: jobs.some((job) => job.status === 'partial'),
       errorCode: broken?.errorCode ?? null,
       errorDetail: broken?.errorDetail ?? null,

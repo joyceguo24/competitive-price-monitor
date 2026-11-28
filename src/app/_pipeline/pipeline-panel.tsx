@@ -40,9 +40,10 @@ export function PipelinePanel({ initial, pollMs }: Readonly<{ initial: Dashboard
         {pollError !== null && <p className="text-sm text-destructive">{pollError}</p>}
         <Stepper setup={status.setup} steps={status.steps} runId={status.run?.id ?? null} />
         <p className="text-xs text-muted-foreground">
-          Collect and Match are real: Collect reads Lowe&apos;s price sheets, collects Home Depot prices and
-          normalizes every product, and Match pairs our products with the competitor&apos;s. Compare and Recommend
-          run placeholder jobs for now; each is replaced by the real stage as it is built.
+          Collect reads Lowe&apos;s price sheets, collects Home Depot prices and normalizes every product. Match pairs
+          our products with the competitor&apos;s. Compare sets each of our prices beside the competitor&apos;s price
+          for the same product. Recommend proposes a price under each strategy. Costs and weekly units are simulated,
+          so every margin and weekly figure is illustrative.
         </p>
       </section>
       <section aria-labelledby="history-heading">

@@ -20,6 +20,13 @@ test('before the first run the stepper shows the plan and that setup is ready', 
     await expect(page.getByRole('listitem', { name: `${step}: Not started` })).toBeVisible()
   }
   await expect(page.getByText('No runs yet. Start one above.')).toBeVisible()
+
+  // The line under the steps says what each of the four does, and what is simulated. None is a placeholder any more.
+  const note = page.getByText(/^Collect reads/)
+  await expect(note).toContainText("Compare sets each of our prices beside the competitor's price for the same product")
+  await expect(note).toContainText('Recommend proposes a price under each strategy')
+  await expect(note).toContainText('Costs and weekly units are simulated')
+  await expect(page.getByText(/placeholder/i)).toHaveCount(0)
 })
 
 test('starting a run drives every step to done without a reload', async ({ page }) => {

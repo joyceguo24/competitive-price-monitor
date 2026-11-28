@@ -109,25 +109,28 @@ describe('normalize stage', () => {
     plant('100008', 'Mystery Charger', 'Nobody')
     const conflicted = plant('100009', 'MAX AAA Batteries (16-Pack), Triple A Alkaline Batteries')
     giveSpecTable(conflicted, SPEC)
+    const unbranded = plant('100010', '2016 Batteries (2 Pack), 3V Lithium Coin Batteries', 'Unbranded')
 
     const result = await run(undefined, { minCompleteBps: 0 })
 
     expect(result).toEqual({
       status: 'succeeded',
       stats: {
-        products: 9,
-        written: 9,
+        products: 10,
+        written: 10,
         unchanged: 0,
-        in_scope: 5,
+        in_scope: 6,
         out_of_scope: 4,
         out_charger: 2,
         out_multi_size: 1,
         out_vehicle_battery: 1,
-        complete: 5,
+        complete: 6,
         incomplete: 0,
         conflicts: 1,
         assumed_single: 1,
-        // "acme cells" and the product with no brand at all; out-of-scope "Nobody" is not counted.
+        // Two names: "acme cells", and none at all. The two products with no brand count once between them: one
+        // has an empty brand field, the other's says "Unbranded", which is not a brand of that name.
+        // Out-of-scope "Nobody" is not counted.
         unknown_brands: 2,
         // An Energizer coin cell names no line. Brands without lines in the dictionary are not counted.
         unknown_lines: 1,
@@ -139,6 +142,8 @@ describe('normalize stage', () => {
       attribute_conflict: true,
     })
     expect(logged.find((line) => line.event === 'normalize_report')).toMatchObject({ level: 'warn', retailer: 'homedepot', unknown_brands: ', acme cells', incomplete_products: '' })
+    // What the retailer wrote is kept as collected; the brand to compare by is none.
+    expect(stored(unbranded.id)).toMatchObject({ brandRaw: 'Unbranded', brandNorm: null, inScope: true, attributesComplete: true })
   })
 
   it('writes nothing the second time', async () => {

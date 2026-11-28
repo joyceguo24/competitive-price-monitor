@@ -80,19 +80,22 @@ describe("Lowe's price sheet", () => {
   it('reads the template with no rows, and the simulated sheet only where simulated rows are allowed', () => {
     expect(read(readFileSync('data/lowes-batteries-template.csv', 'utf8'))).toEqual({ rows: [], errors: [] })
     const simulated = readFileSync('data/simulated/lowes-batteries-simulated.csv', 'utf8')
-    const allowed = read(simulated, { storeNumber: 'SIM-0000', allowSimulated: true })
+    // Read on the newest of its dates: a date after the day of reading is refused.
+    const allowed = read(simulated, { storeNumber: 'SIM-0000', allowSimulated: true, today: '2026-11-27' })
     expect(allowed.errors).toEqual([])
-    // Two weeks of the same 77 products.
-    expect(allowed.rows).toHaveLength(154)
+    // Three dates of the same 77 products.
+    const on = (date: string) => allowed.rows.filter((row) => row.observedOn === date)
+    expect(allowed.rows).toHaveLength(231)
+    expect(['2026-11-17', '2026-11-24', '2026-11-27'].map((date) => new Set(on(date).map((row) => row.externalId)).size)).toEqual([77, 77, 77])
     expect(new Set(allowed.rows.map((row) => row.externalId)).size).toBe(77)
-    expect(new Set(allowed.rows.map((row) => row.observedOn))).toEqual(new Set(['2026-11-17', '2026-11-24']))
     expect(allowed.rows.every((row) => row.isSimulated && row.url.startsWith('https://simulated.invalid/'))).toBe(true)
-    expect(allowed.rows.filter((row) => row.price.isPromo)).toHaveLength(7)
-    expect(allowed.rows.filter((row) => row.price.availability === 'out_of_stock')).toHaveLength(4)
+    // On sale: none, then 7, then 10 (4 of the 7 go on, 3 end, 6 begin). Out of stock: none, then 4, then 4 (2 back, 2 new).
+    expect(['2026-11-17', '2026-11-24', '2026-11-27'].map((date) => on(date).filter((row) => row.price.isPromo).length)).toEqual([0, 7, 10])
+    expect(['2026-11-17', '2026-11-24', '2026-11-27'].map((date) => on(date).filter((row) => row.price.availability === 'out_of_stock').length)).toEqual([0, 4, 4])
 
-    const refused = read(simulated, { storeNumber: 'SIM-0000' })
+    const refused = read(simulated, { storeNumber: 'SIM-0000', today: '2026-11-27' })
     expect(refused.rows).toEqual([])
-    expect(refused.errors).toHaveLength(154)
+    expect(refused.errors).toHaveLength(231)
     expect(refused.errors[0]).toMatchObject({ line: 2, column: 'item_number', code: 'simulated_not_allowed' })
   })
 

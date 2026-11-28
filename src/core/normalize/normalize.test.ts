@@ -135,6 +135,17 @@ describe('normalizeProduct', () => {
     expect(coin.attributes.rechargeable).toEqual({ value: 'no', source: 'chemistry', conflict: null })
   })
 
+  it('gives a product whose brand field says "Unbranded" no brand, and everything else as read', () => {
+    const result = normalizeProduct(
+      input({ title: '2016 Batteries (2 Pack), 3V Lithium Coin Batteries', brandRaw: 'Unbranded', modelRaw: 'E304553900', specifications: { 'Battery Size': 'CR2016', 'Number in Package': '2', 'Cell Type': 'Lithium' } }),
+    )
+    expect(result).toMatchObject({ inScope: true, attributesComplete: true, brandNorm: null })
+    expect(result.attributes.brand).toEqual({ value: null, source: 'none', is_known: false })
+    expect(result.attributes.product_line).toEqual({ value: null, source: 'none' })
+    expect(result.attributes.size.value).toBe('CR2016')
+    expect(result.attributes.pack_count.value).toBe(2)
+  })
+
   it('settles a plain "lithium" with the rechargeable flag, and leaves it unknown without one', () => {
     const rechargeable = normalizeProduct(input({ title: 'AA USB Rechargeable Lithium Batteries (4-Pack)', brandRaw: null, modelRaw: null }))
     expect(rechargeable.attributes.chemistry.value).toBe('li_ion')

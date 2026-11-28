@@ -8,11 +8,11 @@ A local tool that compares Lowe's battery prices with The Home Depot's and recom
 
 ## Status
 
-Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products), P0.6 (matching products) and P0.7 (costs, comparing prices, recommending changes) are built. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
+Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products), P0.6 (matching products), P0.7 (costs, comparing prices, recommending changes) and P0.8 (a second run, and hardening) are built: that is every step of Phase 0. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
 P0.4 was checked with a made-up Lowe's sheet (`data/simulated/`), not a real one. Until real Lowe's prices are entered, every Lowe's product in the dashboard is labelled "Simulated", and nothing computed from them says anything about Lowe's real prices.
 
-Of the 461 Home Depot products collected so far, normalizing keeps 156 as consumer batteries to compare and sets 305 aside (chargers, sealed lead-acid batteries, packs made for one device). Of the 156, 151 have a known size, chemistry and pack count.
+Of the 461 Home Depot products collected so far, normalizing keeps 156 as consumer batteries to compare and sets 305 aside (chargers, sealed lead-acid batteries, packs made for one device). Of the 156, 155 have a known size, chemistry and pack count (151 before the product calls of run 4).
 
 P0.6 (matching and review) is built. On 26 November 2026 the Match step paired the 77 made-up Lowe's products with the 461 Home Depot products: 463 pairs, of which the rules settled 41 as the same item, 191 as the same product in another pack size and 196 as a comparable product of another brand. The other 35 waited for review, because the rules could not settle them and the adjudicator is not connected. Matching again changes no row. These numbers show how the matching behaves on made-up Lowe's rows; they say nothing about real Lowe's products.
 
@@ -37,6 +37,33 @@ P0.7 (costs, compare, recommend) is built. On 27 November 2026 run 3 was compare
 - **Under both:** 3 prices stood below their 15% margin floor and are raised to it. 17 of the changes rest on a match with another pack size; each is marked, and every figure on the Compare page is shown beside its same-item figure.
 
 Not built in this step: the category benchmark the design describes, what the adjudicator has spent on the Settings page, and approving or rejecting a recommendation.
+
+P0.8 (a second run, and hardening) is built. On 27 November 2026 run 4 collected prices again. It is the second run to succeed, and the first to do every step for real in one go, from collecting to recommending. Of the runs before it, run 1 (24 November) collected Home Depot only, before the later steps were built; run 2 (25 November), started by mistake during testing, read Home Depot's search again and failed at its product calls, and its search prices were kept; run 3 collected nothing. So run 4 came three days after the first run and two days after the last search, not the week the plan asks for, and it was Black Friday; the owner asked for it then. **The Home Depot side of run 4 is real. The Lowe's side is a third made-up date, added to the simulated sheet for this run, so every comparison and recommendation figure below still rests on made-up Lowe's prices and simulated costs.**
+
+- **Collected:** 44 calls (19 search pages and 25 product calls), all answered for store 6891: 452 products seen and 477 price readings added. Every response was archived as a new file. SerpApi counts 134 of the month's 250 calls left.
+- **Exit criterion 6 is met:** the run added prices (77 for Lowe's, 477 for Home Depot) to the 77 and 461 products already on file. No product and no reading was recorded twice, and no new product appeared. The 7 rejected pairs and the 260 approved ones were not touched, and nothing waits for review.
+- **Home Depot between 25 and 27 November** (the search of run 2 beside the search of run 4): 20 of the 452 prices moved, 15 down and 5 up; 7 of the 20 belong to compared products. The search showed 6 promotions on both days. One compared product that had a price now hides it; a hidden price is recorded as hidden and is never compared.
+- **Delisting:** 9 products were missing from this search, 6 of them compared products. None is marked delisted yet: that takes two complete searches in a row, so the next run decides. The rule was exercised on a throwaway copy of the database, with saved responses from which 3 products had been removed: after the second such search the 3 were marked, kept their pairs and left the comparison.
+- **Product calls:** 50 of the 156 compared Home Depot products have had theirs. Of the other 106, 100 wait their turn at 25 a run, and 6 were missing from this search, so none is planned for them.
+- **Run 4 compared:** 65 of the 77 products are compared (47 with the same item, 18 with another pack size), 9 are shown without being counted and 3 have no match. We are cheaper on 24, within 1% on 10 and dearer on 31. The price index is 99.2, and 98.2 on the same-item rows alone.
+- **Run 4 recommended:** under Match, 25 cuts, 28 rises and 24 holds, for a simulated weekly margin of +$138.80. Under Beat by 5%, 39 cuts, 22 rises and 16 holds, for −$499.52. Under both, 6 prices stood below their margin floor and are raised to it (3 in run 3): the 3 new ones are made-up promotion prices that began on 27 November.
+
+What the second run exposed, and what was changed:
+
+- **"Unbranded" is not a brand.** Two Home Depot product pages gave the brand as "Unbranded". It was stored as a brand of that name, which made each product another brand's than every named one, and two comparable pairs that had been retired came back. A brand field that says "Unbranded" is now read as no brand (normalizer version 4). Run 4 was then normalized, matched and compared again without a call: the 2 pairs are retired again, and no position and no recommendation changed. One of the two products is the one the second look at P0.6 called very likely an Energizer. Its barcode, now on file, starts as all 16 Energizer barcodes on file do. That makes it likelier and proves nothing: the start of a barcode names the maker that registered it, and 4 HDX products carry Duracell's. The product stays unpaired until a person says what it is.
+- **The run page named only some of its figures.** 12 were printed as raw keys, 11 of them on the page of run 4, such as `tasks_done` and `parse_yield_bps`. Each has a name now, the share of products that could be read is shown as a percentage, and a test fails when a run reports a figure the page has no name for.
+- **A delisted product did not say so on its own panel.** Only its row in the product list did. The panel now says that it is no longer listed and no longer compared.
+- **The Pipeline page said Compare and Recommend were placeholders.** They have been real since P0.7. The line now says what each step does and what is simulated.
+- **A step's time counted the wait before a job done again later.** After `npm run pipeline:renormalize`, the Collect step of run 4 read "5h 23m". A step now shows the time its jobs took, added up, without the waits between them. One wait is still counted: a job that was interrupted (the worker stopped, or the laptop slept) and taken up again is timed from its first start.
+
+One note from P0.7 is settled: a response identical to one already archived adds no price reading. Each of the 44 responses of run 4 was a new file, because every answer carries its own search number and time. Identical answers come back only when the same request is repeated inside the provider's one-hour cache, and then they are the same reading.
+
+Still open after the last build step:
+
+- **No real Lowe's price has been entered.** What exit criteria 2, 4, 5 and 6 show, they show with made-up Lowe's rows and simulated costs.
+- **Exit criterion 3 stays open.** It asks for a person's audit of the matches. The audit so far is Claude's, on made-up rows.
+- **Exit criterion 1 was met in the browser tests, not on real data.** Every real run was started from the command line. Starting a run with the dashboard button and watching every step is what the browser tests do, against saved responses.
+- **Run 4 came three days after the first run, not a week.** Delisting has not happened on real data yet.
 
 ## Setup
 
@@ -115,6 +142,7 @@ After prices are collected, each product gets a typed record: size, chemistry, w
 | Sources | The specification table is used first, then a typed field from the retailer (pack quantity, brand), then the title. The title only fills a gap; it never overrides. |
 | Conflicts | When two sources disagree on size, chemistry or pack count, the higher one is kept, the product is marked, and any match involving it will go to review. |
 | Unknown | A value no source gives stays unknown. Nothing is guessed. A plain "lithium" is settled only by whether the cell is rechargeable. |
+| No brand | A brand field that says "Unbranded" names no brand. The product then has none, unless a known brand opens its title. What the retailer wrote is kept and shown as collected. |
 | Pack count | Read from wording such as "24-Pack", "24 Count", "24 per Pack", "Value Pack 48" or "2 packs of 12". A total beats a pack size: "(36-Pack), 2-Pack, 72-Count" is 72. A voltage, capacity or model number is never read as a count. With no count anywhere, the count is 1 and marked as assumed. |
 | Inferences | Three sources only fill a gap and never override: a size name that fixes the chemistry (CR is lithium), a model number whose prefix is known (Energizer E91 is an alkaline AA), and the product line (Coppertop is alkaline). |
 | Scope | A product is compared unless a rule names what else it is: a charger, a set sold with a charger or device, an accessory, a device, a power-tool battery, a vehicle or lead-acid battery, a battery pack made for one device, a pack of several sizes, or a size that is not compared. Those products are kept, with the reason. |
@@ -140,7 +168,7 @@ The Match step pairs each of our products with the competitor's, from the normal
 | Rule | What happens |
 |---|---|
 | Who is matched | Products on sale, not sold by a third party, compared (in scope) and with every attribute known. A product with an unknown size or chemistry is never paired by attributes. |
-| No brand | A product with no known brand is paired by barcode only. It is not known to be another brand, so it is not offered as a comparable: it may be our own brand. The Match job says how many such products there were. One that has not had its product call yet gets it ahead of products that lack nothing; the call is made once. |
+| No brand | A product with no known brand is paired by barcode only. A brand field that says "Unbranded" counts as no known brand. It is not known to be another brand, so it is not offered as a comparable: it may be our own brand. The Match job says how many such products there were. One that has not had its product call yet gets it ahead of products that lack nothing; the call is made once. |
 | Doubt goes to a person | A pair goes to review when an identifier matches but size, chemistry or pack count disagree, when a product was marked with a conflict while normalizing, or when a pack count was assumed. |
 | Running again | Matching the same products again changes no row. Only a pair whose result changed is written. A pair no longer produced is marked superseded, never deleted. |
 | Your decisions stay | A run never changes a pair a person approved or rejected. If a product of such a pair later changes brand, size, chemistry, pack count or line, the pair is flagged "look again" and returns to the review queue with what changed. |

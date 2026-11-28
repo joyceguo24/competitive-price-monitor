@@ -79,7 +79,8 @@ describe('loadPipelineStatus', () => {
       currentStage: 'extract',
       taskDone: 1,
       taskTotal: 3,
-      durationMs: 40,
+      // Ten on the first job and twenty so far on the second: the ten between them were not worked.
+      durationMs: 30,
     })
 
     expect(load(FIXED_NOW + 50)?.isCancelling).toBe(false)

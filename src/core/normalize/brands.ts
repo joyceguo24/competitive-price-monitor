@@ -99,13 +99,21 @@ const brandOpeningTitle = (title: string): Brand | null => {
 }
 
 /**
+ * What a retailer writes in the brand field when it names no brand, canonical
+ * text. It is not a brand of that name: two products so marked are not known
+ * to be one maker's, and neither is known to be another maker's than a named
+ * brand. Seen on Home Depot product pages (27 November 2026).
+ */
+const NO_BRAND_WORDS: ReadonlySet<string> = new Set(['unbranded'])
+
+/**
  * The brand field first; without one, a known brand that opens the title.
  * A brand named later in a title is usually the device a battery fits
  * ("Battery for Motorola …"), so it is not read.
  */
 export function resolveBrand(brandRaw: string | null, title: string): BrandFound {
   const given = canonicalizeText(brandRaw ?? '')
-  if (given !== '') {
+  if (given !== '' && !NO_BRAND_WORDS.has(given)) {
     const known = BRAND_BY_ALIAS.get(given)
     return known === undefined ? { value: given, source: 'structured_data', is_known: false } : { value: known.key, source: 'structured_data', is_known: true }
   }
