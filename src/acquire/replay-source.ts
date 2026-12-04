@@ -35,10 +35,10 @@ export function createReplaySource(lookup: (request: SourceRequest, timesAsked: 
  * The same source with each answer held back, as an answer from the network
  * is. A wait that is told to stop rejects, as a call that is told to stop does.
  */
-export function withDelay(source: Source, delayMs: number): Source {
+export function withDelay<R extends SourceResponse>(source: Readonly<{ fetch: (request: SourceRequest, signal: AbortSignal) => Promise<R> }>, delayMs: number): Readonly<{ fetch: (request: SourceRequest, signal: AbortSignal) => Promise<R> }> {
   if (delayMs <= 0) return source
   return Object.freeze({
-    fetch: async (request: SourceRequest, signal: AbortSignal): Promise<SourceResponse> => {
+    fetch: async (request: SourceRequest, signal: AbortSignal): Promise<R> => {
       await delay(delayMs, undefined, { signal })
       return source.fetch(request, signal)
     },

@@ -15,14 +15,18 @@ import type { StageResult } from '@/pipeline/stage'
 import { createProviderConnector, createStageHandlers } from '@/pipeline/stages/handlers'
 import { createStageHarness, LOWES_STORE, sheetText, type StageHarness } from './stage-helpers'
 
-const REPLAY_DIR = 'tests/fixtures/replay/homedepot'
+const REPLAY_DIR = 'tests/fixtures/replay'
+/** Home Depot's saved responses: the replay folder holds one folder per retailer, named by its slug. */
+const HOME_DEPOT_REPLAY = `${REPLAY_DIR}/homedepot`
 const never = new AbortController().signal
 /** Every step of a run over the 77-item sheet takes about two seconds alone, and several times that beside the whole suite with coverage on. */
 const WHOLE_RUN_TIMEOUT_MS = 30_000
+/** Reading the whole made-up sheet (231 rows, each checked on its own) takes about 4 seconds alone, more under coverage on a busy machine. */
+const WHOLE_SHEET_TIMEOUT_MS = 20_000
 
 describe('folder replay source', () => {
   it('answers a request from the saved response that was asked the same thing, whatever the store or page size', async () => {
-    const source = createDirectoryReplaySource(REPLAY_DIR)
+    const source = createDirectoryReplaySource(HOME_DEPOT_REPLAY)
     const listing = await source.fetch({ url: 'serpapi:home_depot?delivery_zip=10451&nao=0&ps=24&q=batteries&store_id=6891' }, never)
     expect(JSON.parse(listing.body).products).toHaveLength(3)
     const product = await source.fetch({ url: 'serpapi:home_depot_product?product_id=100232088&store_id=1' }, never)
@@ -30,7 +34,7 @@ describe('folder replay source', () => {
   })
 
   it('has no answer for another page, another search or another product', async () => {
-    const source = createDirectoryReplaySource(REPLAY_DIR)
+    const source = createDirectoryReplaySource(HOME_DEPOT_REPLAY)
     for (const url of [
       'serpapi:home_depot?nao=24&q=batteries',
       'serpapi:home_depot?nao=0&q=AA%20batteries',
@@ -139,7 +143,7 @@ describe('stage handlers', () => {
     expect(await handlers.acquire(harness.context(lowesJob))).toMatchObject({ status: 'succeeded', stats: { files_new: 1 } })
     const extractJob = harness.jobOf(lowesJob.pipelineRunId, 'extract', harness.lowes)
     expect(await handlers.extract(harness.context(extractJob))).toMatchObject({ status: 'succeeded', stats: { rows_imported: 231 } })
-  })
+  }, WHOLE_SHEET_TIMEOUT_MS)
 
   it('keeps a collect job that names no retailer as a placeholder, and runs every later step for real', async () => {
     const handlers = createStageHandlers({ db: harness.database.db, env: env(), log: silentLogger, now: harness.now })

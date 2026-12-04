@@ -45,6 +45,21 @@ describe('loadPipelineStatus', () => {
     expect(load()?.setup).toEqual({ isReady: true, issues: [] })
   })
 
+  it('asks no store of a retailer read from its own site, and names where each retailer\'s prices come from, ours first', () => {
+    const fleetFarm = createTestDatabase()
+    try {
+      seedDatabase(fleetFarm.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })
+      const status = loadPipelineStatus(fleetFarm.db, 'batteries', FIXED_NOW, HISTORY)
+      expect(status?.setup).toEqual({ isReady: true, issues: [] })
+      expect(status?.sources).toEqual([
+        { name: 'Fleet Farm', role: 'self', acquireMode: 'direct', storeId: null },
+        { name: 'The Home Depot', role: 'competitor', acquireMode: 'api', storeId: '4928' },
+      ])
+    } finally {
+      fleetFarm.destroy()
+    }
+  })
+
   it('reports a switched-off category, missing entry points and no retailers', () => {
     const categories = createCategoryRepository(database.db)
     categories.setActive(categories.findBySlug('batteries')?.id ?? 0, false, FIXED_NOW)

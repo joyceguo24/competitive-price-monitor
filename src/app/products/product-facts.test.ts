@@ -28,6 +28,7 @@ const product = (overrides: Partial<ProductDetail> = {}): ProductDetail => ({
   lastSeenAt: LAST_SEEN,
   detailsFetchedAt: null,
   isHandEntered: false,
+  isFromOwnSite: false,
   history: [],
   ...overrides,
 })

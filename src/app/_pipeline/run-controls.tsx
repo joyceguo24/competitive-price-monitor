@@ -41,6 +41,7 @@ export function RunControls({ status, calls }: Readonly<{ status: DashboardStatu
             isPending={isStarting}
             workerRunning={status.workerRunning}
             calls={calls}
+            sources={status.sources}
           />
         </>
       )}

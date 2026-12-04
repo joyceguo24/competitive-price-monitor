@@ -18,6 +18,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+    // No test reaches the network: the global fetch refuses every call.
+    setupFiles: ['tests/setup/no-network.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts', 'src/config/**/*.ts', 'src/db/**/*.ts', 'src/pipeline/**/*.ts', 'src/lib/**/*.ts'],

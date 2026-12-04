@@ -88,6 +88,8 @@ export type ProductDetail = ProductRow &
     detailsFetchedAt: number | null
     /** True when the retailer's prices are typed into a price sheet rather than collected. */
     isHandEntered: boolean
+    /** True when the prices were read from the retailer's own product pages. */
+    isFromOwnSite: boolean
     /** Current observations, newest first. */
     history: readonly PriceHistoryRow[]
   }>
@@ -269,6 +271,7 @@ export function loadProductDetail(executor: Executor, productId: number, history
   if (row === undefined || product === undefined) return null
   const warnings = createSheetImportRepository(executor)
   const raw = product.rawAttributes === null ? null : parseJsonColumn(rawAttributesSchema, product.rawAttributes, 'products.raw_attributes')
+  const mode = createRetailerRepository(executor).findById(product.retailerId)?.acquireMode
   return {
     ...toRow(row),
     url: product.url,
@@ -281,7 +284,8 @@ export function loadProductDetail(executor: Executor, productId: number, history
     firstSeenAt: product.firstSeenAt,
     lastSeenAt: product.lastSeenAt,
     detailsFetchedAt: product.detailsFetchedAt,
-    isHandEntered: createRetailerRepository(executor).findById(product.retailerId)?.acquireMode === 'import',
+    isHandEntered: mode === 'import',
+    isFromOwnSite: mode === 'direct',
     history: createPriceObservationRepository(executor)
       .findCurrentByProduct(productId, historyLimit)
       .map((row) => ({

@@ -6,7 +6,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { buttonVariants } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { cn } from '@/lib/utils'
+import type { PriceSource } from '@/db/queries/pipeline-status'
 import { type CallFacts, callFactsText } from './call-facts-text'
+import { collectingText, spendsPaidCalls } from './sources-text'
 import { RUN_HEADING_ID } from './types'
 
 type StartRunDialogProps = Readonly<{
@@ -19,6 +21,8 @@ type StartRunDialogProps = Readonly<{
   isPending: boolean
   workerRunning: boolean
   calls: CallFacts
+  /** The retailers the run collects from, ours first. */
+  sources: readonly PriceSource[]
 }>
 
 /**
@@ -27,7 +31,7 @@ type StartRunDialogProps = Readonly<{
  * run does and costs, and that it waits when no worker is running. Without
  * scripts the button does nothing: this is a tool for one laptop's browser.
  */
-export function StartRunDialog({ label, categoryName, formId, isDisabled, isPending, workerRunning, calls }: StartRunDialogProps) {
+export function StartRunDialog({ label, categoryName, formId, isDisabled, isPending, workerRunning, calls, sources }: StartRunDialogProps) {
   const [isOpen, setIsOpen] = useState(false)
   // Whether this opening of the dialog started the run: the button that opened it is then gone, so the focus goes to the run instead.
   const startedRef = useRef(false)
@@ -56,7 +60,7 @@ export function StartRunDialog({ label, categoryName, formId, isDisabled, isPend
           <div className="flex flex-col gap-1.5">
             <AlertDialog.Title className="text-base font-semibold">Start a new run for {categoryName}?</AlertDialog.Title>
             <AlertDialog.Description className="text-sm text-pretty text-muted-foreground">
-              The run reads Lowe&apos;s price sheets and asks the data API for Home Depot prices, then matches, compares and recommends. The calls are paid for.
+              The run {collectingText(sources)}, then matches, compares and recommends.{spendsPaidCalls(sources) ? ' The data API calls are paid for.' : ''}
             </AlertDialog.Description>
           </div>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">

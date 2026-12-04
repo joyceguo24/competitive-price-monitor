@@ -15,8 +15,8 @@ export { AVAILABILITIES, PRICE_STATUSES } from '../../core/prices/price-fact'
  */
 
 export const RETAILER_ROLES = ['self', 'competitor'] as const
-/** `api`: a data provider's API. `import`: a hand-entered file. */
-export const ACQUIRE_MODES = ['api', 'import'] as const
+/** `api`: a data provider's API. `import`: a hand-entered file. `direct`: the retailer's own pages, read politely (decision 21). */
+export const ACQUIRE_MODES = ['api', 'import', 'direct'] as const
 export const SELLER_TYPES = ['first_party', 'third_party', 'unknown'] as const
 export const PRODUCT_STATUSES = ['active', 'delisted'] as const
 export const SNAPSHOT_KINDS = ['listing', 'detail'] as const

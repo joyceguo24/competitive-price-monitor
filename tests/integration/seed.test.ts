@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DbError } from '@/db/errors'
 import { createCategoryRepository } from '@/db/repositories/categories'
+import { createProductRepository } from '@/db/repositories/products'
 import { createRetailerCategoryRepository } from '@/db/repositories/retailer-categories'
 import { createRetailerRepository } from '@/db/repositories/retailers'
 import { createStrategyConfigRepository } from '@/db/repositories/strategy-configs'
@@ -79,6 +81,10 @@ describe('seedDatabase', () => {
       .findAll()
       .flatMap((retailer) => retailer.allowedHosts)
     expect(hosts).toEqual(['serpapi.com'])
+    // With Fleet Farm as ours, its own site is added, and still neither Lowe's nor Home Depot.
+    seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })
+    const withFleetFarm = createRetailerRepository(database.db).findAll().flatMap((retailer) => retailer.allowedHosts)
+    expect(withFleetFarm.toSorted()).toEqual(['serpapi.com', 'www.fleetfarm.com'])
   })
 
   it('sets the Lowe\'s store when one is given, and changes nothing when seeded again with the same one', () => {
@@ -92,5 +98,71 @@ describe('seedDatabase', () => {
     // The store lives in the environment file: seeding without it takes it away again.
     expect(seedDatabase(database.db, FIXED_NOW + 2)).toMatchObject({ updated: 1 })
     expect(retailerRepository.findBySlug('lowes')?.storeId).toBeNull()
+  })
+
+  describe('with Fleet Farm as ours (decision 21)', () => {
+    it('loads Fleet Farm, read from its own site, and the Home Depot store in its market', () => {
+      expect(seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 14, updated: 0, unchanged: 0 })
+      const retailers = createRetailerRepository(database.db)
+      expect(retailers.findAll().map((retailer) => retailer.slug)).toEqual(['fleetfarm', 'homedepot'])
+      expect(retailers.findBySlug('fleetfarm')).toMatchObject({
+        role: 'self',
+        acquireMode: 'direct',
+        allowedHosts: ['www.fleetfarm.com'],
+        storeId: null,
+        pacing: { min_delay_ms: 5_000, max_pages_per_query: 250 },
+        isActive: true,
+      })
+      expect(retailers.findBySlug('homedepot')).toMatchObject({ storeId: '4928', storeZip: '54915' })
+      const entries = createRetailerCategoryRepository(database.db).findByRetailer(retailers.findBySlug('fleetfarm')?.id ?? 0)
+      expect(entries.map((entry) => entry.entryUrl)).toEqual(['https://www.fleetfarm.com/sitemap.xml'])
+      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
+    })
+
+    it('refuses to pin another Home Depot store over prices on file for the first one', () => {
+      seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })
+      const homeDepot = createRetailerRepository(database.db).findBySlug('homedepot')
+      const product = createProductRepository(database.db).upsertFromListing(
+        { retailerId: homeDepot?.id ?? 0, categoryId: null },
+        { externalId: '100', title: 'AA 4 Pack', url: 'https://www.homedepot.com/p/100', brandRaw: null, modelRaw: null, imageUrl: null, rating: null, reviewCount: null },
+        FIXED_NOW,
+      )
+      database.sqlite.prepare("insert into snapshots (retailer_id, kind, url, path, content_hash, byte_size, captured_at, capture_mode) values (?, 'listing', 'x', 'x', 'h', 1, ?, 'api')").run(homeDepot?.id, FIXED_NOW)
+      database.sqlite
+        .prepare("insert into price_observations (product_id, snapshot_id, extractor_version, observed_at, page_kind, price_cents, price_status, store_id) values (?, 1, 1, ?, 'listing', 499, 'ok', '4928')")
+        .run(product.id, FIXED_NOW)
+      expect(() => seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm', homeDepotStore: { id: '6891', zip: '10451' } })).toThrow(/holds The Home Depot prices for store 4928/)
+      expect(createRetailerRepository(database.db).findBySlug('homedepot')?.storeId).toBe('4928')
+      // The same store again is no change, and is fine.
+      expect(seedDatabase(database.db, FIXED_NOW + 2, { selfRetailer: 'fleetfarm' })).toMatchObject({ unchanged: 14 })
+    })
+
+    it('pins another Home Depot store when one is given', () => {
+      seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm', homeDepotStore: { id: '6891', zip: '10451' } })
+      expect(createRetailerRepository(database.db).findBySlug('homedepot')).toMatchObject({ storeId: '6891', storeZip: '10451' })
+    })
+
+    it('switches off a retailer that was ours and holds no product', () => {
+      seedDatabase(database.db, FIXED_NOW)
+      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toMatchObject({ inserted: 2 })
+      const retailers = createRetailerRepository(database.db)
+      expect(retailers.findBySlug('lowes')?.isActive).toBe(false)
+      expect(retailers.findBySlug('fleetfarm')?.isActive).toBe(true)
+    })
+
+    it('refuses to add a second retailer as ours to a database that holds the first one\'s products', () => {
+      seedDatabase(database.db, FIXED_NOW)
+      const lowes = createRetailerRepository(database.db).findBySlug('lowes')
+      createProductRepository(database.db).upsertFromSheet(
+        { retailerId: lowes?.id ?? 0, categoryId: null },
+        { externalId: 'SIM-1', title: 'AA 4 Pack', url: 'https://example.invalid/1', brandRaw: null, modelRaw: null, upc: null, isSimulated: true },
+        FIXED_NOW,
+        FIXED_NOW,
+      )
+      const before = dump(database)
+      expect(() => seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toThrow(DbError)
+      expect(() => seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toThrow(/holds Lowe's prices as ours/)
+      expect(dump(database)).toEqual(before)
+    })
   })
 })

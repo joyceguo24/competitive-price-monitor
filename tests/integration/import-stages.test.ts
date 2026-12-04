@@ -14,6 +14,8 @@ import { createStageHarness, LOWES_STORE, type SheetCells, sheetText, type Stage
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SIMULATED_SHEET = 'data/simulated/lowes-batteries-simulated.csv'
+/** Reading the whole made-up sheet (231 rows, each checked on its own) takes about 4 seconds alone, more under coverage on a busy machine. */
+const WHOLE_SHEET_TIMEOUT_MS = 20_000
 const noon = (date: string): number => Date.parse(`${date}T12:00:00Z`)
 
 describe('price-sheet import', () => {
@@ -482,7 +484,7 @@ describe('price-sheet import', () => {
     expect(observations().filter((row) => row.isPromo)).toHaveLength(17)
     // Made-up sheets are archived apart from real ones.
     expect(db().select().from(snapshotTable).all()[0].path).toMatch(/^lowes-simulated\/\d{4}-\d{2}\/listing-[0-9a-f]{64}\.csv$/)
-  })
+  }, WHOLE_SHEET_TIMEOUT_MS)
 
   it('turns away a real-looking row in the simulated sheet, and marks whatever it imports as made up', async () => {
     harness.setStore(harness.lowes, null)

@@ -14,8 +14,23 @@ describe('loadEnv', () => {
       serpApiMonthlyCallBudget: 250,
       acquireReplayDelayMs: 0,
       lowesImportSource: 'folder',
+      selfRetailer: 'fleetfarm',
       simulationSeed: 20261124,
     })
+  })
+
+  it('reads whose prices are ours, and refuses a retailer it does not know', () => {
+    expect(loadEnv({ SELF_RETAILER: 'lowes' }).selfRetailer).toBe('lowes')
+    expect(loadEnv({ SELF_RETAILER: ' ' }).selfRetailer).toBe('fleetfarm')
+    expect(() => loadEnv({ SELF_RETAILER: 'walmart' })).toThrow(EnvError)
+  })
+
+  it('reads a Home Depot store to pin only with its zip code, and only as digits', () => {
+    expect(loadEnv({ HOMEDEPOT_STORE_ID: '6891', HOMEDEPOT_STORE_ZIP: '10451' }).homeDepotStore).toEqual({ id: '6891', zip: '10451' })
+    expect(loadEnv({ HOMEDEPOT_STORE_ID: '', HOMEDEPOT_STORE_ZIP: '' }).homeDepotStore).toBeUndefined()
+    for (const values of [{ HOMEDEPOT_STORE_ID: '6891' }, { HOMEDEPOT_STORE_ZIP: '10451' }, { HOMEDEPOT_STORE_ID: 'x1', HOMEDEPOT_STORE_ZIP: '10451' }, { HOMEDEPOT_STORE_ID: '6891', HOMEDEPOT_STORE_ZIP: '1045' }]) {
+      expect(() => loadEnv(values), JSON.stringify(values)).toThrow(EnvError)
+    }
   })
 
   it('reads how long a saved response takes to arrive, and refuses a wait that is not sensible', () => {

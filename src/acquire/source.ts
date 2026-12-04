@@ -28,8 +28,12 @@ export type SourceErrorCode =
   | 'transient'
   /** The request would go to a host this retailer is not allowed to call. */
   | 'host_not_allowed'
-  /** No saved response exists for this request (replay source only). */
+  /** The page does not exist (HTTP 404 or 410), or no saved response exists for this request (replay source). */
   | 'not_found'
+  /** A site read directly refused us: HTTP 401, 403 or 429, or a bot check or waiting room. Never retried. */
+  | 'refused'
+  /** The page sends the request where it may not go: another host or port, or a page robots.txt closes. Not followed. */
+  | 'redirected_away'
 
 export class SourceError extends Error {
   readonly code: SourceErrorCode

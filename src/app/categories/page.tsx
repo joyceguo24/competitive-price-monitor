@@ -13,7 +13,7 @@ import { ActiveToggle, PriorityForm } from './category-controls'
 
 export const metadata: Metadata = { title: 'Categories' }
 
-const SOURCE_LABELS = { api: 'Data API', import: 'Hand-entered file' } as const
+const SOURCE_LABELS = { api: 'Data API', import: 'Hand-entered file', direct: 'Its own website' } as const
 const ROLE_LABELS = { self: 'Us', competitor: 'Competitor' } as const
 /** The first column starts where its heading does; each level below the top is indented by as much again. */
 const BASE_INDENT_REM = 1.25
@@ -39,7 +39,10 @@ function RetailerTable({ retailers }: Readonly<{ retailers: CategoryOverview['re
                 <Badge tone={retailer.role === 'self' ? 'accent' : 'outline'}>{ROLE_LABELS[retailer.role]}</Badge>
               </Td>
               <Td>{SOURCE_LABELS[retailer.acquireMode]}</Td>
-              <Td className="tabular-nums">{retailer.storeId ?? <span className="text-warning-text">Not set</span>}</Td>
+              <Td className="tabular-nums">
+                {/* A site read directly gives its online price and names no store: nothing is missing. */}
+                {retailer.storeId ?? (retailer.acquireMode === 'direct' ? <span className="text-muted-foreground">Online price</span> : <span className="text-warning-text">Not set</span>)}
+              </Td>
             </tr>
           ))}
         </tbody>

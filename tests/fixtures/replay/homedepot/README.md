@@ -1,6 +1,6 @@
 # Saved Home Depot responses for the browser tests
 
-The browser tests run the real collection and parsing steps against these files instead of the network (`ACQUIRE_REPLAY_DIR`).
+The browser tests run the real collection and parsing steps against these files instead of the network. `ACQUIRE_REPLAY_DIR` names the folder above this one; each retailer answers from the folder named by its slug.
 
 - `search-batteries-page-1.json`: three products taken unchanged from a real store 6891 search response saved by the feasibility spike, presented as a complete one-page result.
 - `product-100232088.json`: a real product response, unchanged.

@@ -106,8 +106,8 @@ export function queueReparse(db: Db, runId: number, now: number): readonly Job[]
     const steps = run.config.plan.flatMap((step, planIndex) => {
       if (step.stage !== 'extract' || step.retailerId === null) return []
       const retailer = retailers.findById(step.retailerId)
-      // A price sheet is imported once, by its content: only responses from a data API are parsed again.
-      if (retailer?.acquireMode !== 'api') return []
+      // A price sheet is imported once, by its content: only responses fetched from a data API or a retailer's own site are parsed again.
+      if (retailer === null || retailer.acquireMode === 'import') return []
       const hasArchive = tasks.findByRun(runId, retailer.id).some((task) => task.status === 'done')
       return hasArchive ? [{ stage: step.stage, retailerId: retailer.id, planIndex }] : []
     })

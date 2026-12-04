@@ -1,7 +1,7 @@
 # Pricing Intelligence Agent — Requirements & Discovery Doc
 
-> **Status:** Revision 2.3 — Phase 0 scope and decisions are fixed, and every build step, P0.0 to P0.8, is built (the last on 2026-11-27). Phase 0 is not closed: the Lowe's side has only run on made-up prices, and exit criterion 3 still needs a person. See "Where Phase 0 stands" in Section 10. Revision 2.3 narrowed decision #15 and added one hold. Both changes are Claude's. On 2026-11-28 Joyce asked whether they should go back and left the choice to Claude, which kept both (Section 11, #15).
-> **Last Updated:** 2026-11-28
+> **Status:** Revision 2.4 — Fleet Farm replaced Lowe's as "us" on 2026-12-03 (decision #21), read from its own product pages, against Home Depot store 4928 in East Appleton, Wisconsin; the first run with real prices on both sides ended on 2026-12-04. Every build step, P0.0 to P0.8, is built. Phase 0 is not closed: exit criterion 3 still needs a person's audit of the matches. Revision 2.3 narrowed decision #15 and added one hold; both changes are Claude's, kept on 2026-11-28 when Joyce left the choice to Claude (Section 11, #15).
+> **Last Updated:** 2026-12-04
 > **Owner:** Joyce
 > **Design doc:** [Engineering Design & Implementation Plan](https://claude.ai/artifact/LMqwjFQXjCJN9dPv18pmF4)
 
@@ -564,7 +564,7 @@ Gate: Phase 1 is not planned in detail until Phase 0 has met its exit criteria. 
 
 ## 11. Decisions
 
-Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change. Row 15 was narrowed on 2026-11-27 by Claude, not by Joyce. On 2026-11-28 she asked whether it should go back and told Claude to do what it thought best; Claude kept it. The row says so.
+Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change. Row 21 was decided by Joyce on 2026-12-03; the Home Depot store it names is Claude's choice, and the row says so. Row 15 was narrowed on 2026-11-27 by Claude, not by Joyce. On 2026-11-28 she asked whether it should go back and told Claude to do what it thought best; Claude kept it. The row says so.
 
 | # | Decision | Options | Status | Resolution |
 |---|----------|---------|--------|------------|
@@ -588,12 +588,13 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 | 18 | Scheduling | Cron / Manual | **DECIDED** | Manual trigger in Phase 0 |
 | 19 | Where Lowe's data comes from | Automated / Saved pages / Hand-entered / Different retailer | **DECIDED** 2026-11-23 | Hand-entered CSV sample of 60–100 in-scope batteries, refreshed weekly by Joyce. No tool reads lowes.com. Reason: Lowe's Terms prohibit automated retrieval and the site blocks it. Twelve other retailers were checked as replacements; none was usable for same-product battery matching (Section 4.1, findings note) |
 | 20 | Home Depot collection | Own scraper / Data API / Saved pages / Hand-entered | **DECIDED** 2026-11-24 | A third-party data API: **SerpApi**, free plan (250 searches a month), pinned to store 6891 (Bronx Terminal). No manual step. Our own script-driven browser was tried once and refused by Home Depot, and under #12 we do not hide automation. Tested with four calls (findings note, Finding 6): store-level prices, model numbers, UPCs and pack quantities are returned. SerpApi collects from homedepot.com itself, without Home Depot's stated permission; Joyce accepted that trade-off |
+| 21 | Whose prices are "ours" | Hand-entered Lowe's sheet / Fleet Farm's own pages / Neither | **DECIDED** 2026-12-03 by Joyce ("use fleet farm and compare with home depot instead of lowes") | **Fleet Farm** takes Lowe's seat, read from its own product pages. Of 26 retailers checked (findings note, Findings 3 and 7) it is the only one whose terms ban no automated access, whose `robots.txt` allows the pages, that answers a plain request sent under an honest name, and that sells name-brand batteries. A run reads `robots.txt`, the sitemap (again once a week) and about 150 battery pages, one request every 5 seconds under `price-research-check/0.1`; the first refusal or bot check stops it and leaves the site alone for a day, and nothing is retried around it (#12). The price is the site's online price; its pages name no store. Fleet Farm's licence is for "personal, noncommercial use", which fits this private tool. **Home Depot is pinned to store 4928 (East Appleton, WI 54915)**, in Fleet Farm's home market, rather than the Bronx: Claude's choice on 2026-12-03, since Home Depot prices differ by store and Fleet Farm trades in the Upper Midwest only; another store is pinned with `HOMEDEPOT_STORE_ID` and `HOMEDEPOT_STORE_ZIP` on a new database. Lowe's stays possible with `SELF_RETAILER=lowes`, on a database of its own: real and made-up "us" prices never share one, so the database of 22 November to 3 December, with the made-up Lowe's sheet, is kept in `data/archive/` |
 
 ### Still Open
 
 | # | Item | Who | Needed by |
 |---|------|-----|-----------|
-| A | Stores (#8). Home Depot: Bronx Terminal, store 6891, zip 10451 (settled). Lowe's: the store she reads prices for, to be named when she starts the CSV | Joyce | P0.4 |
+| A | Stores (#8). With Fleet Farm as ours (#21): its online price, and Home Depot store 4928, East Appleton, WI (Claude's choice). With Lowe's: Home Depot store 6891, Bronx Terminal, and the Lowe's store she reads prices for | Joyce | P0.4 |
 | B | ~~Read both Terms of Use pages~~ Done 2026-11-23; outcome is decisions #19 and #20 | — | — |
 | C | App at the repository root or in a subdirectory. Default if nothing is said: repository root | Joyce | P0.1 |
 | D | ~~How Home Depot data comes in~~ Done 2026-11-24: SerpApi (#20) | — | — |
@@ -723,3 +724,15 @@ Made the same day as revision 2.2, after run 4. **Both changes are Claude's.** C
 | Run 4 under Match | 25 cuts, 28 rises, 24 holds; +$138.80 a week | 13 cuts, 23 rises, 41 holds; +$238.21 a week | Compared again under the new settings; no call was made |
 | Run 4 under Beat by 5% | 39 cuts, 22 rises, 16 holds; −$499.52 a week | 26 cuts, 18 rises, 33 holds; −$318.93 a week | As above |
 | Status of #15 | DECIDED by Joyce | Narrowed by Claude on 2026-11-27 and kept on 2026-11-28, when Joyce left the choice to Claude | A decision the owner confirmed does not change without a record of who changed it |
+
+### Revision 2.4 — 2026-12-03
+
+Joyce chose Fleet Farm as "us" in place of Lowe's: "use fleet farm and compare with home depot instead of lowes, replace data with real ones we can scrape from the website". She also allowed one Home Depot collection through SerpApi for the first run.
+
+| Area | Revision 2.3 | Revision 2.4 | Why |
+|------|--------------|--------------|-----|
+| Whose prices are "us" (#19, #21) | Lowe's, from a hand-entered sheet; only a made-up sheet was ever entered | Fleet Farm, read from its own product pages; Lowe's stays possible with `SELF_RETAILER=lowes` on a database of its own | Lowe's cannot be read automatically, and no real sheet was entered. Fleet Farm is the only one of 26 retailers checked that allows honest automated collection (findings note, Finding 7) |
+| Our own collector (#1, #12) | None: "no scraper of our own at all" | One, for Fleet Farm only: `robots.txt` honoured, one request every 5 seconds, an honest user agent, the first refusal stops it and nothing is retried | Fleet Farm's terms ban no automated access and its site answers plain requests. #12 holds as it stood: nothing is hidden |
+| Home Depot store (#8, open item A) | 6891, Bronx Terminal | 4928, East Appleton, WI 54915: Claude's choice | Home Depot prices differ by store, and Fleet Farm trades in the Upper Midwest only. The Bronx store stays the one for the Lowe's mode |
+| The database | Real Home Depot runs 1 to 4 beside the made-up Lowe's sheet | A fresh one; the old one is kept in `data/archive/` | Real and made-up "us" prices never share a database |
+

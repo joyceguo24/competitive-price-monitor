@@ -12,15 +12,24 @@ export const LLM_MODELS = ['claude-opus-5-5', 'claude-haiku-5-5'] as const
 export const IMPORT_SOURCES = ['folder', 'simulated'] as const
 export type ImportSource = (typeof IMPORT_SOURCES)[number]
 
+/**
+ * Whose prices are "ours" in this database (decision 21). `fleetfarm`: Fleet
+ * Farm, read from its own site. `lowes`: Lowe's, from hand-entered sheets.
+ * One database holds one; the seed refuses to add a second.
+ */
+export const SELF_RETAILERS = ['fleetfarm', 'lowes'] as const
+export type SelfRetailer = (typeof SELF_RETAILERS)[number]
+
 const LOWES_STORE_NUMBER = /^\d{1,6}$/
+const HOME_DEPOT_STORE = /^\d{1,6}$/
+const ZIP_CODE = /^\d{5}$/
 const MAX_LLM_RUN_CAP_USD = 100
 const MAX_DETAIL_CALLS_PER_RUN = 250
 const MAX_REPLAY_DELAY_MS = 60_000
 
-const optionalSecret = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  z.string().trim().min(1).optional(),
-)
+const blankAsMissing = (value: unknown): unknown => (typeof value === 'string' && value.trim() === '' ? undefined : value)
+
+const optionalSecret = z.preprocess(blankAsMissing, z.string().trim().min(1).optional())
 
 const envSchema = z.object({
   DATABASE_PATH: z.string().trim().min(1).default('data/pricing.db'),
@@ -42,7 +51,14 @@ const envSchema = z.object({
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
     z.enum(IMPORT_SOURCES).default('folder'),
   ),
+  SELF_RETAILER: z.preprocess(blankAsMissing, z.enum(SELF_RETAILERS).default('fleetfarm')),
+  /** Pins the Home Depot store in place of the seeded one; the browser tests use it for their saved responses. */
+  HOMEDEPOT_STORE_ID: z.preprocess(blankAsMissing, z.string().trim().regex(HOME_DEPOT_STORE).optional()),
+  HOMEDEPOT_STORE_ZIP: z.preprocess(blankAsMissing, z.string().trim().regex(ZIP_CODE).optional()),
   SIMULATION_SEED: z.coerce.number().int().nonnegative().default(20261124),
+}).refine((values) => (values.HOMEDEPOT_STORE_ID === undefined) === (values.HOMEDEPOT_STORE_ZIP === undefined), {
+  message: 'Set both or neither',
+  path: ['HOMEDEPOT_STORE_ZIP'],
 })
 
 export type AppEnv = Readonly<{
@@ -55,13 +71,17 @@ export type AppEnv = Readonly<{
   serpApiMonthlyCallBudget: number
   /** Overrides the default cap on product calls per run. */
   serpApiMaxDetailCallsPerRun: number | undefined
-  /** When set, collection answers from saved responses in this folder instead of the network. */
+  /** When set, collection answers from saved responses instead of the network: each retailer's from `<folder>/<retailer slug>/`. */
   acquireReplayDir: string | undefined
   /** How long each saved response takes to arrive, in milliseconds, so a replayed run lasts long enough to watch and to cancel. Live calls are untouched. */
   acquireReplayDelayMs: number
   /** The Lowe's store the hand-entered prices are read from. Applied to the database by the seed. */
   lowesStoreNumber: string | undefined
   lowesImportSource: ImportSource
+  /** Whose prices are ours in this database. */
+  selfRetailer: SelfRetailer
+  /** The Home Depot store to pin, when it is not the seeded one. */
+  homeDepotStore: Readonly<{ id: string; zip: string }> | undefined
   simulationSeed: number
 }>
 
@@ -96,6 +116,11 @@ export function loadEnv(source: Readonly<Record<string, string | undefined>> = p
     acquireReplayDelayMs: values.ACQUIRE_REPLAY_DELAY_MS,
     lowesStoreNumber: values.LOWES_STORE_NUMBER,
     lowesImportSource: values.LOWES_IMPORT_SOURCE,
+    selfRetailer: values.SELF_RETAILER,
+    homeDepotStore:
+      values.HOMEDEPOT_STORE_ID === undefined || values.HOMEDEPOT_STORE_ZIP === undefined
+        ? undefined
+        : Object.freeze({ id: values.HOMEDEPOT_STORE_ID, zip: values.HOMEDEPOT_STORE_ZIP }),
     simulationSeed: values.SIMULATION_SEED,
   })
 }

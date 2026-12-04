@@ -1,12 +1,24 @@
 # Pricing Intelligence
 
-A local tool that compares Lowe's battery prices with The Home Depot's and recommends price changes. Single user, runs on one laptop.
+A local tool that compares our battery prices with The Home Depot's and recommends price changes. Single user, runs on one laptop.
+
+"Our" prices are **Fleet Farm's**, read from its own product pages (decision 21 of `REQUIREMENTS.md`, 3 December 2026), compared with Home Depot store 4928 in East Appleton, Wisconsin. Until then they were Lowe's, typed into price sheets; that mode remains (`SELF_RETAILER=lowes`), and the database of that time, which held a made-up Lowe's sheet, is kept in `data/archive/`.
 
 - What it must do: [`REQUIREMENTS.md`](REQUIREMENTS.md)
 - How it is built, and the build order: the engineering design doc (linked from `REQUIREMENTS.md`)
 - What the feasibility spike found: [`docs/spike/P0.0-findings.md`](docs/spike/P0.0-findings.md)
 
 ## Status
+
+**3–4 December 2026: Fleet Farm in Lowe's seat (decision 21), and the first run on real prices on both sides.** A fresh database (`data/pricing.db`) holds Fleet Farm as ours and Home Depot store 4928 (East Appleton, WI). Its run 1, started from the command line on the evening of 3 December, took 22 minutes:
+
+- **Fleet Farm:** 182 requests (robots.txt, the sitemap's index and 30 files, 150 product pages), one every 6 seconds, none refused, none failed. 150 products: 127 with a price, 4 sold in several variants at a price range, 19 whose pages carry no product data (not sold online). 140 are batteries we compare; 123 of them have every attribute, so the normalize step ends "Done, with gaps" (watch-battery codes, a size such as N or AAAA beside a brand, and rechargeable cells whose chemistry the name does not state stay incomplete: nothing is guessed).
+- **Home Depot:** 44 SerpApi calls (19 search pages, 25 product calls), every one answered for store 4928: 447 products, 149 of them batteries we compare. 422 product calls wait for later runs, at 25 a run.
+- **Matching:** 601 pairs: 31 the same item, 167 another pack size, 308 a comparable product of another brand, all accepted by rule, and 95 the rules could not settle, which wait for a person since the adjudicator is not connected. 34 more wait because a pack count was assumed or the normalizer saw a conflict.
+- **Compared:** 42 of our 140 products are compared with Home Depot (30%), 28 with the same item. We are cheaper on 23 and dearer on 19. The price index is **93.2**, and **88.4 on the same-item rows alone**: Fleet Farm's online prices sit below Home Depot's in-store prices in Appleton.
+- **Recommended** (costs still simulated): under Match, 9 cuts, 17 rises and 114 holds, for a simulated weekly margin of +$272.99; under Beat by 5%, 9 cuts, 15 rises and 116 holds, +$152.50. 67 holds under each rest on a match that is not the same item.
+
+Exit criterion 3 (a person's audit of the matches) is still open: 129 pairs wait for review, and the golden set has not been drawn in this database. The rest of this section describes the database of 22 November to 3 December, with made-up Lowe's prices, now kept in `data/archive/`.
 
 Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products), P0.6 (matching products), P0.7 (costs, comparing prices, recommending changes) and P0.8 (a second run, and hardening) are built: that is every step of Phase 0. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
@@ -100,6 +112,27 @@ The app has two processes. The **dashboard** shows pages and queues work. The **
 Only one worker works at a time. The working one holds a lease in the database and renews it every 10 seconds; every write it makes to a job is refused once it no longer holds the lease. If the worker is killed, the next one to start puts the interrupted job back in the queue (three attempts, then the job fails). A job that runs longer than 30 minutes is stopped and failed.
 
 The dashboard has no sign-in, so it listens on this computer only (`127.0.0.1`).
+
+## Collecting Fleet Farm prices
+
+Fleet Farm's prices are read from its own product pages (decision 21 of `REQUIREMENTS.md`, Finding 7 of the spike note). Its terms of use ban no automated access, its `robots.txt` allows the product pages and the sitemap, and its pages answer a plain request sent under the tool's own name. A run needs no key and spends nothing.
+
+| Rule | What happens |
+|---|---|
+| robots.txt | Read at the start of every run, and every request, and every redirect, is checked against it. A group for `price-research-check` (with or without its version) is ours; otherwise the `*` group applies. A `Crawl-delay` longer than the pace below is kept; one longer than 30 seconds stops the job rather than be ignored. A file that cannot be read (a server error, a timeout) stops the job before anything else is asked for; one that does not exist forbids nothing. |
+| Which pages | Fleet Farm's category listings load through `/api/`, which `robots.txt` closes, so the pages come from the sitemap: an index of 30 files listing about 140,000 product pages. A page whose address names a consumer battery is read; one that names a charger, a light, a vehicle or tool battery, or a fence energizer is passed by (`src/core/sources/fleetfarm-catalog.ts`). That picks about 150 pages; the normalizer's scope rules then set aside what is not a battery we compare. |
+| Sitemap | Read again once the last reading is a week old; a run in between uses the archived reading, so it makes about 150 requests rather than 180. |
+| Pace | One request at a time, at least 5 seconds after the last answer, under the user agent `price-research-check/0.1`. No cookies are kept and no request is disguised. A redirect is followed only within `www.fleetfarm.com`, on its standard port, to a page `robots.txt` allows; a page that redirects elsewhere, or that answers for another product, is noted as such and not kept. |
+| Size | A page is read as it arrives and dropped once it passes 5 MB unpacked, whatever size it declared. |
+| A refusal | HTTP 401, 403 or 429, a bot check or a waiting room stops the job at once, marks the run as waiting for a decision, and leaves Fleet Farm alone for a day. Nothing is retried around it. |
+| Failures | A page that is gone (404) is noted and the run carries on. After three requests in a row go unanswered (a timeout, a dropped connection, a server error) the job stops asking; the rest wait for a later run. |
+| Time | A job that has run for 25 minutes asks for nothing more and ends with what it has; the pages not read wait for a later run. A full run takes about 20 minutes. |
+| Price | The JSON-LD `Product` of each page: the online price, the stock, the barcode (GTIN), the model number and the brand. The pages name no store. A page that sells several variants at a low and a high price has no single price, and is recorded as a price range; a page with no product data is recorded as showing no price. |
+| Parser check | If fewer than 8 product pages in 10 carry product data, the job fails as `parser_drift` and writes nothing. A page the parser cannot cope with counts as unreadable and costs only itself. A page that has lost its product data leaves the barcode, brand and model on file as they were. |
+| Archive | Every answer is saved under `data/raw/fleetfarm/` before it is used, compressed, so a run can be parsed again with `npm run pipeline:reparse` without a request. |
+| Budget | Requests to Fleet Farm are never counted against the data API's monthly calls. |
+
+Fleet Farm's licence is for "personal, noncommercial use", which fits this private tool. Read its terms (fleetfarm.com, "Terms of Use", last updated 7 January 2022) and its `robots.txt` again before widening what is collected.
 
 ## Collecting Home Depot prices
 
@@ -279,6 +312,16 @@ How the dashboard behaves (2 December 2026):
 | Lists and tables | Tabs show their counts, a link shows a small spinner while its page loads, and long tables keep their headings in view. |
 | Simulated figures | Every figure that rests on made-up data carries a violet "Simulated" mark, kept apart from the orange of a warning. |
 
+Reworked on 3 December 2026 after reference screens of a price-intelligence product the owner chose:
+
+| Where | What |
+|---|---|
+| Every page | A blue palette, cards with a soft shadow, navy table headings in small capitals, and the current page marked in amber in the sidebar. Filter labels are small capitals. |
+| Compare | Under the figures: **Price per cell, by size**, a matrix of each size's average price per cell, ours beside the competitor's, the higher of each pair in deep blue and the lower in pale blue; **Average price per cell**, the same as bars, ours in blue and theirs in grey; **Where our prices sit**, how many products sit at each distance from the competitor's price, in 5% steps; and **Price spread**, one product beside every product of the competitor it was matched with, each priced for our pack size, with their average marked. A size in the matrix, or the **Size** pills above the table, narrows the table to that size. In the table, the higher of our price and theirs for our pack is shaded the same way. |
+| Recommendations | Our current price is tinted by what the strategy does to it (green for a rise, blue for a cut, grey for a hold), and the recommended price carries a green arrow up, a red arrow down or a yellow bar. |
+| Products | An opened product shows its price over its recent readings as a line, above the table of readings. A reading from Fleet Farm's own page says "Product page". |
+| Pipeline | "How a run works" and the start confirmation name where each retailer's prices come from, and the Home Depot store. |
+
 ### Comparing a run again
 
 `npm run pipeline:recompare -- <run number>` works an ended run out again without collecting anything. Use it after reviewing matches, editing the cost file, or changing a strategy. It uses the prices the run had, judged at the moment the run ended, with the matches and strategies as they are now, and it replaces the run's comparisons, recommendations and figures. It is refused once a person has decided one of the run's recommendations. If its cost step fails, the compare and recommend steps do nothing and what is on file stays.
@@ -322,11 +365,14 @@ Recommendations already on file keep the version they were worked out under, so 
 
 | Retailer | Source |
 |---|---|
-| The Home Depot | The SerpApi data API, store 6891 (Bronx Terminal). Needs `SERPAPI_KEY` in `.env.local`. |
-| Lowe's | A price sheet entered by hand, using `data/lowes-batteries-template.csv`, saved into `data/import/lowes/`. Needs `LOWES_STORE_NUMBER` in `.env.local`. |
+| Fleet Farm (ours, by default) | Its own product pages at www.fleetfarm.com, read as "Collecting Fleet Farm prices" above says. The site's online price; no store. Needs nothing in `.env.local`. |
+| The Home Depot | The SerpApi data API, pinned to the store in our retailer's market: 4928 (East Appleton, WI 54915) with Fleet Farm, 6891 (Bronx Terminal) with Lowe's. `HOMEDEPOT_STORE_ID` and `HOMEDEPOT_STORE_ZIP` pin another. Needs `SERPAPI_KEY` in `.env.local`. |
+| Lowe's (ours with `SELF_RETAILER=lowes`) | A price sheet entered by hand, using `data/lowes-batteries-template.csv`, saved into `data/import/lowes/`. Needs `LOWES_STORE_NUMBER` in `.env.local`. |
 | Costs and weekly units | Simulated. Drawn from `SIMULATION_SEED` and kept in `data/simulated/costs.batteries.csv`, which is not committed. No real cost is on file. |
 
-No code in this repository reads lowes.com or homedepot.com. `data/simulated/` holds made-up Lowe's rows for development; see its README.
+A database holds one retailer as ours and one Home Depot store: `npm run setup` refuses to add a second retailer as ours to a database that holds the first one's products, and refuses to pin another Home Depot store over prices on file for the first. Start a new database (`DATABASE_PATH`) to switch either.
+
+No code in this repository reads lowes.com or homedepot.com. The only site our own code reads is www.fleetfarm.com, and only the addresses its `robots.txt` allows. `data/simulated/` holds made-up Lowe's rows for development; see its README.
 
 ## Layout
 
@@ -336,8 +382,8 @@ No code in this repository reads lowes.com or homedepot.com. `data/simulated/` h
 | `src/llm/` | The adjudicator: stored answers, budget and time limits, and the interface a Claude API client will implement. No client is installed yet. |
 | `src/config/` | Environment schema, tunable defaults, reference data. |
 | `src/db/` | Schema, migrations check, connection, repositories, page queries, seed, the job queue and the run state machine (`run-control.ts`). |
-| `src/acquire/` | Where raw responses come from: the SerpApi client, a replay source that answers from saved responses, the import folder reader, and the archive under `data/raw/`. |
-| `src/extract/` | Pure parsers: response or sheet text in, typed products and prices out. No network, no database. |
+| `src/acquire/` | Where raw responses come from: the SerpApi client, the polite reader of a retailer's own pages (`direct-source.ts`), replay sources that answer from saved responses and pages, the import folder reader, and the archive under `data/raw/`. |
+| `src/extract/` | Pure parsers: response, page or sheet text in, typed products and prices out (`homedepot/`, `fleetfarm/`, `lowes/`), and the bot-check test. No network, no database. |
 | `src/pipeline/` | The worker: job runner and stages (`stages/`): collecting and parsing Home Depot, importing Lowe's sheets, normalizing and matching products, simulating costs, comparing and recommending. |
 | `src/app/` | The Next.js dashboard. Never imports `src/pipeline/`: it queues work by writing rows. |
 | `scripts/` | Command-line entry points: migrate, seed, worker, one-shot run, parsing, normalizing, matching or comparing again, the golden-set commands, and the combined dev command. |

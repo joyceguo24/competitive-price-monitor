@@ -1,48 +1,90 @@
 import type { StrategyParams } from '@/core/pricing/strategy-params'
 import { DEFAULTS } from './defaults'
+import type { SelfRetailer } from './env'
 
 /**
  * Reference data loaded by `npm run db:seed`. Phase 0 settings are edited
  * here and re-seeded; there is no settings screen yet.
  */
 
-export const SELF_RETAILER_SLUG = 'lowes'
+export const LOWES_SLUG = 'lowes'
+export const FLEET_FARM_SLUG = 'fleetfarm'
 export const COMPETITOR_RETAILER_SLUG = 'homedepot'
 export const BATTERIES_SLUG = 'batteries'
 
-export const SEED_RETAILERS = [
-  {
-    slug: SELF_RETAILER_SLUG,
-    name: "Lowe's",
-    baseUrl: 'https://www.lowes.com',
-    role: 'self',
-    // No tool of ours reads lowes.com: prices arrive as a hand-entered file.
-    allowedHosts: [],
-    // Named by Joyce when she starts the price sheet (REQUIREMENTS open item A).
-    storeId: null,
-    storeZip: null,
-    acquireMode: 'import',
-    pacing: null,
-    isActive: true,
+const LOWES = {
+  slug: LOWES_SLUG,
+  name: "Lowe's",
+  baseUrl: 'https://www.lowes.com',
+  role: 'self',
+  // No tool of ours reads lowes.com: prices arrive as a hand-entered file.
+  allowedHosts: [],
+  // Named by Joyce when she starts the price sheet (REQUIREMENTS open item A).
+  storeId: null,
+  storeZip: null,
+  acquireMode: 'import',
+  pacing: null,
+  isActive: true,
+} as const
+
+const FLEET_FARM = {
+  slug: FLEET_FARM_SLUG,
+  name: 'Fleet Farm',
+  baseUrl: 'https://www.fleetfarm.com',
+  role: 'self',
+  // Read from its own product pages (decision 21): robots.txt honoured, one request at a time, nothing retried after a refusal.
+  allowedHosts: ['www.fleetfarm.com'],
+  // A product page gives the site's online price and names no store.
+  storeId: null,
+  storeZip: null,
+  acquireMode: 'direct',
+  // For a site read directly, the page cap is the most product pages one run reads.
+  pacing: { min_delay_ms: DEFAULTS.direct.minDelayMs, max_pages_per_query: DEFAULTS.direct.maxProductPagesPerRun },
+  isActive: true,
+} as const
+
+const HOME_DEPOT = {
+  slug: COMPETITOR_RETAILER_SLUG,
+  name: 'The Home Depot',
+  baseUrl: 'https://www.homedepot.com',
+  role: 'competitor',
+  // Data comes from the SerpApi data API; our code never calls homedepot.com.
+  allowedHosts: ['serpapi.com'],
+  // A call without a store id silently returns another store's prices. The seed pins the one in our
+  // retailer's market (HOME_DEPOT_STORE_FOR below); this is Bronx Terminal, the Lowe's comparison's store.
+  storeId: '6891',
+  storeZip: '10451',
+  acquireMode: 'api',
+  pacing: {
+    min_delay_ms: DEFAULTS.serpApi.minDelayMs,
+    max_pages_per_query: DEFAULTS.serpApi.maxPagesPerQuery,
   },
-  {
-    slug: COMPETITOR_RETAILER_SLUG,
-    name: 'The Home Depot',
-    baseUrl: 'https://www.homedepot.com',
-    role: 'competitor',
-    // Data comes from the SerpApi data API; our code never calls homedepot.com.
-    allowedHosts: ['serpapi.com'],
-    // Bronx Terminal. A call without this id silently returns another store's prices.
-    storeId: '6891',
-    storeZip: '10451',
-    acquireMode: 'api',
-    pacing: {
-      min_delay_ms: DEFAULTS.serpApi.minDelayMs,
-      max_pages_per_query: DEFAULTS.serpApi.maxPagesPerQuery,
-    },
-    isActive: true,
-  },
-] as const
+  isActive: true,
+} as const
+
+/** Our retailer, by the name `SELF_RETAILER` gives it. A database holds one. */
+export const SELF_RETAILER_SEEDS = { lowes: LOWES, fleetfarm: FLEET_FARM } as const
+
+/** Every retailer the seed knows: both candidates for "us", and the competitor. */
+export const SEED_RETAILERS = [LOWES, FLEET_FARM, HOME_DEPOT] as const
+
+export type SeedRetailer = (typeof SEED_RETAILERS)[number]
+
+/** The retailers a database holds: ours, then the competitor. */
+export const seedRetailersFor = (self: SelfRetailer): readonly SeedRetailer[] => [SELF_RETAILER_SEEDS[self], HOME_DEPOT]
+
+/**
+ * The Home Depot store each of ours is compared with: one in the same market,
+ * since Home Depot prices differ by store. Fleet Farm trades in the Upper
+ * Midwest only, so its comparison uses the store in Appleton, Wisconsin, its
+ * home town, rather than the Bronx store the Lowe's comparison was built on.
+ * Chosen by Claude on 3 December 2026 (decision 21); `HOMEDEPOT_STORE_ID` and
+ * `HOMEDEPOT_STORE_ZIP` in `.env.local` pin another, on a new database.
+ */
+export const HOME_DEPOT_STORE_FOR: Readonly<Record<SelfRetailer, Readonly<{ id: string; zip: string }>>> = {
+  lowes: { id: '6891', zip: '10451' },
+  fleetfarm: { id: '4928', zip: '54915' },
+}
 
 type SeedCategory = Readonly<{
   slug: string
@@ -83,10 +125,17 @@ const COMPETITOR_SEARCH_QUERY = 'batteries'
  */
 export const SEED_RETAILER_CATEGORIES: readonly SeedEntry[] = [
   {
-    retailerSlug: SELF_RETAILER_SLUG,
+    retailerSlug: LOWES_SLUG,
     categorySlug: BATTERIES_SLUG,
     entryUrl: 'import:lowes/batteries',
     label: 'Hand-entered price sheet (data/import/lowes/)',
+  },
+  {
+    // Fleet Farm's category listings load through an address robots.txt closes, so the sitemap is the way in.
+    retailerSlug: FLEET_FARM_SLUG,
+    categorySlug: BATTERIES_SLUG,
+    entryUrl: 'https://www.fleetfarm.com/sitemap.xml',
+    label: 'Sitemap: battery product pages',
   },
   {
     // One search, paged to the end. Home Depot's category filter tokens do not

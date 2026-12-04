@@ -4,7 +4,8 @@ const PORT = 3210
 const BASE_URL = `http://127.0.0.1:${PORT}`
 const E2E_DATA_DIR = 'data/e2e'
 const E2E_DATABASE = `${E2E_DATA_DIR}/pricing-e2e.db`
-const E2E_REPLAY_DIR = 'tests/fixtures/replay/homedepot'
+/** Each retailer answers from its own folder under this one, named by its slug. */
+const E2E_REPLAY_DIR = 'tests/fixtures/replay'
 const E2E_LOWES_STORE = '1234'
 /**
  * How long each saved response takes to arrive. A live call takes about that long; with no wait at all
@@ -48,6 +49,8 @@ export default defineConfig({
       ANTHROPIC_API_KEY: '',
       LOWES_STORE_NUMBER: E2E_LOWES_STORE,
       LOWES_IMPORT_SOURCE: 'folder',
+      // The browser tests were written for hand-entered sheets as ours, against Home Depot's Bronx store.
+      SELF_RETAILER: 'lowes',
     },
   },
 })

@@ -123,6 +123,16 @@ export function createRetailerRepository(executor: Executor) {
         .get()
       return { retailer: toRetailer(row), outcome: 'updated' }
     },
+
+    /** Switches a retailer off: no new run collects from it. Its rows stay. */
+    deactivate: (id: number, now: number): void => {
+      executor.update(retailers).set({ isActive: false, updatedAt: now }).where(eq(retailers.id, id)).run()
+    },
+
+    /** No collect job for the retailer is taken up before this moment: it refused us, and is left alone for a while. */
+    blockUntil: (id: number, until: number, now: number): void => {
+      executor.update(retailers).set({ blockedUntil: until, updatedAt: now }).where(eq(retailers.id, id)).run()
+    },
   })
 }
 

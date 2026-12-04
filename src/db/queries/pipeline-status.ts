@@ -5,7 +5,7 @@ import { type Category, createCategoryRepository } from '../repositories/categor
 import { createJobRepository } from '../repositories/jobs'
 import { createPipelineRunRepository, type PipelineRun } from '../repositories/pipeline-runs'
 import { createRetailerCategoryRepository } from '../repositories/retailer-categories'
-import { createRetailerRepository } from '../repositories/retailers'
+import { createRetailerRepository, type Retailer } from '../repositories/retailers'
 
 /**
  * Everything the pipeline page shows, read in one place. Both the page and
@@ -23,8 +23,13 @@ export type RunSummary = Readonly<{
 /** The "Categories" step of the stepper: configuration, not a job. */
 export type SetupCheck = Readonly<{ isReady: boolean; issues: readonly string[] }>
 
+/** Where a retailer's prices come from, as the Pipeline page says it. */
+export type PriceSource = Readonly<{ name: string; role: Retailer['role']; acquireMode: Retailer['acquireMode']; storeId: string | null }>
+
 export type PipelineStatus = Readonly<{
   category: Readonly<{ slug: string; name: string; isActive: boolean }>
+  /** The retailers a run collects from, ours first. */
+  sources: readonly PriceSource[]
   setup: SetupCheck
   /** The latest run, or null before the first one. */
   run: RunSummary | null
@@ -79,7 +84,8 @@ function checkSetup(executor: Executor, category: Category): SetupCheck {
         .findByRetailer(retailer.id)
         .some((entry) => entry.isActive && subtree.has(entry.categoryId))
       return [
-        ...(retailer.storeId === null ? [`${retailer.name} has no store set`] : []),
+        // A site read directly gives its own online price: it has no store to set.
+        ...(retailer.storeId === null && retailer.acquireMode !== 'direct' ? [`${retailer.name} has no store set`] : []),
         ...(hasEntry ? [] : [`${retailer.name} has no entry point for ${category.name}`]),
       ]
     }),
@@ -111,6 +117,9 @@ export function loadPipelineStatus(
   })
   return {
     category: { slug: category.slug, name: category.name, isActive: category.isActive },
+    sources: retailers
+      .toSorted((left, right) => Number(left.role !== 'self') - Number(right.role !== 'self') || left.id - right.id)
+      .map((retailer) => ({ name: retailer.name, role: retailer.role, acquireMode: retailer.acquireMode, storeId: retailer.storeId })),
     setup: checkSetup(executor, category),
     run: latest === null ? null : toSummary(latest),
     steps,

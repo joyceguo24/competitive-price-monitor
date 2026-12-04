@@ -1,6 +1,6 @@
-import { and, asc, between, desc, eq, gt, gte, lt, sql } from 'drizzle-orm'
+import { and, asc, between, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm'
 import type { Executor } from '../connection'
-import { fetchTasks, pipelineRuns } from '../schema'
+import { fetchTasks, pipelineRuns, retailers } from '../schema'
 
 export type FetchTask = Readonly<typeof fetchTasks.$inferSelect>
 
@@ -36,6 +36,9 @@ export function createFetchTaskRepository(executor: Executor) {
   const scope = (pipelineRunId: number, retailerId: number) =>
     and(eq(fetchTasks.pipelineRunId, pipelineRunId), eq(fetchTasks.retailerId, retailerId))
 
+  /** The retailers whose calls go through the data provider. */
+  const viaProvider = () => executor.select({ id: retailers.id }).from(retailers).where(eq(retailers.acquireMode, 'api'))
+
   const findByUrl = (pipelineRunId: number, retailerId: number, url: string): FetchTask | null =>
     executor
       .select()
@@ -46,6 +49,8 @@ export function createFetchTaskRepository(executor: Executor) {
   return Object.freeze({
     findByRun: (pipelineRunId: number, retailerId: number): readonly FetchTask[] =>
       executor.select().from(fetchTasks).where(scope(pipelineRunId, retailerId)).orderBy(asc(fetchTasks.id)).all(),
+
+    findByUrl,
 
     /** Adds the task unless this run already has one for the same request. */
     ensure: (input: FetchTaskInput): FetchTask =>
@@ -99,24 +104,44 @@ export function createFetchTaskRepository(executor: Executor) {
     },
 
     /**
-     * Calls the provider answered since a moment: the local side of the call
-     * budget. The quota belongs to the account, so every retailer's calls
-     * count, and a response that could not be used was still a billed search.
+     * Calls the data provider answered since a moment: the local side of the
+     * call budget. The quota belongs to the account, so every retailer's calls
+     * through the provider count, and a response that could not be used was
+     * still a billed search. A page read from a retailer's own site costs
+     * nothing and is not counted.
      */
     countAnsweredSince: (since: number): number =>
       executor
         .select({ total: sql<number>`count(*)` })
         .from(fetchTasks)
-        .where(and(between(fetchTasks.httpStatus, HTTP_OK_FROM, HTTP_OK_TO), gte(fetchTasks.fetchedAt, since)))
+        .where(and(between(fetchTasks.httpStatus, HTTP_OK_FROM, HTTP_OK_TO), gte(fetchTasks.fetchedAt, since), inArray(fetchTasks.retailerId, viaProvider())))
         .get()?.total ?? 0,
 
-    /** When the provider last answered a call, or null if it never has. */
+    /** When the data provider last answered a call, or null if it never has. */
     lastAnsweredAt: (): number | null =>
       executor
         .select({ latest: sql<number | null>`max(${fetchTasks.fetchedAt})` })
         .from(fetchTasks)
-        .where(between(fetchTasks.httpStatus, HTTP_OK_FROM, HTTP_OK_TO))
+        .where(and(between(fetchTasks.httpStatus, HTTP_OK_FROM, HTTP_OK_TO), inArray(fetchTasks.retailerId, viaProvider())))
         .get()?.latest ?? null,
+
+    /** When a request to this retailer last got an answer of any kind, or null if none ever did: the pace holds across jobs and runs. */
+    lastRequestedAt: (retailerId: number): number | null =>
+      executor
+        .select({ latest: sql<number | null>`max(${fetchTasks.fetchedAt})` })
+        .from(fetchTasks)
+        .where(eq(fetchTasks.retailerId, retailerId))
+        .get()?.latest ?? null,
+
+    /** The runs, newest first, in which this retailer's request for this address was answered at or after a moment. */
+    findRunsWithDone: (retailerId: number, url: string, since: number): readonly number[] =>
+      executor
+        .select({ pipelineRunId: fetchTasks.pipelineRunId })
+        .from(fetchTasks)
+        .where(and(eq(fetchTasks.retailerId, retailerId), eq(fetchTasks.url, url), eq(fetchTasks.status, 'done'), gte(fetchTasks.fetchedAt, since)))
+        .orderBy(desc(fetchTasks.pipelineRunId))
+        .all()
+        .map((row) => row.pipelineRunId),
 
     /** True when a later run of the category has collected a search page for this retailer. */
     hasLaterListingRun: (retailerId: number, categoryId: number, afterRunId: number): boolean =>

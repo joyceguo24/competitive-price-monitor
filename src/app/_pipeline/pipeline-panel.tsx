@@ -9,6 +9,7 @@ import { formatDateTime } from '@/lib/format'
 import type { CallFacts } from './call-facts-text'
 import { RunControls } from './run-controls'
 import { RUN_STATUS_LABELS, RunHistory } from './run-history'
+import { collectingText } from './sources-text'
 import { Stepper } from './stepper'
 import { RUN_TONES } from './tones'
 import { type DashboardStatus, RUN_HEADING_ID } from './types'
@@ -106,8 +107,8 @@ export function PipelinePanel({ initial, pollMs, calls, results }: PanelProps) {
         <Stepper setup={status.setup} steps={status.steps} runId={status.run?.id ?? null} />
         <Callout tone="neutral" title="How a run works">
           <p className="text-pretty text-muted-foreground">
-            Collect reads Lowe&apos;s price sheets, collects Home Depot prices and normalizes every product. Match pairs our products with the competitor&apos;s. Compare sets each of our prices beside the competitor&apos;s price
-            for the same product. Recommend proposes a price under each strategy. Costs and weekly units are simulated, so every margin and weekly figure is illustrative.
+            Collect {collectingText(status.sources)}, then normalizes every product. Match pairs our products with the competitor&apos;s. Compare sets each of our prices beside the competitor&apos;s price for the same product.
+            Recommend proposes a price under each strategy. Costs and weekly units are simulated, so every margin and weekly figure is illustrative.
           </p>
         </Callout>
       </div>

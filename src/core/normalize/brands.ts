@@ -86,6 +86,10 @@ export const BRANDS: readonly Brand[] = [
   brand('kisae', 'KISAE'),
   brand('actionheat', 'ACTIONHEAT'),
   brand('yichuhaoxi', 'Yichuhaoxi'),
+  // Sold by Fleet Farm (4 December 2026). Powermax is Fleet Farm's own brand; Gold is Eveready's alkaline line.
+  brand('eveready', 'Eveready', [line('gold', ['gold'], 'unknown', 'alkaline'), line('super-heavy-duty', ['super heavy duty'], 'economy', 'zinc_carbon')]),
+  brand('powermax', 'Powermax'),
+  brand('hy-ko', 'Hy-Ko', [], ['hy-ko products', 'hyko']),
 ]
 
 const BRAND_BY_ALIAS: ReadonlyMap<string, Brand> = new Map(BRANDS.flatMap((entry) => entry.aliases.map((alias) => [alias, entry] as const)))

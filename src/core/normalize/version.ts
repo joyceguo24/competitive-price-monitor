@@ -7,5 +7,8 @@
  * 3: Energizer MAX Plus is a line of its own; it was read as MAX.
  * 4: "Unbranded" in the brand field is no brand; it was kept as a brand of
  *    that name, which made the product another brand's than every named one.
+ * 5: Eveready (with its Gold and Super Heavy Duty lines), Powermax and Hy-Ko
+ *    are known brands, read from a title as well as from a brand field: Fleet
+ *    Farm sells them (decision 21).
  */
-export const NORMALIZER_VERSION = 4
+export const NORMALIZER_VERSION = 5

@@ -186,6 +186,10 @@ export function createProductRepository(executor: Executor) {
         .get()
     },
 
+    /** How many products of a retailer are on file. */
+    countByRetailer: (retailerId: number): number =>
+      executor.select({ count: sql<number>`count(*)` }).from(products).where(eq(products.retailerId, retailerId)).get()?.count ?? 0,
+
     /** How many products of a retailer are real, and how many are made-up development rows. */
     countBySimulated: (retailerId: number): Readonly<{ real: number; simulated: number }> => {
       const rows = executor

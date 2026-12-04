@@ -63,6 +63,43 @@ export const DEFAULTS = Object.freeze({
     /** A run that would delist more than this share of the active products delists none and says so. */
     maxDelistShareBps: 2_000,
   }),
+  /**
+   * A retailer's own pages, read directly (decision 21): one request at a
+   * time, slowly, under the tool's own name, only where robots.txt allows,
+   * and never again after a refusal.
+   */
+  direct: Object.freeze({
+    /** Sent with every request. It names the tool and carries nothing personal. */
+    userAgent: 'price-research-check/0.1',
+    /** The name robots.txt groups are matched against. */
+    robotsAgentToken: 'price-research-check',
+    /** Minimum gap between two requests to the site. A retailer may ask for a slower pace, never a faster one. */
+    minDelayMs: 5_000,
+    /** The longest crawl delay robots.txt may ask for. One that asks for more stops the job rather than be ignored. */
+    maxCrawlDelayMs: 30_000,
+    requestTimeoutMs: 30_000,
+    /** A larger page is refused, not stored. A real product page is about 0.9 MB, a sitemap file about 1.1 MB. */
+    maxResponseBytes: 5_000_000,
+    maxRedirects: 3,
+    /** Product pages one run reads; the rest wait for a later run. Fleet Farm lists about 150 batteries. */
+    maxProductPagesPerRun: 250,
+    /** A sitemap index naming more files than this is not followed. Fleet Farm's names 30. */
+    maxSitemapFiles: 60,
+    /** The list of product pages is read from the sitemap again once the last reading is older than this. */
+    discoveryMaxAgeMs: 7 * DAY_MS,
+    /**
+     * A collect job that has run this long asks for no further page and ends
+     * with what it has. It leaves room under `worker.jobTimeoutMs` for one
+     * last request at the slowest pace allowed.
+     */
+    softJobLimitMs: 25 * 60 * 1_000,
+    /** Requests stop for the run after this many in a row went unanswered: a timeout, a dropped connection, a server error. */
+    maxFailedInRow: 3,
+    /** Below this share of product pages that carry product data, the parser no longer fits the pages. */
+    minProductDataBps: 8_000,
+    /** After a refusal, no collect job for the retailer starts for this long. */
+    blockForMs: DAY_MS,
+  }),
   priceSheet: Object.freeze({
     /** Under the data folder: `import/<retailer>/` holds the sheets to import. */
     importFolder: 'import',
@@ -240,6 +277,8 @@ export const DEFAULTS = Object.freeze({
     exportMaxRows: 20_000,
     /** The ends of the Compare page's price index gauge, in basis points: 100 (parity) sits in the middle. */
     priceIndexScaleBps: Object.freeze({ min: 8_000, max: 12_000 }),
+    /** The Compare page's spread of gaps: bins this wide, from this far below parity to as far above, open beyond. */
+    gapHistogram: Object.freeze({ widthBps: 500, limitBps: 3_000 }),
     /** Words of a Products search that are read; each must be found in the product. Past this, a word adds nothing. */
     maxSearchWords: 8,
   }),

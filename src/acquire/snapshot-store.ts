@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Executor } from '@/db/connection'
 import { createSnapshotRepository, type Snapshot } from '@/db/repositories/snapshots'
 import { redactSecrets, redactSecretValues } from '@/lib/logger'
@@ -22,11 +23,19 @@ export type SnapshotCapture = Readonly<{
   storeIdSeen: string | null
   capturedAt: number
   captureMode: Snapshot['captureMode']
-  /** The archive file's extension. Responses are JSON; a price sheet is kept as the CSV it is. */
+  /** The archive file's extension. Responses are JSON; a price sheet is kept as the CSV it is; a retailer's own pages as the HTML, XML or text they are. */
   extension?: ArchiveExtension
 }>
 
-export type ArchiveExtension = 'json' | 'csv'
+export type ArchiveExtension = 'json' | 'csv' | 'html' | 'xml' | 'txt'
+
+/**
+ * Kept compressed on disk. A retailer's own page is about a megabyte of HTML,
+ * nearly all of it markup, and a run reads over a hundred of them. The hash is
+ * still taken of the text, so a file is checked against what it holds.
+ */
+const COMPRESSED: ReadonlySet<ArchiveExtension> = new Set(['html', 'xml'])
+const GZIP_SUFFIX = '.gz'
 
 /** A file the archive was asked to touch lies outside its folder. */
 export class SnapshotPathError extends Error {
@@ -67,6 +76,20 @@ export const contentHashOf = (body: string, captureMode: Snapshot['captureMode']
 const storedBody = (body: string, captureMode: Snapshot['captureMode']): string =>
   captureMode === 'import' ? redactSecretValues(body) : redactSecrets(body)
 
+const fileContent = (body: string, compressed: boolean): string | Buffer => (compressed ? gzipSync(Buffer.from(body, 'utf8')) : body)
+
+/**
+ * A compressed file that no longer opens, or that unpacks to more than the
+ * text it was stored from, is as untrustworthy as one whose hash is wrong.
+ */
+const unzipped = (content: Buffer, snapshot: Snapshot): string => {
+  try {
+    return gunzipSync(content, { maxOutputLength: Math.max(1, snapshot.byteSize) }).toString('utf8')
+  } catch {
+    throw new SnapshotIntegrityError(snapshot.id)
+  }
+}
+
 const monthFolder = (at: number): string => new Date(at).toISOString().slice(0, 7)
 
 const FOLDER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -80,12 +103,12 @@ export function createSnapshotStore(rawDirectory: string): SnapshotStore {
     return target
   }
 
-  const writeOnce = (relativePath: string, content: string): void => {
+  const writeOnce = (relativePath: string, content: string | Buffer): void => {
     const target = locate(relativePath)
     mkdirSync(path.dirname(target), { recursive: true })
     // Write beside the target and rename: a crash can leave a stray temp file, never half a response.
     const temporary = `${target}.${process.pid}.tmp`
-    writeFileSync(temporary, content, 'utf8')
+    writeFileSync(temporary, content)
     renameSync(temporary, target)
   }
 
@@ -98,9 +121,11 @@ export function createSnapshotStore(rawDirectory: string): SnapshotStore {
       const snapshots = createSnapshotRepository(executor)
       const existing = snapshots.findByHashAndUrl(contentHash, url)
       if (existing !== null) return existing
-      const fileName = `${capture.kind}-${contentHash}.${capture.extension ?? 'json'}`
+      const extension = capture.extension ?? 'json'
+      const compressed = COMPRESSED.has(extension)
+      const fileName = `${capture.kind}-${contentHash}.${extension}${compressed ? GZIP_SUFFIX : ''}`
       const relativePath = path.posix.join(capture.retailerSlug, monthFolder(capture.capturedAt), fileName)
-      writeOnce(relativePath, body)
+      writeOnce(relativePath, fileContent(body, compressed))
       return snapshots.insertOrGet({
         retailerId: capture.retailerId,
         kind: capture.kind,
@@ -115,7 +140,8 @@ export function createSnapshotStore(rawDirectory: string): SnapshotStore {
     },
 
     read: (snapshot: Snapshot): string => {
-      const body = readFileSync(locate(snapshot.path), 'utf8')
+      const file = locate(snapshot.path)
+      const body = snapshot.path.endsWith(GZIP_SUFFIX) ? unzipped(readFileSync(file), snapshot) : readFileSync(file, 'utf8')
       if (hashOf(body) !== snapshot.contentHash) throw new SnapshotIntegrityError(snapshot.id)
       return body
     },

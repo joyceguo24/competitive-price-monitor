@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: 'Pricing Intelligence', template: '%s · Pricing Intelligence' },
-  description: "Competitive price monitoring: batteries, Lowe's against The Home Depot",
+  description: 'Competitive price monitoring: our battery prices against The Home Depot',
 }
 
 /** The browser's own bar takes the colour of the top of the page: the sidebar tokens in globals.css, as hex. */
