@@ -1,13 +1,17 @@
+import { TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
+import { Callout } from '@/components/ui/callout'
+import { cardClass } from '@/components/ui/card'
 import { divideRounded } from '@/core/money/money'
 import type { MatchRow, MatchSide } from '@/db/queries/match-list'
 import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { SimulatedBadge } from '../_pricing/simulated'
 import { CHEMISTRY_LABELS, moneyText, packCountText, RECHARGEABLE_LABELS, sizeText, TIER_LABELS } from '../products/labels'
 import { BASIS_FIELD_LABELS, confidenceBadgeText, confidenceText, MATCH_TYPE_LABELS, packRatioText, reviewReasonText, RULE_TEXT, statusText } from './labels'
 import { ReviewForm } from './review-form'
-
-const BADGE = 'ml-2 rounded border px-1 text-xs font-normal'
-const CELL = 'py-1 pr-4 align-top'
+import { MATCH_STATUS_TONES, matchTypeTone } from './tones'
 
 type AttributeRow = Readonly<{ name: string; ours: string; theirs: string; differs: boolean }>
 
@@ -40,23 +44,37 @@ function rowsOf({ source, target }: Pick<MatchRow, 'source' | 'target'>): readon
 
 function SideHeading({ side }: Readonly<{ side: MatchSide }>) {
   return (
-    <th scope="col" className="w-2/5 py-1 pr-4 align-top font-normal">
+    <th scope="col" className="px-2 py-2 align-top font-normal break-words">
       <span className="block text-xs text-muted-foreground">
         {side.retailerName}, item {side.externalId}
       </span>
-      <Link href={`/products?product=${side.productId}#product-detail`} className="font-medium underline-offset-4 hover:underline">
+      <Link href={`/products?product=${side.productId}#product-detail`} className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline">
         {side.title}
       </Link>
-      {side.isSimulated ? <span className={BADGE}>Simulated</span> : null}
-      {side.isDelisted ? <span className={BADGE}>No longer listed</span> : null}
+      {side.isSimulated || side.isDelisted ? (
+        <span className="mt-1 flex flex-wrap gap-1">
+          {side.isSimulated ? <SimulatedBadge className="ml-0" /> : null}
+          {side.isDelisted ? (
+            <Badge tone="warning" size="sm">
+              No longer listed
+            </Badge>
+          ) : null}
+        </span>
+      ) : null}
     </th>
   )
 }
 
 function Comparison({ match }: Readonly<{ match: MatchRow }>) {
   return (
-    <table className="w-full text-left text-sm">
+    <table className="w-full table-fixed text-left text-sm">
       <caption className="sr-only">Our product beside the competitor&apos;s, attribute by attribute</caption>
+      <colgroup>
+        <col className="w-[24%] sm:w-[20%]" />
+        <col />
+        <col />
+        <col className="w-10 sm:w-24" />
+      </colgroup>
       <thead>
         <tr>
           <td />
@@ -67,13 +85,22 @@ function Comparison({ match }: Readonly<{ match: MatchRow }>) {
       </thead>
       <tbody>
         {rowsOf(match).map((row) => (
-          <tr key={row.name} className="border-t">
-            <th scope="row" className={`${CELL} font-normal text-muted-foreground`}>
+          <tr key={row.name} className={cn('border-t border-border/70', row.differs && 'bg-warning-bg')}>
+            <th scope="row" className="py-2 pr-2 align-top text-xs font-medium text-muted-foreground sm:text-sm">
               {row.name}
             </th>
-            <td className={CELL}>{row.ours}</td>
-            <td className={CELL}>{row.theirs}</td>
-            <td className="py-1 align-top text-xs">{row.differs ? 'Differs' : ''}</td>
+            <td className="px-2 py-2 align-top break-words">{row.ours}</td>
+            <td className="px-2 py-2 align-top break-words">{row.theirs}</td>
+            <td className="py-2 pl-1 align-top">
+              {row.differs ? (
+                <Badge tone="warning" size="sm">
+                  <TriangleAlert aria-hidden="true" />
+                  <span className="max-sm:sr-only">Differs</span>
+                </Badge>
+              ) : (
+                ''
+              )}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -87,10 +114,9 @@ const valueText = (value: string | number | null): string => (value === null ? '
 function ChangesSince({ match }: Readonly<{ match: MatchRow }>) {
   if (!match.needsRecheck) return null
   return (
-    <div role="note" className="rounded-md border border-dashed p-3 text-sm">
-      <p className="font-medium">Look at this again: a product changed after this pair was {match.status === 'approved' ? 'approved' : 'rejected'}.</p>
+    <Callout tone="warning" role="note" title={`Look at this again: a product changed after this pair was ${match.status === 'approved' ? 'approved' : 'rejected'}.`}>
       {match.changes.length === 0 ? (
-        <p className="text-muted-foreground">The values have since gone back to what they were. Decide again to clear this.</p>
+        <p>The values have since gone back to what they were. Decide again to clear this.</p>
       ) : (
         <ul className="mt-1 list-disc pl-5">
           {match.changes.map((change) => (
@@ -100,30 +126,32 @@ function ChangesSince({ match }: Readonly<{ match: MatchRow }>) {
           ))}
         </ul>
       )}
-    </div>
+    </Callout>
+  )
+}
+
+function Line({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
+  return (
+    <p>
+      <span className="font-medium text-muted-foreground">{label}: </span>
+      {children}
+    </p>
   )
 }
 
 function Evidence({ match }: Readonly<{ match: MatchRow }>) {
   const { verdict } = match
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p>
-        <span className="text-muted-foreground">Why paired: </span>
+    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3.5 py-3 text-sm">
+      <Line label="Why paired">
         {match.rule === null ? 'The stored evidence for this pair cannot be read.' : RULE_TEXT[match.rule]} {packRatioText(match.packRatioBps)}
-      </p>
-      {match.reviewReason === null ? null : (
-        <p>
-          <span className="text-muted-foreground">Why it needs a person: </span>
-          {reviewReasonText(match.reviewReason)}
-        </p>
-      )}
+      </Line>
+      {match.reviewReason === null ? null : <Line label="Why it needs a person">{reviewReasonText(match.reviewReason)}</Line>}
       {verdict === null ? null : (
         <div>
-          <p>
-            <span className="text-muted-foreground">The adjudicator said: </span>
+          <Line label="The adjudicator said">
             {verdict.relationship === 'not_match' ? 'not a match' : MATCH_TYPE_LABELS[verdict.relationship].toLowerCase()}, {confidenceText(verdict.confidence)} sure. {verdict.rationale}
-          </p>
+          </Line>
           {verdict.differences.length === 0 ? null : (
             <ul className="list-disc pl-5 text-muted-foreground">
               {verdict.differences.map((difference) => (
@@ -134,11 +162,10 @@ function Evidence({ match }: Readonly<{ match: MatchRow }>) {
         </div>
       )}
       {match.reviewedAt === null ? null : (
-        <p>
-          <span className="text-muted-foreground">Decided: </span>
+        <Line label="Decided">
           {formatDateTime(match.reviewedAt)}
           {match.reviewNote === null ? '' : `. Note: ${match.reviewNote}`}
-        </p>
+        </Line>
       )}
     </div>
   )
@@ -149,22 +176,28 @@ export function MatchCard({ match }: Readonly<{ match: MatchRow }>) {
   const pairName = `${match.source.title} and ${match.target.title}`
   const sure = confidenceBadgeText(match)
   return (
-    <article id={`match-${match.id}`} aria-labelledby={headingId} className="flex scroll-mt-4 flex-col gap-3 rounded-lg border p-4">
-      <h2 id={headingId} className="text-sm font-medium">
+    <article id={`match-${match.id}`} aria-labelledby={headingId} className={cn(cardClass, 'scroll-mt-20 overflow-hidden')}>
+      <h2 id={headingId} className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
         <span className="sr-only">{pairName}: </span>
-        {MATCH_TYPE_LABELS[match.matchType]}
-        <span className={BADGE}>{statusText(match)}</span>
-        {sure === '' ? null : <span className={BADGE}>{sure}</span>}
-        {match.needsRecheck ? <span className={BADGE}>Look again</span> : null}
+        <Badge tone={matchTypeTone(match.matchType)} size="md">
+          {MATCH_TYPE_LABELS[match.matchType]}
+        </Badge>
+        <Badge tone={MATCH_STATUS_TONES[match.status]}>{statusText(match)}</Badge>
+        {sure === '' ? null : <Badge tone="outline">{sure}</Badge>}
+        {match.needsRecheck ? <Badge tone="warning">Look again</Badge> : null}
       </h2>
-      <ChangesSince match={match} />
-      <Comparison match={match} />
-      <Evidence match={match} />
-      {match.status === 'superseded' ? (
-        <p className="text-sm text-muted-foreground">The matching no longer pairs these two products, so there is nothing to decide.</p>
-      ) : (
-        <ReviewForm match={{ id: match.id, updatedAt: match.updatedAt, basisKey: match.basisKey, matchType: match.matchType }} pairName={pairName} />
-      )}
+      <div className="flex flex-col gap-4 px-4 py-4">
+        <ChangesSince match={match} />
+        <Comparison match={match} />
+        <Evidence match={match} />
+      </div>
+      <div className="border-t bg-muted/30 px-4 py-3">
+        {match.status === 'superseded' ? (
+          <p className="text-sm text-muted-foreground">The matching no longer pairs these two products, so there is nothing to decide.</p>
+        ) : (
+          <ReviewForm match={{ id: match.id, updatedAt: match.updatedAt, basisKey: match.basisKey, matchType: match.matchType }} pairName={pairName} />
+        )}
+      </div>
     </article>
   )
 }

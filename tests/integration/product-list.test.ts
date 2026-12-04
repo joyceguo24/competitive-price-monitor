@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULTS } from '@/config/defaults'
 import { normalizeProduct } from '@/core/normalize/normalize'
 import { NORMALIZER_VERSION } from '@/core/normalize/version'
 import { loadProductDetail, loadProductList } from '@/db/queries/product-list'
@@ -60,6 +61,38 @@ describe('product list', () => {
     expect(loadProductList(db(), { priceStatus: 'hidden' }, 100).rows.map((row) => row.externalId)).toEqual(['100002'])
     expect(loadProductList(db(), { brand: 'Duracell', priceStatus: 'ok' }, 100).rows.map((row) => row.externalId)).toEqual(['100001'])
     expect(loadProductList(db(), { brand: "x' or '1'='1" }, 100).matching).toBe(0)
+  })
+
+  it('finds products by a word of their title, item number, model or brand, whatever its case', () => {
+    expect(loadProductList(db(), { query: '100002' }, 100).rows.map((row) => row.externalId)).toEqual(['100002'])
+    expect(loadProductList(db(), { query: 'm-10000' }, 100).matching).toBe(4)
+    expect(loadProductList(db(), { query: 'DURACELL' }, 100).rows.map((row) => row.externalId)).toEqual(['100001', '100002'])
+    expect(loadProductList(db(), { query: 'aa batteries (100003)' }, 100).rows.map((row) => row.externalId)).toEqual(['100003'])
+    expect(loadProductList(db(), { query: 'duracell', priceStatus: 'ok' }, 100).rows.map((row) => row.externalId)).toEqual(['100001'])
+  })
+
+  it('finds a product only when every word of a search is somewhere in it, in any field and any order', () => {
+    // The brand is in its own field and the size in the title: a search for both finds the products that have both.
+    expect(loadProductList(db(), { query: 'duracell aa' }, 100).rows.map((row) => row.externalId)).toEqual(['100001', '100002'])
+    expect(loadProductList(db(), { query: 'aa   DURACELL' }, 100).matching).toBe(2)
+    expect(loadProductList(db(), { query: 'duracell 100002' }, 100).rows.map((row) => row.externalId)).toEqual(['100002'])
+    // Product 100003 has no brand on file, so no word of a brand finds it.
+    expect(loadProductList(db(), { query: 'duracell m-100003' }, 100).matching).toBe(0)
+  })
+
+  it('reads at most the configured number of words, so a long search costs no more than a short one', () => {
+    const words = DEFAULTS.dashboard.maxSearchWords
+    const padded = ['duracell', ...Array.from({ length: words }, () => 'aa'), 'no-such-word'].join(' ')
+    // The word past the limit is not read, so it rules nothing out.
+    expect(loadProductList(db(), { query: padded }, 100).matching).toBe(2)
+  })
+
+  it('reads a search as plain text: wildcards and quotes find only themselves', () => {
+    expect(loadProductList(db(), { query: '%' }, 100).matching).toBe(0)
+    expect(loadProductList(db(), { query: '_' }, 100).matching).toBe(0)
+    expect(loadProductList(db(), { query: '\\' }, 100).matching).toBe(0)
+    expect(loadProductList(db(), { query: "x' or '1'='1" }, 100).matching).toBe(0)
+    expect(loadProductList(db(), { query: 'no such battery' }, 100)).toMatchObject({ collected: 4, matching: 0, rows: [] })
   })
 
   it('shows at most the limit and still reports how many match', () => {

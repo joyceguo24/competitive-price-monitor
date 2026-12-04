@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { confirmRunStart } from './run-start'
 
 /**
  * Matching and its review page, end to end. The test writes its own Lowe's
@@ -27,6 +28,7 @@ async function runPipeline(page: Page): Promise<void> {
   const before = (await page.getByRole('status').textContent()) ?? ''
   const runId = String(Number(/Run (\d+)/.exec(before)?.[1] ?? '0') + 1)
   await page.getByRole('button', { name: /^Start (new )?run$/ }).click()
+  await confirmRunStart(page)
   await expect(page.getByRole('status')).toContainText(`Run ${runId}: Succeeded`, { timeout: RUN_TIMEOUT_MS })
 }
 

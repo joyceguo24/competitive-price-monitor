@@ -1,7 +1,14 @@
-import Link from 'next/link'
+import { ExternalLink } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
+import { Callout } from '@/components/ui/callout'
+import { tableClass } from '@/components/ui/data-table'
+import { PanelSection } from '@/components/ui/panel-layout'
+import { SidePanel } from '@/components/ui/side-panel'
 import type { MatchList } from '@/db/queries/match-list'
 import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { SimulatedBadge } from '../_pricing/simulated'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
 import { ProductAttributesTable } from './product-attributes'
 import { productFacts } from './product-facts'
@@ -12,81 +19,106 @@ const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as
 
 function Facts({ product }: Readonly<{ product: ProductDetail }>) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+    <dl className="grid grid-cols-1 gap-x-5 gap-y-1 text-sm sm:grid-cols-[minmax(7.5rem,max-content)_minmax(0,1fr)] sm:gap-y-1.5">
       {/* A row of the specification table may carry the name of a fixed fact, so the place is part of the key. */}
       {productFacts(product).map(([name, value], index) => (
         <div key={`${index}:${name}`} className="contents">
           <dt className="text-muted-foreground">{name}</dt>
-          <dd>{value}</dd>
+          <dd className="mb-1.5 break-words sm:mb-0">{value}</dd>
         </div>
       ))}
     </dl>
   )
 }
 
+const CELL = 'py-2 pr-3 align-top'
+
 function History({ product }: Readonly<{ product: ProductDetail }>) {
   if (product.history.length === 0) return <p className="text-sm text-muted-foreground">No price has been recorded.</p>
   return (
-    <table className="w-full text-left text-sm">
-      <caption className="mb-1 text-left text-muted-foreground">Price observations, newest first</caption>
-      <thead className="text-muted-foreground">
-        <tr>
-          <th className="py-1 pr-4 font-normal">Observed</th>
-          <th className="py-1 pr-4 font-normal">Price</th>
-          <th className="py-1 pr-4 font-normal">Regular price</th>
-          <th className="py-1 pr-4 font-normal">Stock</th>
-          <th className="py-1 font-normal">Read from</th>
-        </tr>
-      </thead>
-      <tbody>
-        {product.history.map((row) => (
-          <tr key={row.id} className="border-t">
-            <td className="py-1.5 pr-4">{product.isHandEntered ? formatDate(row.observedAt) : formatDateTime(row.observedAt)}</td>
-            <td className="py-1.5 pr-4 tabular-nums">
-              {priceText(row)}
-              {row.needsConfirmation && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs">Needs confirmation</span>}
-            </td>
-            <td className="py-1.5 pr-4 tabular-nums">{row.regularPriceCents === null ? '' : moneyText(row.regularPriceCents)}</td>
-            <td className="py-1.5 pr-4">{AVAILABILITY_LABELS[row.availability]}</td>
-            <td className="py-1.5">{product.isHandEntered ? 'Price sheet' : PAGE_KIND_LABELS[row.pageKind]}</td>
+    <div className="overflow-x-auto">
+      <table className={tableClass}>
+        <caption className="sr-only">Price observations, newest first</caption>
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th className="py-1.5 pr-3 font-medium">Observed</th>
+            <th className="py-1.5 pr-3 text-right font-medium">Price</th>
+            <th className="py-1.5 pr-3 text-right font-medium">Regular price</th>
+            <th className="py-1.5 pr-3 font-medium">Stock</th>
+            <th className="py-1.5 font-medium">Read from</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {product.history.map((row) => (
+            <tr key={row.id} className="border-t border-border/70">
+              <td className={`${CELL} whitespace-nowrap`}>{product.isHandEntered ? formatDate(row.observedAt) : formatDateTime(row.observedAt)}</td>
+              <td className={`${CELL} text-right whitespace-nowrap tabular-nums`}>
+                <span className="font-medium">{priceText(row)}</span>
+                {row.needsConfirmation && (
+                  <Badge tone="warning" size="sm" className="ml-1.5">
+                    Needs confirmation
+                  </Badge>
+                )}
+              </td>
+              <td className={`${CELL} text-right tabular-nums`}>{row.regularPriceCents === null ? '' : moneyText(row.regularPriceCents)}</td>
+              <td className={CELL}>{AVAILABILITY_LABELS[row.availability]}</td>
+              <td className="py-2 align-top text-muted-foreground">{product.isHandEntered ? 'Price sheet' : PAGE_KIND_LABELS[row.pageKind]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Outbound({ product }: Readonly<{ product: ProductDetail }>) {
+  if (product.isSimulated) {
+    return (
+      <Callout tone="simulated">
+        <p>A made-up row for development. It is not a real product and has no page to open.</p>
+      </Callout>
+    )
+  }
+  return (
+    <a href={product.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
+      Open on the retailer&apos;s site
+      <ExternalLink aria-hidden="true" data-icon="inline-end" />
+    </a>
   )
 }
 
 type DetailProps = Readonly<{ product: ProductDetail; filters: ProductFilters; matches: MatchList }>
 
+/** One product in full, in a panel beside the list: its facts, what normalizing read, its prices and its matches. */
 export function ProductDetailPanel({ product, filters, matches }: DetailProps) {
+  const header = (
+    <>
+      <h2 id="product-detail-heading" className="text-base font-semibold text-pretty">
+        {product.title}
+        {product.isSimulated ? <SimulatedBadge /> : null}
+      </h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        {product.retailerName} · Item {product.externalId}
+      </p>
+    </>
+  )
   return (
-    <section
-      id={PRODUCT_DETAIL_ID}
-      tabIndex={-1}
-      aria-labelledby="product-detail-heading"
-      className="flex scroll-mt-4 flex-col gap-4 rounded-lg border p-4"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <h2 id="product-detail-heading" className="text-base font-medium">
-          {product.title}
-        </h2>
-        <Link href={productsHref(filters)} className="shrink-0 text-sm underline underline-offset-4" scroll={false}>
-          Close
-        </Link>
+    <SidePanel id={PRODUCT_DETAIL_ID} labelledBy="product-detail-heading" closeHref={productsHref(filters)} openKey={product.id} header={header}>
+      <div className="flex flex-col gap-4">
+        <Facts product={product} />
+        <PanelSection title="Normalized attributes">
+          <ProductAttributesTable product={product} />
+        </PanelSection>
+        <PanelSection title="Price observations, newest first">
+          <History product={product} />
+        </PanelSection>
+        <PanelSection title="Matches">
+          <ProductMatches productId={product.id} matches={matches} />
+        </PanelSection>
+        <div className="border-t pt-4">
+          <Outbound product={product} />
+        </div>
       </div>
-      <Facts product={product} />
-      <ProductAttributesTable product={product} />
-      <History product={product} />
-      <ProductMatches productId={product.id} matches={matches} />
-      {product.isSimulated ? (
-        <p className="text-sm text-muted-foreground">A made-up row for development. It is not a real product and has no page to open.</p>
-      ) : (
-        <p className="text-sm">
-          <a href={product.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-            Open on the retailer&apos;s site
-          </a>
-        </p>
-      )}
-    </section>
+    </SidePanel>
   )
 }

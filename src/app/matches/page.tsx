@@ -1,13 +1,18 @@
+import { CircleCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { Callout } from '@/components/ui/callout'
+import { cardClass } from '@/components/ui/card'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
 import { DEFAULTS } from '@/config/defaults'
 import { loadMatchList, type MatchFilters, type MatchList } from '@/db/queries/match-list'
+import { cn } from '@/lib/utils'
 import { readDatabase } from '../_lib/web-data'
+import { SimulatedNote } from '../_pricing/simulated'
 import { MatchCard } from './match-card'
 import { MatchTabs } from './match-tabs'
 import { matchesHref, parseMatchFilters, type RawSearchParams } from './search-params'
@@ -28,12 +33,21 @@ function countText(list: MatchList): string {
 function Narrowed({ filters }: Readonly<{ filters: MatchFilters }>) {
   if (filters.matchId === undefined && filters.productId === undefined) return null
   return (
-    <p className="text-sm">
-      Showing only {filters.matchId === undefined ? 'the pairs of one product' : 'one pair'}.{' '}
-      <Link href={matchesHref({ view: filters.view })} className="underline underline-offset-4">
-        Show the whole list
-      </Link>
-    </p>
+    <Callout tone="info">
+      <p>
+        Showing only {filters.matchId === undefined ? 'the pairs of one product' : 'one pair'}. <Link href={matchesHref({ view: filters.view })}>Show the whole list</Link>
+      </p>
+    </Callout>
+  )
+}
+
+/** A list that has been worked through: said plainly, with a tick, rather than an empty space. */
+function AllDone() {
+  return (
+    <div className={cn(cardClass, 'flex flex-col items-center gap-2 px-6 py-10 text-center')}>
+      <CircleCheck aria-hidden="true" className="size-8 text-success" />
+      <p className="text-sm text-muted-foreground">Open another list above to look at the pairs that are settled.</p>
+    </div>
   )
 }
 
@@ -48,15 +62,14 @@ async function MatchesSection({ searchParams }: Readonly<{ searchParams: Promise
   return (
     <div className="flex flex-col gap-4">
       {list.hasSimulated ? (
-        <p role="note" className="rounded-md border border-dashed p-3 text-sm">
-          Some of our products here are made-up development rows, marked Simulated. Matches with them show how matching behaves and say nothing about real prices.
-        </p>
+        <SimulatedNote>Some of our products here are made-up development rows, marked Simulated. Matches with them show how matching behaves and say nothing about real prices.</SimulatedNote>
       ) : null}
       <MatchTabs current={filters.view} counts={list.counts} />
       <Narrowed filters={filters} />
-      <p role="status" className="text-sm text-muted-foreground">
+      <p role="status" className="text-sm font-medium">
         {list.matching === 0 ? EMPTY_LIST_TEXT[filters.view] : countText(list)}
       </p>
+      {list.matching === 0 && filters.view !== 'all' ? <AllDone /> : null}
       {list.rows.map((match) => (
         // Keyed by the pair alone: a refused decision reloads the list, and the reason must still be on the card afterwards.
         <MatchCard key={match.id} match={match} />
@@ -69,7 +82,7 @@ export default function MatchesPage({ searchParams }: Readonly<{ searchParams: P
   return (
     <>
       <PageHeader title="Matches" description="Pairs of our products and the competitor's, with the evidence for each match and a review queue." />
-      <Suspense fallback={<LoadingNote label="Loading matches" />}>
+      <Suspense fallback={<LoadingNote label="Loading matches…" />}>
         <MatchesSection searchParams={searchParams} />
       </Suspense>
     </>

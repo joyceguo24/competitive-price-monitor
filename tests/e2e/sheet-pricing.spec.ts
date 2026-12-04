@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { confirmRunStart } from './run-start'
 
 /**
  * Comparing and recommending, end to end. The test writes its own Lowe's
@@ -32,6 +33,7 @@ async function runPipeline(page: Page): Promise<string> {
   const before = (await page.getByRole('status').textContent()) ?? ''
   const runId = String(Number(/Run (\d+)/.exec(before)?.[1] ?? '0') + 1)
   await page.getByRole('button', { name: /^Start (new )?run$/ }).click()
+  await confirmRunStart(page)
   await expect(page.getByRole('status')).toContainText(`Run ${runId}: Succeeded`, { timeout: RUN_TIMEOUT_MS })
   return runId
 }
@@ -165,6 +167,8 @@ test('a row opens its full derivation', async ({ page }) => {
   await expect(page).toHaveURL(/open=\d+#recommendation-detail$/)
   const detail = page.getByRole('region', { name: SAME_ITEM })
   // Their price for the same 36 cells is $15.87, and $15.97 is the allowed ending the price can rest on.
+  // The panel can cover the page's own note, so it says itself what rests on made-up costs.
+  await expect(detail).toContainText('Costs and weekly units are simulated, so the margin floor, the margins and the weekly figure here are illustrative.')
   await expect(detail).toContainText('The strategy aims at $15.87.')
   await expect(detail).toContainText('Price ending: $15.87 becomes $15.97.')
   await expect(detail).toContainText('Cut from $17.98 to $15.97, -$2.01 (-11.2%): matches the competitor.')
@@ -201,6 +205,23 @@ test('a row opens its full derivation', async ({ page }) => {
   await page.goto('/recommendations?open=999999')
   await expect(page.locator('#recommendation-detail')).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Recommendation lists' })).toBeVisible()
+})
+
+test('another row opens in the same panel, and Escape gives the focus back to the row that opened it', async ({ page }) => {
+  await page.goto('/recommendations?view=all&sort=title')
+  const table = page.getByRole('table', { name: /^Recommended prices/ })
+  await table.getByRole('link', { name: SAME_ITEM }).click()
+  await expect(page.getByRole('region', { name: SAME_ITEM })).toBeFocused()
+  // The table stays usable beside the panel: the next row opens without closing the first.
+  const other = table.getByRole('link', { name: OTHER_PACK })
+  await other.click()
+  const panel = page.getByRole('region', { name: OTHER_PACK })
+  await expect(panel).toBeFocused()
+  await expect(page.getByRole('region', { name: SAME_ITEM })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(page).not.toHaveURL(/open=/)
+  await expect(other).toBeFocused()
 })
 
 test('the recommendations download as a CSV file that names what is simulated', async ({ page, request }) => {

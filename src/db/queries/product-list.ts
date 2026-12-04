@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { DEFAULTS } from '@/config/defaults'
 import { SCOPE_REASONS, SIZES, type ScopeReason, type Size } from '@/core/normalize/types'
 import type { Availability, PriceStatus } from '@/core/prices/price-fact'
 import type { Executor } from '../connection'
@@ -20,6 +21,8 @@ export const SCOPE_VIEWS = ['in', 'out', 'incomplete', 'all'] as const
 export type ScopeView = (typeof SCOPE_VIEWS)[number]
 
 export type ProductFilters = Readonly<{
+  /** Words to find in a product's title, item number, model or brand, whatever their case. */
+  query?: string
   retailerId?: number
   brand?: string
   priceStatus?: PriceStatus
@@ -197,8 +200,33 @@ const scopeCondition = (view: ScopeView) => {
   return or(isNull(products.inScope), eq(products.inScope, true))
 }
 
+/** A search is plain text: the wildcards of LIKE, and its escape character, stand for themselves. */
+const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`
+
+/** LIKE ignores case for the letters of English, which is all the titles and item numbers hold. The text is bound, never spliced in. */
+function wordCondition(word: string) {
+  const pattern = likePattern(word)
+  return or(
+    sql`${products.title} like ${pattern} escape '\\'`,
+    sql`${products.externalId} like ${pattern} escape '\\'`,
+    sql`${products.modelRaw} like ${pattern} escape '\\'`,
+    sql`${products.brandRaw} like ${pattern} escape '\\'`,
+  )
+}
+
+/**
+ * Every word must be found somewhere in the product, in any field and any
+ * order: a Home Depot title leaves the brand out, so "duracell aa" finds the
+ * brand in one field and the size in another. Only the first words are read.
+ */
+function searchCondition(query: string) {
+  const words = query.split(/\s+/).filter((word) => word !== '').slice(0, DEFAULTS.dashboard.maxSearchWords)
+  return and(...words.map(wordCondition))
+}
+
 const conditions = (filters: ProductFilters) =>
   and(
+    filters.query === undefined ? undefined : searchCondition(filters.query),
     scopeCondition(filters.scope ?? 'in'),
     filters.retailerId === undefined ? undefined : eq(products.retailerId, filters.retailerId),
     filters.brand === undefined ? undefined : eq(products.brandRaw, filters.brand),

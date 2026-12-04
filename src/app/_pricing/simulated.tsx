@@ -1,16 +1,25 @@
+import { FlaskConical } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Callout } from '@/components/ui/callout'
+import { cn } from '@/lib/utils'
 
-/** Marks a value that rests on made-up data. */
-export function SimulatedBadge() {
-  return <span className="ml-2 rounded border px-1 text-xs font-normal">Simulated</span>
+/** Marks a value that rests on made-up data. Its only text is "Simulated", so it reads with the value it follows. */
+export function SimulatedBadge({ className }: Readonly<{ className?: string }>) {
+  return (
+    <Badge tone="simulated" size="sm" className={cn('ml-1.5', className)}>
+      <FlaskConical aria-hidden="true" />
+      Simulated
+    </Badge>
+  )
 }
 
 /** A notice that what follows rests on made-up data. */
 export function SimulatedNote({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <p role="note" className="rounded-md border border-dashed p-3 text-sm">
-      {children}
-    </p>
+    <Callout tone="simulated" role="note">
+      <p className="text-pretty">{children}</p>
+    </Callout>
   )
 }
 

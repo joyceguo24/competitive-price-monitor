@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { confirmRunStart } from './run-start'
 
 const JOB_STEPS = ['Collect', 'Match', 'Compare', 'Recommend'] as const
 const RUN_TIMEOUT_MS = 60_000
@@ -29,9 +30,33 @@ test('before the first run the stepper shows the plan and that setup is ready', 
   await expect(page.getByText(/placeholder/i)).toHaveCount(0)
 })
 
+test('starting a run asks first, and saying no starts nothing', async ({ page }) => {
+  await page.goto('/')
+  const start = page.getByRole('button', { name: 'Start run' })
+  await start.click()
+  const dialog = page.getByRole('alertdialog', { name: 'Start a new run for Batteries?' })
+  // It says what a run spends before anything is spent.
+  await expect(dialog).toContainText('Each search takes up to 25 calls')
+  await expect(dialog).toContainText('Calls already made stay spent if you cancel the run.')
+  // The safe answer has the focus, so a stray Enter starts nothing.
+  await expect(dialog.getByRole('button', { name: 'Not now' })).toBeFocused()
+  await dialog.getByRole('button', { name: 'Not now' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(start).toBeFocused()
+
+  await start.click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveText('No run yet for Batteries.')
+})
+
 test('starting a run drives every step to done without a reload', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Start run' }).click()
+  await confirmRunStart(page)
+  // The button that opened the dialog is gone once the run starts: the focus goes to the run, beside its Cancel button.
+  await expect(page.getByRole('heading', { level: 2, name: 'Batteries', exact: true })).toBeFocused()
 
   await expect(page.getByRole('status')).toContainText('Run 1: Running')
   await expect(page.getByRole('button', { name: 'Cancel run' })).toBeVisible()
@@ -62,6 +87,7 @@ test('starting a run drives every step to done without a reload', async ({ page 
 test('a run can be cancelled, and a new one started after it', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Start new run' }).click()
+  await confirmRunStart(page)
   await expect(page.getByRole('status')).toContainText('Run 2: Running')
 
   // At once, without waiting for the page's next look: a later run asks for one saved response only, and

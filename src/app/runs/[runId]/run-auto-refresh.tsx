@@ -1,5 +1,6 @@
 'use client'
 
+import { LoaderCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import type { RunActivity } from '@/db/queries/run-detail'
@@ -55,5 +56,10 @@ export function RunAutoRefresh({ runId, activity, pollMs }: Props) {
   }, [router, runId, mark, pollMs])
 
   if (!isBusy) return null
-  return <p className="text-sm text-muted-foreground">A job of this run is waiting or working. This page updates by itself.</p>
+  return (
+    <p className="flex items-center gap-1.5 text-sm text-info-text">
+      <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+      A job of this run is waiting or working. This page updates by itself.
+    </p>
+  )
 }

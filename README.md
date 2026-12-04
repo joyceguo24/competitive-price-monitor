@@ -167,7 +167,7 @@ After prices are collected, each product gets a typed record: size, chemistry, w
 | Scope | A product is compared unless a rule names what else it is: a charger, a set sold with a charger or device, an accessory, a device, a power-tool battery, a vehicle or lead-acid battery, a battery pack made for one device, a pack of several sizes, or a size that is not compared. Those products are kept, with the reason. |
 | Complete | A compared product needs a known size, chemistry, rechargeable flag and pack count to be matched. If fewer than 95 in 100 have them, the job ends "Done, with gaps". |
 
-On the Products page, "Products to list" switches between compared products (the default), products not compared (with the reason on each row), and compared products missing an attribute. Opening a product shows each attribute, where it was read, and any source that disagreed.
+On the Products page, "Products to list" switches between compared products (the default), products not compared (with the reason on each row), and compared products missing an attribute. The search box finds a product by its title, item number, model or brand; every word must be found. Opening a product shows each attribute, where it was read, and any source that disagreed.
 
 The rules and dictionaries are in `src/core/normalize/`: brands and lines in `brands.ts`, model prefixes in `model-decode.ts`, scope rules in `scope.ts`. After changing one, bump `NORMALIZER_VERSION` in `version.ts` and run `npm run pipeline:renormalize -- <run number>`. Every collected title and its expected result is in `tests/fixtures/normalize/golden.tsv`; a change that moves any row fails the tests until the row is corrected.
 
@@ -267,6 +267,17 @@ Each active strategy gives every one of our products a row: a cut, a rise or a h
 ### The pages
 
 **Compare** shows the figures, then one row a product: both prices, the competitor's price for our pack size, the gap, and why a row is not counted. **Recommendations** shows one strategy at a time. Opening a row shows what it was worked out from: both price readings and where each came from, the match, the strategy's settings, each constraint that changed the number, and the cost. A link under the tabs downloads every row of the strategy as a CSV file; each simulated column says so in its name, and each line says what its prices rest on.
+
+How the dashboard behaves (2 December 2026):
+
+| Where | What |
+|---|---|
+| Every page | The sidebar groups the pages by what they are for. On a narrow screen it becomes a menu button. A skip link leads past it. The colours follow the system's light or dark setting. |
+| Pipeline | "Start run" asks for a confirmation that says what a run spends from the data API, since a real run spends paid calls. Cancelling a run is still one click. Under the run, "Latest results" shows the newest compared run's price index, win rate, price changes and pairs to review, each linking to its page. |
+| Products and Recommendations | An opened product or recommendation no longer pushes the list down. On a wide screen (1280 pixels and up) it sits in a column beside the list, which stays usable, so the next row opens in the same panel. On a narrower screen it slides over the list as a sheet, and a click beside it closes it. Escape or Close shuts it and puts the focus back on the row. |
+| Products | A search box finds a product by its title, item number, model or brand. Every word of the search must be found, each in any of those fields, so "duracell aa" works although Home Depot titles leave the brand out. |
+| Lists and tables | Tabs show their counts, a link shows a small spinner while its page loads, and long tables keep their headings in view. |
+| Simulated figures | Every figure that rests on made-up data carries a violet "Simulated" mark, kept apart from the orange of a warning. |
 
 ### Comparing a run again
 

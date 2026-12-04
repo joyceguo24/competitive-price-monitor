@@ -18,18 +18,18 @@ type Fact = readonly [name: string, value: ReactNode]
 
 export function Facts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+    <dl className="grid grid-cols-1 gap-x-5 gap-y-1 text-sm sm:grid-cols-[minmax(7.5rem,max-content)_minmax(0,1fr)] sm:gap-y-1.5">
       {facts.map(([name, value]) => (
         <div key={name} className="contents">
           <dt className="text-muted-foreground">{name}</dt>
-          <dd>{value}</dd>
+          <dd className="mb-1.5 break-words sm:mb-0">{value}</dd>
         </div>
       ))}
     </dl>
   )
 }
 
-const LINK = 'underline underline-offset-4'
+const LINK = 'font-medium text-primary underline-offset-4 hover:underline'
 
 function readingFacts(reading: PriceReading): readonly Fact[] {
   const promotion = reading.isPromo ? ` (a promotion${reading.regularPriceCents === null ? '' : `; regular price ${moneyText(reading.regularPriceCents)}`})` : ''

@@ -1,65 +1,87 @@
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, Minus } from 'lucide-react'
 import Link from 'next/link'
+import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { numericClass, RowHeader, rowClass, TableFrame, tableClass, Td, Th, theadClass } from '@/components/ui/data-table'
 import type { RecommendationRow, RecommendationSort } from '@/db/queries/recommendation-list'
+import { cn } from '@/lib/utils'
 import { moneyText, percentText, signedMoneyText } from '../_pricing/format'
 import { SimulatedBadge } from '../_pricing/simulated'
+import { effectTone } from '../_pricing/tones'
 import { packText } from '../compare/labels'
 import { ACTION_LABELS, FLAG_LABELS, reasonText, STEP_LABELS } from './labels'
 import { RECOMMENDATION_DETAIL_ID, recommendationsHref, type RecommendationsView } from './search-params'
 
-const CELL = 'py-1.5 pr-4 align-top'
-const MONEY = `${CELL} whitespace-nowrap tabular-nums`
-const HEAD = 'py-1 pr-4 align-bottom font-normal'
-const BADGE = 'mr-1 mt-0.5 inline-block rounded border px-1 text-xs'
-/** The two columns of running text share what the columns of figures leave. */
-const PRODUCT_WIDTH = 'w-[24%]'
-const CONSTRAINTS_WIDTH = 'w-[26%]'
-
 /** The direction each order runs in, for assistive technology. The two by size put the largest first whatever its sign, which is neither up nor down. */
 const SORT_DIRECTION: Readonly<Record<RecommendationSort, 'ascending' | 'other'>> = { effect: 'other', change: 'other', margin: 'ascending', title: 'ascending' }
 
-type HeadProps = Readonly<{ label: string; sort: RecommendationSort; view: RecommendationsView; isSimulated?: boolean; width?: string }>
+export const ACTION_STYLES: Readonly<Record<RecommendationRow['action'], Readonly<{ tone: BadgeTone; icon: typeof ArrowDown }>>> = {
+  decrease: { tone: 'info', icon: ArrowDown },
+  increase: { tone: 'accent', icon: ArrowUp },
+  hold: { tone: 'neutral', icon: Minus },
+}
 
-/** A column heading that orders the table by its column. */
-function SortableHead({ label, sort, view, isSimulated = false, width = '' }: HeadProps) {
+type HeadProps = Readonly<{ label: string; sort: RecommendationSort; view: RecommendationsView; isSimulated?: boolean; isNumeric?: boolean }>
+
+/** A column heading that orders the table by its column. A figure that rests on made-up data says so under the heading. */
+function SortableHead({ label, sort, view, isSimulated = false, isNumeric = false }: HeadProps) {
   const isCurrent = view.sort === sort
+  const Icon = isCurrent ? (SORT_DIRECTION[sort] === 'ascending' ? ArrowUpNarrowWide : ArrowDownWideNarrow) : ArrowUpDown
   return (
-    <th className={`${HEAD} ${width}`.trim()} aria-sort={isCurrent ? SORT_DIRECTION[sort] : undefined}>
-      <Link href={recommendationsHref({ ...view, sort, page: 1, openId: undefined })} className={isCurrent ? 'font-medium text-foreground underline underline-offset-4' : 'underline underline-offset-4'}>
+    <Th scope="col" className={cn('whitespace-normal', isNumeric && 'text-right')} aria-sort={isCurrent ? SORT_DIRECTION[sort] : undefined}>
+      <Link
+        href={recommendationsHref({ ...view, sort, page: 1, openId: undefined })}
+        scroll={false}
+        className={cn('inline-flex items-center gap-1 rounded-sm transition-colors hover:text-foreground', isCurrent && 'font-semibold text-foreground')}
+      >
         {label}
+        <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', !isCurrent && 'opacity-50')} />
       </Link>
-      {isSimulated ? <SimulatedBadge /> : null}
-    </th>
+      {isSimulated ? <SimulatedBadge className={cn('mt-1 flex w-fit', isNumeric ? 'ml-auto' : 'ml-0')} /> : null}
+    </Th>
   )
 }
 
 function Recommended({ row }: Readonly<{ row: RecommendationRow }>) {
-  if (row.recommendedPriceCents === null) return <td className={MONEY} />
+  if (row.recommendedPriceCents === null) return <Td className={numericClass} />
   const change = row.currentPriceCents === null ? null : row.recommendedPriceCents - row.currentPriceCents
   return (
-    <td className={MONEY}>
+    <Td className={cn(numericClass, 'font-semibold')}>
       {moneyText(row.recommendedPriceCents)}
-      {change === null || change === 0 ? null : <span className="block text-xs text-muted-foreground">{signedMoneyText(change)}</span>}
-    </td>
+      {change === null || change === 0 ? null : <span className="block text-xs font-normal text-muted-foreground">{signedMoneyText(change)}</span>}
+    </Td>
+  )
+}
+
+function Action({ row }: Readonly<{ row: RecommendationRow }>) {
+  const { tone, icon: Icon } = ACTION_STYLES[row.action]
+  return (
+    <Td className="min-w-40">
+      <Badge tone={tone}>
+        <Icon aria-hidden="true" />
+        {ACTION_LABELS[row.action]}
+      </Badge>
+      <span className="mt-1 block text-xs text-muted-foreground">{reasonText(row.reasonCode, row.matchType)}</span>
+    </Td>
   )
 }
 
 function Margin({ row }: Readonly<{ row: RecommendationRow }>) {
   // Without a cost there is no margin; with a cost but no usable price of ours there is none either, and the Action column says why.
-  if (row.marginBeforeBps === null) return <td className={`${CELL} text-muted-foreground`}>{row.unitCostCents === null ? 'No cost on file' : ''}</td>
+  if (row.marginBeforeBps === null) return <Td className="text-xs text-muted-foreground">{row.unitCostCents === null ? 'No cost on file' : ''}</Td>
   return (
-    <td className={MONEY}>
+    <Td className={numericClass}>
       {percentText(row.marginBeforeBps)}
       {row.marginAfterBps === null || row.marginAfterBps === row.marginBeforeBps ? '' : ` → ${percentText(row.marginAfterBps)}`}
-    </td>
+    </Td>
   )
 }
 
 /** Every constraint that changed the number, in the order applied, then what a reader should know. */
 function Constraints({ row }: Readonly<{ row: RecommendationRow }>) {
   const { constraints } = row
-  if (constraints === null) return <td className="py-1.5 align-top text-muted-foreground">Could not be read</td>
+  if (constraints === null) return <Td className="text-muted-foreground">Could not be read</Td>
   return (
-    <td className="py-1.5 align-top">
+    <Td className="min-w-44 text-xs">
       {constraints.steps.map((step) => (
         <span key={`${step.code}-${step.before_cents}`} className="block">
           {STEP_LABELS[step.code]}:{' '}
@@ -68,12 +90,35 @@ function Constraints({ row }: Readonly<{ row: RecommendationRow }>) {
           </span>
         </span>
       ))}
-      {constraints.flags.map((flag) => (
-        <span key={flag} className={BADGE}>
-          {FLAG_LABELS[flag]}
+      {constraints.flags.length === 0 ? null : (
+        <span className="mt-1 flex flex-wrap gap-1">
+          {constraints.flags.map((flag) => (
+            <Badge key={flag} tone="outline" size="sm" className="rounded-md whitespace-normal">
+              {FLAG_LABELS[flag]}
+            </Badge>
+          ))}
         </span>
-      ))}
-    </td>
+      )}
+    </Td>
+  )
+}
+
+function ProductCell({ row, view }: Readonly<{ row: RecommendationRow; view: RecommendationsView }>) {
+  return (
+    <RowHeader className="min-w-52">
+      <Link
+        href={`${recommendationsHref({ ...view, openId: row.id })}#${RECOMMENDATION_DETAIL_ID}`}
+        scroll={false}
+        title={row.product.title}
+        className="line-clamp-2 font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+      >
+        {row.product.title}
+      </Link>
+      {row.product.isSimulated ? <SimulatedBadge className="mt-1 ml-0" /> : null}
+      <span className="mt-0.5 block text-xs text-muted-foreground">
+        Item {row.product.externalId} · {packText(row.product.packCount)}
+      </span>
+    </RowHeader>
   )
 }
 
@@ -81,45 +126,44 @@ type TableProps = Readonly<{ rows: readonly RecommendationRow[]; view: Recommend
 
 export function RecommendationTable({ rows, view, openId }: TableProps) {
   return (
-    <table className="w-full text-left text-sm">
-      <caption className="sr-only">Recommended prices under the chosen strategy. A heading link orders the table by its column.</caption>
-      <thead className="text-muted-foreground">
-        <tr>
-          <SortableHead label="Product" sort="title" view={view} width={PRODUCT_WIDTH} />
-          <th className={HEAD}>Current</th>
-          <th className={HEAD}>Competitor, for our pack</th>
-          <SortableHead label="Recommended" sort="change" view={view} />
-          <th className={HEAD}>Action</th>
-          <SortableHead label="Margin before and after" sort="margin" view={view} isSimulated />
-          <SortableHead label="Weekly margin" sort="effect" view={view} isSimulated />
-          <th className={`py-1 align-bottom font-normal ${CONSTRAINTS_WIDTH}`}>Constraints applied</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id} className="border-t" aria-current={row.id === openId ? 'true' : undefined}>
-            <th scope="row" className={`${CELL} font-normal`}>
-              <Link href={`${recommendationsHref({ ...view, openId: row.id })}#${RECOMMENDATION_DETAIL_ID}`} className="underline-offset-4 hover:underline">
-                {row.product.title}
-              </Link>
-              {row.product.isSimulated ? <SimulatedBadge /> : null}
-              <span className="block text-xs text-muted-foreground">
-                Item {row.product.externalId} · {packText(row.product.packCount)}
-              </span>
-            </th>
-            <td className={MONEY}>{row.currentPriceCents === null ? '' : moneyText(row.currentPriceCents)}</td>
-            <td className={MONEY}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</td>
-            <Recommended row={row} />
-            <td className={CELL}>
-              {ACTION_LABELS[row.action]}
-              <span className="block text-xs text-muted-foreground">{reasonText(row.reasonCode, row.matchType)}</span>
-            </td>
-            <Margin row={row} />
-            <td className={MONEY}>{row.estWeeklyMarginDeltaCents === null ? '' : signedMoneyText(row.estWeeklyMarginDeltaCents)}</td>
-            <Constraints row={row} />
+    <TableFrame scrollable>
+      <table className={tableClass}>
+        <caption className="sr-only">Recommended prices under the chosen strategy. A heading link orders the table by its column.</caption>
+        <thead className={theadClass}>
+          <tr>
+            <SortableHead label="Product" sort="title" view={view} />
+            <Th scope="col" className="text-right">
+              Current
+            </Th>
+            <Th scope="col" className="min-w-24 text-right whitespace-normal">
+              Competitor, for our pack
+            </Th>
+            <SortableHead label="Recommended" sort="change" view={view} isNumeric />
+            <Th scope="col">Action</Th>
+            <SortableHead label="Margin before and after" sort="margin" view={view} isSimulated isNumeric />
+            <SortableHead label="Weekly margin" sort="effect" view={view} isSimulated isNumeric />
+            <Th scope="col" className="whitespace-normal">
+              Constraints applied
+            </Th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className={rowClass} aria-current={row.id === openId ? 'true' : undefined}>
+              <ProductCell row={row} view={view} />
+              <Td className={numericClass}>{row.currentPriceCents === null ? '' : moneyText(row.currentPriceCents)}</Td>
+              <Td className={numericClass}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</Td>
+              <Recommended row={row} />
+              <Action row={row} />
+              <Margin row={row} />
+              <Td className={cn(numericClass, 'font-medium', row.estWeeklyMarginDeltaCents === null ? '' : effectTone(row.estWeeklyMarginDeltaCents))}>
+                {row.estWeeklyMarginDeltaCents === null ? '' : signedMoneyText(row.estWeeklyMarginDeltaCents)}
+              </Td>
+              <Constraints row={row} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableFrame>
   )
 }

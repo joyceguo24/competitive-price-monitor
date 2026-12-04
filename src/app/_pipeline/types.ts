@@ -8,3 +8,6 @@ export type ActionState = Readonly<{ ok: boolean; message: string | null }>
 export const IDLE_ACTION_STATE: ActionState = Object.freeze({ ok: true, message: null })
 
 export const STATUS_ENDPOINT = '/api/pipeline/status'
+
+/** The run card's heading: where the focus goes once a run has been started from the page. */
+export const RUN_HEADING_ID = 'pipeline-run-heading'

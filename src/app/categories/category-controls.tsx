@@ -1,31 +1,43 @@
 'use client'
 
+import { LoaderCircle } from 'lucide-react'
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
+import { controlClass } from '@/components/ui/form-field'
+import { cn } from '@/lib/utils'
 import { IDLE_ACTION_STATE } from '../_pipeline/types'
 import { setCategoryActiveAction, setCategoryPriorityAction } from './actions'
 
 type ControlProps = Readonly<{ id: number; name: string }>
 
+/** A switch that is a form: each press stores the opposite state, and the page shows what was stored. */
 export function ActiveToggle({ id, name, isActive }: ControlProps & Readonly<{ isActive: boolean }>) {
   const [state, action, isPending] = useActionState(setCategoryActiveAction, IDLE_ACTION_STATE)
   return (
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="isActive" value={String(!isActive)} />
-      <Button
+      <button
         type="submit"
-        size="sm"
-        variant={isActive ? 'default' : 'outline'}
         role="switch"
         aria-checked={isActive}
         aria-label={`${name} active`}
         disabled={isPending}
+        className="group inline-flex items-center gap-2 rounded-full text-sm font-medium disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {isActive ? 'On' : 'Off'}
-      </Button>
+        <span
+          aria-hidden="true"
+          className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 transition-colors', isActive ? 'border-transparent bg-primary' : 'border-muted-foreground/60 bg-input group-hover:bg-muted-foreground/40')}
+        >
+          <span className={cn('inline-block size-4 rounded-full bg-white shadow-sm transition-transform', isActive ? 'translate-x-4' : 'translate-x-0')} />
+        </span>
+        <span aria-hidden="true" className={cn('w-6 text-left', isActive ? 'text-foreground' : 'text-muted-foreground')}>
+          {isActive ? 'On' : 'Off'}
+        </span>
+        {isPending ? <LoaderCircle aria-hidden="true" className="size-3.5 text-muted-foreground motion-safe:animate-spin" /> : null}
+      </button>
       {!state.ok && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs font-medium text-danger-text">
           {state.message}
         </span>
       )}
@@ -50,13 +62,14 @@ export function PriorityForm({ id, name, priority }: ControlProps & Readonly<{ p
         required
         defaultValue={priority}
         aria-label={`${name} priority`}
-        className="h-7 w-16 rounded-md border bg-background px-2 text-sm tabular-nums"
+        className={cn(controlClass, 'h-8 w-18 tabular-nums')}
       />
       <Button type="submit" size="sm" variant="outline" disabled={isPending}>
+        {isPending ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" data-icon="inline-start" /> : null}
         Save
       </Button>
       {state.message !== null && (
-        <span role={state.ok ? 'status' : 'alert'} className={state.ok ? 'text-xs text-muted-foreground' : 'text-xs text-destructive'}>
+        <span role={state.ok ? 'status' : 'alert'} className={state.ok ? 'text-xs text-success-text' : 'text-xs font-medium text-danger-text'}>
           {state.message}
         </span>
       )}

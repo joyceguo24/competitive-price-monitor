@@ -1,26 +1,36 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Callout } from '@/components/ui/callout'
+import { PanelSection } from '@/components/ui/panel-layout'
+import { SidePanel } from '@/components/ui/side-panel'
 import type { RecommendationDetail } from '@/db/queries/recommendation-list'
+import { cn } from '@/lib/utils'
 import { moneyText } from '../_pricing/format'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { packText } from '../compare/labels'
 import { PRODUCT_DETAIL_ID, productsHref } from '../products/search-params'
 import { CostFacts, OurReading, StrategyFacts, TheirReading } from './derivation-inputs'
 import { changeText, outcomeText, weeklyEffectText } from './derivation-text'
-import { FLAG_LABELS, reasonText, STATUS_LABELS, STEP_LABELS } from './labels'
+import { ACTION_LABELS, FLAG_LABELS, reasonText, STATUS_LABELS, STEP_LABELS } from './labels'
+import { ACTION_STYLES } from './recommendation-table'
 import { RECOMMENDATION_DETAIL_ID, recommendationsHref, type RecommendationsView } from './search-params'
 
 type DetailProps = Readonly<{ detail: RecommendationDetail }>
 
+/** A part of the derivation. A part whose figures rest on the simulated costs says so beside its heading. */
 function Part({ title, isSimulated = false, children }: Readonly<{ title: string; isSimulated?: boolean; children: ReactNode }>) {
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">
-        {title}
-        {isSimulated ? <SimulatedBadge /> : null}
-      </h3>
+    <PanelSection
+      title={
+        <>
+          {title}
+          {isSimulated ? <SimulatedBadge /> : null}
+        </>
+      }
+    >
       {children}
-    </section>
+    </PanelSection>
   )
 }
 
@@ -32,7 +42,7 @@ function Working({ detail }: DetailProps) {
   const steps = row.constraints?.steps ?? []
   const reason = reasonText(row.reasonCode, row.matchType).toLowerCase()
   return (
-    <ol className="list-decimal pl-5 text-sm">
+    <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm marker:text-muted-foreground">
       {row.targetPriceCents === null ? <li>The strategy set no price to aim at: {reason}.</li> : <li>The strategy aims at {moneyText(row.targetPriceCents)}.</li>}
       {steps.map((step) => (
         <li key={`${step.code}-${step.before_cents}`}>
@@ -40,7 +50,7 @@ function Working({ detail }: DetailProps) {
         </li>
       ))}
       <li>
-        <strong className="font-medium">
+        <strong className="font-semibold">
           {outcomeText(row)}
           {change === '' ? '' : `, ${change}`}
         </strong>
@@ -61,7 +71,7 @@ function Notes({ detail }: DetailProps) {
   if (constraints === null) return <p className="text-sm">The constraints stored with this recommendation could not be read.</p>
   if (constraints.flags.length === 0) return null
   return (
-    <ul className="list-disc pl-5 text-sm">
+    <ul className="flex list-disc flex-col gap-1 rounded-lg bg-muted/60 py-2 pr-3 pl-7 text-sm">
       {constraints.flags.map((flag) => (
         <li key={flag}>{FLAG_LABELS[flag]}.</li>
       ))}
@@ -69,46 +79,76 @@ function Notes({ detail }: DetailProps) {
   )
 }
 
+/** The answer first: the action, and the price before and after it. */
+function Outcome({ detail }: DetailProps) {
+  const { recommendation: row } = detail
+  const { tone, icon: Icon } = ACTION_STYLES[row.action]
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3">
+      <Badge tone={tone}>
+        <Icon aria-hidden="true" />
+        {ACTION_LABELS[row.action]}
+      </Badge>
+      <p className="flex items-baseline gap-2 text-lg font-semibold tabular-nums">
+        <span className={cn(row.action !== 'hold' && 'text-muted-foreground line-through decoration-1')}>{row.currentPriceCents === null ? 'No price' : moneyText(row.currentPriceCents)}</span>
+        {row.action === 'hold' || row.recommendedPriceCents === null ? null : (
+          <>
+            <span aria-hidden="true" className="text-muted-foreground">
+              →
+            </span>
+            <span className="sr-only"> to </span>
+            <span>{moneyText(row.recommendedPriceCents)}</span>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
 type PanelProps = Readonly<{ detail: RecommendationDetail; view: RecommendationsView }>
 
-/** One recommendation with everything it was derived from. */
+/** One recommendation with everything it was derived from, in a panel beside the table. */
 export function RecommendationDetailPanel({ detail, view }: PanelProps) {
   const { recommendation: row } = detail
-  return (
-    <section id={RECOMMENDATION_DETAIL_ID} aria-labelledby="recommendation-detail-heading" className="flex scroll-mt-4 flex-col gap-5 rounded-lg border p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id="recommendation-detail-heading" className="text-lg font-medium">
-            {row.product.title}
-            {row.product.isSimulated ? <SimulatedBadge /> : null}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Item {row.product.externalId} · {packText(row.product.packCount)} · {STATUS_LABELS[row.status]} ·{' '}
-            <Link href={`${productsHref({}, row.product.id)}#${PRODUCT_DETAIL_ID}`} className="underline underline-offset-4">
-              Product details
-            </Link>
-          </p>
-        </div>
-        <Link href={recommendationsHref({ ...view, openId: undefined })} className="shrink-0 text-sm underline underline-offset-4" scroll={false}>
-          Close
+  const header = (
+    <>
+      <h2 id="recommendation-detail-heading" className="text-base font-semibold text-pretty">
+        {row.product.title}
+        {row.product.isSimulated ? <SimulatedBadge /> : null}
+      </h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Item {row.product.externalId} · {packText(row.product.packCount)} · {STATUS_LABELS[row.status]} ·{' '}
+        <Link href={`${productsHref({}, row.product.id)}#${PRODUCT_DETAIL_ID}`} className="font-medium text-primary underline-offset-4 hover:underline">
+          Product details
         </Link>
+      </p>
+    </>
+  )
+  return (
+    <SidePanel id={RECOMMENDATION_DETAIL_ID} labelledBy="recommendation-detail-heading" closeHref={recommendationsHref({ ...view, openId: undefined })} openKey={row.id} header={header}>
+      <div className="flex flex-col gap-5">
+        {/* The panel can cover the page's own note, so it carries its own: every margin and floor here rests on a made-up cost. */}
+        <Callout tone="simulated">
+          <p>Costs and weekly units are simulated, so the margin floor, the margins and the weekly figure here are illustrative.</p>
+        </Callout>
+        <Outcome detail={detail} />
+        <Part title="How the price was worked out">
+          <Working detail={detail} />
+          <Notes detail={detail} />
+        </Part>
+        <Part title="Our price">
+          <OurReading detail={detail} />
+        </Part>
+        <Part title="The competitor's price">
+          <TheirReading detail={detail} />
+        </Part>
+        <Part title="The strategy">
+          <StrategyFacts detail={detail} />
+        </Part>
+        <Part title="Cost and margin" isSimulated>
+          <CostFacts detail={detail} />
+        </Part>
       </div>
-      <Part title="How the price was worked out">
-        <Working detail={detail} />
-        <Notes detail={detail} />
-      </Part>
-      <Part title="Our price">
-        <OurReading detail={detail} />
-      </Part>
-      <Part title="The competitor's price">
-        <TheirReading detail={detail} />
-      </Part>
-      <Part title="The strategy">
-        <StrategyFacts detail={detail} />
-      </Part>
-      <Part title="Cost and margin" isSimulated>
-        <CostFacts detail={detail} />
-      </Part>
-    </section>
+    </SidePanel>
   )
 }

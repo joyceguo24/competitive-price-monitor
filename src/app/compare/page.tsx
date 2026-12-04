@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { Callout } from '@/components/ui/callout'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
 import { DEFAULTS } from '@/config/defaults'
 import { loadComparisonList, type ComparisonList } from '@/db/queries/comparison-list'
@@ -24,6 +25,23 @@ function countText(list: ComparisonList): string {
   return list.pageCount === 1 ? `${list.matching} ${noun}` : `${list.matching} ${noun}, ${list.rows.length} on this page`
 }
 
+/** The table of a compared run: its lists, the count, the rows and the pages. */
+function ComparisonList({ list, shown }: Readonly<{ list: ComparisonList; shown: CompareView }>) {
+  return (
+    <section aria-labelledby="comparison-heading" className="flex flex-col gap-4">
+      <h2 id="comparison-heading" className="sr-only">
+        Every product
+      </h2>
+      <ComparisonViews view={shown} counts={list.counts} />
+      <p role="status" className="text-sm font-medium">
+        {list.matching === 0 ? 'No product is in this list.' : countText(list)}
+      </p>
+      {list.rows.length === 0 ? null : <ComparisonTable rows={list.rows} />}
+      <Pagination label="Pages of the comparison" page={list.page} pageCount={list.pageCount} hrefOf={(page) => compareHref({ ...shown, page })} />
+    </section>
+  )
+}
+
 /** What a compared run shows: the figures of each competitor, then the table. */
 function Comparison({ run, list, view }: Readonly<{ run: PricingRun; list: ComparisonList; view: CompareView }>) {
   const shown: CompareView = { ...view, runId: view.runId === undefined ? undefined : run.id, page: list.page }
@@ -34,8 +52,8 @@ function Comparison({ run, list, view }: Readonly<{ run: PricingRun; list: Compa
       <RunLine run={run} />
       {run.simulatedProducts > 0 ? (
         <SimulatedNote>
-          Our prices here are made up for development: {simulatedShareText(run.simulatedProducts, ours)} products of ours in this comparison are marked Simulated. Every figure and gap
-          on this page shows how the comparison behaves and says nothing about real prices. Weekly units are simulated for every product.
+          Our prices here are made up for development: {simulatedShareText(run.simulatedProducts, ours)} products of ours in this comparison are marked Simulated. Every figure and gap on this page shows how the comparison
+          behaves and says nothing about real prices. Weekly units are simulated for every product.
         </SimulatedNote>
       ) : (
         <SimulatedNote>Weekly units are simulated, so the weighted price index is illustrative.</SimulatedNote>
@@ -44,16 +62,11 @@ function Comparison({ run, list, view }: Readonly<{ run: PricingRun; list: Compa
         <KpiTiles key={figures.retailer_id} figures={figures} />
       ))}
       {list.counts.all === 0 ? (
-        <p className="text-sm">This run compared nothing: it had no product of ours to compare, or no competitor to compare with.</p>
+        <Callout tone="info">
+          <p>This run compared nothing: it had no product of ours to compare, or no competitor to compare with.</p>
+        </Callout>
       ) : (
-        <>
-          <ComparisonViews view={shown} counts={list.counts} />
-          <p role="status" className="text-sm text-muted-foreground">
-            {list.matching === 0 ? 'No product is in this list.' : countText(list)}
-          </p>
-          {list.rows.length === 0 ? null : <ComparisonTable rows={list.rows} />}
-          <Pagination label="Pages of the comparison" page={list.page} pageCount={list.pageCount} hrefOf={(page) => compareHref({ ...shown, page })} />
-        </>
+        <ComparisonList list={list} shown={shown} />
       )}
     </div>
   )
@@ -72,12 +85,11 @@ async function CompareSection({ searchParams }: Readonly<{ searchParams: Promise
     return (
       <div className="flex flex-col gap-4">
         {view.runId === undefined ? null : (
-          <p className="text-sm">
-            Run {view.runId} has not been compared.{' '}
-            <Link href={compareHref({})} className="underline underline-offset-4">
-              Show the newest compared run
-            </Link>
-          </p>
+          <Callout tone="warning">
+            <p>
+              Run {view.runId} has not been compared. <Link href={compareHref({})}>Show the newest compared run</Link>
+            </p>
+          </Callout>
         )}
         <EmptyState title="No comparisons yet" description="Price gaps appear here once a run has compared matched products." step="Compare" />
       </div>
@@ -90,7 +102,7 @@ export default function ComparePage({ searchParams }: Readonly<{ searchParams: P
   return (
     <>
       <PageHeader title="Compare" description="Our price against the competitor's equivalent price for every matched product." />
-      <Suspense fallback={<LoadingNote label="Loading the comparison" />}>
+      <Suspense fallback={<LoadingNote label="Loading the comparison…" />}>
         <CompareSection searchParams={searchParams} />
       </Suspense>
     </>

@@ -1,14 +1,19 @@
+import { Download } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { buttonVariants } from '@/components/ui/button'
+import { Callout } from '@/components/ui/callout'
+import { withSidePanel } from '@/components/ui/panel-layout'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
 import { DEFAULTS } from '@/config/defaults'
 import type { Executor } from '@/db/connection'
 import { loadPricingRun, type PricingRun, type StrategyFigures } from '@/db/queries/pricing-run'
 import { loadRecommendationDetail, loadRecommendationList, type RecommendationDetail, type RecommendationList } from '@/db/queries/recommendation-list'
+import { cn } from '@/lib/utils'
 import { readDatabase } from '../_lib/web-data'
 import { Pagination } from '../_pricing/pagination'
 import { RunLine } from '../_pricing/run-line'
@@ -55,6 +60,26 @@ function Simulated({ run, strategy }: Readonly<{ run: PricingRun; strategy: Stra
   )
 }
 
+function Toolbar({ list, view, run, strategy }: Readonly<{ list: RecommendationList; view: RecommendationsView; run: PricingRun; strategy: StrategyFigures }>) {
+  return (
+    <div className="flex flex-col gap-3">
+      <RecommendationViews view={view} counts={list.counts} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          <span role="status" className="font-medium text-foreground">
+            {list.matching === 0 ? 'No product is in this list.' : countText(list)}
+          </span>
+          {list.matching === 0 ? '' : `, ${SORT_LABELS[view.sort]}`}
+        </p>
+        <a href={exportHref(run.id, strategy.strategy_config_id)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'whitespace-normal')} download>
+          <Download aria-hidden="true" data-icon="inline-start" />
+          Download every row of {strategy.name} as a CSV file
+        </a>
+      </div>
+    </div>
+  )
+}
+
 function Recommendations({ run, strategy, list, open, view }: Priced & Readonly<{ view: RecommendationsView }>) {
   const shown: RecommendationsView = { ...view, runId: view.runId === undefined ? undefined : run.id, strategyId: strategy.strategy_config_id, page: list.page, openId: open?.recommendation.id }
   return (
@@ -62,19 +87,19 @@ function Recommendations({ run, strategy, list, open, view }: Priced & Readonly<
       <RunLine run={run} />
       <Simulated run={run} strategy={strategy} />
       <StrategySelector strategies={run.strategies} currentId={strategy.strategy_config_id} view={shown} />
-      <div className="flex flex-col gap-2">
-        <RecommendationViews view={shown} counts={list.counts} />
-        <p className="text-sm text-muted-foreground">
-          <span role="status">{list.matching === 0 ? 'No product is in this list.' : countText(list)}</span>
-          {list.matching === 0 ? '' : `, ${SORT_LABELS[view.sort]}`} ·{' '}
-          <a href={exportHref(run.id, strategy.strategy_config_id)} className="underline underline-offset-4" download>
-            Download every row of {strategy.name} as a CSV file
-          </a>
-        </p>
-      </div>
-      {open === null ? null : <RecommendationDetailPanel detail={open} view={shown} />}
-      {list.rows.length === 0 ? null : <RecommendationTable rows={list.rows} view={shown} openId={open?.recommendation.id} />}
-      <Pagination label="Pages of the recommendations" page={list.page} pageCount={list.pageCount} hrefOf={(page) => recommendationsHref({ ...shown, page, openId: undefined })} />
+      <section aria-labelledby="recommended-heading" className="flex flex-col gap-4">
+        <h2 id="recommended-heading" className="sr-only">
+          Recommended prices under {strategy.name}
+        </h2>
+        <Toolbar list={list} view={shown} run={run} strategy={strategy} />
+        <div className={withSidePanel(open !== null)}>
+          <div className="flex min-w-0 flex-col gap-4">
+            {list.rows.length === 0 ? null : <RecommendationTable rows={list.rows} view={shown} openId={open?.recommendation.id} />}
+            <Pagination label="Pages of the recommendations" page={list.page} pageCount={list.pageCount} hrefOf={(page) => recommendationsHref({ ...shown, page, openId: undefined })} />
+          </div>
+          {open === null ? null : <RecommendationDetailPanel detail={open} view={shown} />}
+        </div>
+      </section>
     </div>
   )
 }
@@ -82,12 +107,11 @@ function Recommendations({ run, strategy, list, open, view }: Priced & Readonly<
 function NotCompared({ runId }: Readonly<{ runId: number | undefined }>) {
   if (runId === undefined) return null
   return (
-    <p className="text-sm">
-      Run {runId} has not been compared.{' '}
-      <Link href={recommendationsHref({})} className="underline underline-offset-4">
-        Show the newest compared run
-      </Link>
-    </p>
+    <Callout tone="warning">
+      <p>
+        Run {runId} has not been compared. <Link href={recommendationsHref({})}>Show the newest compared run</Link>
+      </p>
+    </Callout>
   )
 }
 
@@ -117,7 +141,7 @@ export default function RecommendationsPage({ searchParams }: Readonly<{ searchP
   return (
     <>
       <PageHeader title="Recommendations" description="A recommended price for each product under the chosen strategy, with the reasoning behind it." />
-      <Suspense fallback={<LoadingNote label="Loading recommendations" />}>
+      <Suspense fallback={<LoadingNote label="Loading recommendations…" />}>
         <RecommendationsSection searchParams={searchParams} />
       </Suspense>
     </>

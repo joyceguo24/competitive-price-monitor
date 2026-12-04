@@ -17,6 +17,14 @@ describe('Products page address', () => {
     expect(productsHref({ scope: 'out', retailerId: 2 }, 5)).toBe('/products?retailer=2&scope=out&product=5')
   })
 
+  it('reads a search, trimmed, and writes it back first in the address', () => {
+    expect(parseProductView({ q: '  coppertop aa ' }).filters).toEqual({ query: 'coppertop aa' })
+    expect(parseProductView({ q: ['aaa', 'aa'] }).filters).toEqual({ query: 'aaa' })
+    expect(productsHref({ query: '9V & C', retailerId: 2 })).toBe('/products?q=9V+%26+C&retailer=2')
+    const query = Object.fromEntries(new URLSearchParams(productsHref({ query: '100% sure', scope: 'all' }, 4).split('?')[1]))
+    expect(parseProductView(query)).toEqual({ filters: { query: '100% sure', scope: 'all' }, productId: 4 })
+  })
+
   it('takes the first value when one is repeated', () => {
     expect(parseProductView({ brand: ['HDX', 'Duracell'], retailer: ['1', '2'] }).filters).toEqual({ retailerId: 1, brand: 'HDX' })
   })
@@ -29,6 +37,8 @@ describe('Products page address', () => {
     [{ status: 'on_sale' }],
     [{ brand: '' }],
     [{ brand: 'x'.repeat(101) }],
+    [{ q: '   ' }],
+    [{ q: 'x'.repeat(101) }],
     [{ product: '0' }],
   ])('ignores a value that does not validate: %j', (raw) => {
     expect(parseProductView(raw)).toEqual({ filters: {}, productId: undefined })

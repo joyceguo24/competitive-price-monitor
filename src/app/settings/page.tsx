@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { PageHeader } from '@/components/page-header'
+import { Card, CardHeader } from '@/components/ui/card'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
 import { DEFAULTS } from '@/config/defaults'
 import { loadEnv } from '@/config/env'
@@ -68,11 +69,11 @@ const VERSIONS: readonly Threshold[] = [
 
 function SettingList({ rows }: Readonly<{ rows: readonly Threshold[] }>) {
   return (
-    <dl className="text-sm">
+    <dl className="divide-y divide-border/70 text-sm">
       {rows.map((row) => (
-        <div key={row.label} className="flex flex-wrap justify-between gap-2 border-t py-1.5 first:border-t-0">
+        <div key={row.label} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-6 sm:px-5">
           <dt className="text-muted-foreground">{row.label}</dt>
-          <dd>{row.value}</dd>
+          <dd className="font-medium">{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -86,41 +87,40 @@ async function SettingsSection() {
   const env = loadEnv()
   const thresholds: readonly Threshold[] = [...THRESHOLDS, { label: 'Data API calls allowed per month', value: String(env.serpApiMonthlyCallBudget) }]
   return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="strategies-heading">
-        <h2 id="strategies-heading" className="mb-2 text-lg font-medium">
-          Pricing strategies
-        </h2>
-        <ul className="text-sm">
+    <div className="grid gap-6 xl:grid-cols-2">
+      <Card as="section" aria-labelledby="settings-strategies-heading" className="xl:col-span-2">
+        <CardHeader title="Pricing strategies" titleId="settings-strategies-heading" description="The strategies in use. The Recommendations page shows a run's prices under each of them." />
+        <ul className="divide-y divide-border/70 text-sm">
           {strategies.map((strategy) => (
-            <li key={strategy.id} className="border-t py-1.5 first:border-t-0">
-              <span className="font-medium">{strategy.name}</span>: {strategySummary(strategy.params)}
+            <li key={strategy.id} className="px-4 py-3 sm:px-5">
+              <span className="font-semibold">{strategy.name}</span>: {strategySummary(strategy.params)}
             </li>
           ))}
         </ul>
-      </section>
-      <section aria-labelledby="thresholds-heading">
-        <h2 id="thresholds-heading" className="mb-2 text-lg font-medium">
-          Thresholds
-        </h2>
+      </Card>
+      <Card as="section" aria-labelledby="settings-thresholds-heading">
+        <CardHeader title="Thresholds" titleId="settings-thresholds-heading" description="When a price is fresh enough, and when two prices can be compared." />
         <SettingList rows={thresholds} />
-      </section>
-      <section aria-labelledby="simulation-heading">
-        <h2 id="simulation-heading" className="mb-2 text-lg font-medium">
-          Costs and weekly units
-          <SimulatedBadge />
-        </h2>
-        <p className="mb-2 max-w-2xl text-sm text-muted-foreground">
-          No real cost or sales figure is on file. Each product gets a made-up cost and weekly volume once, kept in the cost file under the data folder, where a line can be edited by hand.
-        </p>
-        <SettingList rows={simulationSettings(env.simulationSeed)} />
-      </section>
-      <section aria-labelledby="versions-heading">
-        <h2 id="versions-heading" className="mb-2 text-lg font-medium">
-          Versions
-        </h2>
-        <SettingList rows={VERSIONS} />
-      </section>
+      </Card>
+      <div className="flex flex-col gap-6">
+        <Card as="section" aria-labelledby="settings-simulation-heading">
+          <CardHeader
+            title={
+              <>
+                Costs and weekly units
+                <SimulatedBadge />
+              </>
+            }
+            titleId="settings-simulation-heading"
+            description="No real cost or sales figure is on file. Each product gets a made-up cost and weekly volume once, kept in the cost file under the data folder, where a line can be edited by hand."
+          />
+          <SettingList rows={simulationSettings(env.simulationSeed)} />
+        </Card>
+        <Card as="section" aria-labelledby="settings-versions-heading">
+          <CardHeader title="Versions" titleId="settings-versions-heading" description="The versions of the normalizing and matching rules in this build." />
+          <SettingList rows={VERSIONS} />
+        </Card>
+      </div>
     </div>
   )
 }
@@ -128,11 +128,8 @@ async function SettingsSection() {
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader
-        title="Settings"
-        description="The rules every run follows. Read-only for now: they are changed in the code and stored with each run."
-      />
-      <Suspense fallback={<LoadingNote label="Loading settings" />}>
+      <PageHeader title="Settings" description="The rules every run follows. Read-only for now: they are changed in the code and stored with each run." />
+      <Suspense fallback={<LoadingNote label="Loading settings…" />}>
         <SettingsSection />
       </Suspense>
     </>

@@ -238,6 +238,10 @@ export const DEFAULTS = Object.freeze({
     recommendationPageSize: 50,
     /** Rows one CSV export of recommendations may hold. A longer list is refused, never cut short without a word. */
     exportMaxRows: 20_000,
+    /** The ends of the Compare page's price index gauge, in basis points: 100 (parity) sits in the middle. */
+    priceIndexScaleBps: Object.freeze({ min: 8_000, max: 12_000 }),
+    /** Words of a Products search that are read; each must be found in the product. Past this, a word adds nothing. */
+    maxSearchWords: 8,
   }),
 })
 

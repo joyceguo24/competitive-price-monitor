@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { confirmRunStart } from './run-start'
 
 const RUN_TIMEOUT_MS = 60_000
 const ENERGIZER = 'MAX AA Batteries (36-Pack), Double A Alkaline Batteries'
@@ -17,6 +18,7 @@ test.beforeAll(async ({ browser }) => {
   if (await empty.isVisible()) {
     await page.goto('/')
     await page.getByRole('button', { name: /^Start (new )?run$/ }).click()
+    await confirmRunStart(page)
     await expect(page.getByRole('status')).toContainText('Succeeded', { timeout: RUN_TIMEOUT_MS })
   }
   await page.close()
@@ -50,6 +52,9 @@ test('filters by brand, retailer and price status, and keeps the filters in the 
 
   await filters(page).getByRole('link', { name: 'Clear' }).click()
   await expect(page.getByRole('status')).toHaveText('3 of 3 products')
+  // The fields follow the address: after Clear they show no filter, not the ones chosen before.
+  await expect(filters(page).getByLabel('Brand')).toHaveValue('')
+  await expect(filters(page).getByLabel('Price status')).toHaveValue('')
 
   await filters(page).getByLabel('Retailer').selectOption({ label: "Lowe's" })
   await filters(page).getByRole('button', { name: 'Apply filters' }).click()
@@ -75,6 +80,70 @@ test('opens a product to show its barcode, attributes and price history, and clo
   await detail.getByRole('link', { name: 'Close' }).click()
   await expect(detail).toHaveCount(0)
   await expect(page).toHaveURL(/\/products\?brand=Energizer$/)
+})
+
+test('Escape closes an open product and gives the focus back to its link', async ({ page }) => {
+  await page.goto('/products?brand=Energizer')
+  const link = page.getByRole('link', { name: ENERGIZER })
+  await link.click()
+  const detail = page.getByRole('region', { name: ENERGIZER })
+  await expect(detail).toBeFocused()
+  await expect(page.getByRole('row', { name: new RegExp(ENERGIZER.replace(/[()]/g, '\\$&')) })).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+  await expect(page).toHaveURL(/\/products\?brand=Energizer$/)
+  await expect(link).toBeFocused()
+})
+
+test('Escape in the search box belongs to the box, not to the open product', async ({ page }) => {
+  await page.goto('/products?brand=Energizer')
+  await page.getByRole('link', { name: ENERGIZER }).click()
+  const detail = page.getByRole('region', { name: ENERGIZER })
+  await expect(detail).toBeFocused()
+  await filters(page).getByLabel('Search').fill('max')
+  await filters(page).getByLabel('Search').press('Escape')
+  await expect(detail).toBeVisible()
+  await detail.focus()
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+})
+
+test.describe('on a screen too narrow to show a product beside the list', () => {
+  test.use({ viewport: { width: 1024, height: 768 } })
+
+  test('the open product is a sheet over the list: the keyboard stays in it, and a click beside it closes it', async ({ page }) => {
+    await page.goto('/products?brand=Energizer')
+    await page.getByRole('link', { name: ENERGIZER }).click()
+    const detail = page.getByRole('region', { name: ENERGIZER })
+    await expect(detail).toBeFocused()
+    // Backwards from the sheet the focus leaves the page rather than landing on a row hidden under the sheet.
+    await page.keyboard.press('Shift+Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('table, form') ?? null)).toBeNull()
+    await page.mouse.click(40, 400)
+    await expect(detail).toHaveCount(0)
+    await expect(page).toHaveURL(/\/products\?brand=Energizer$/)
+  })
+})
+
+test('finds a product by a word of its title or its model', async ({ page }) => {
+  await page.goto('/products')
+  await filters(page).getByLabel('Search').fill('e91sbp36h')
+  await filters(page).getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page).toHaveURL(/q=e91sbp36h/)
+  await expect(page.getByRole('status')).toHaveText('1 of 3 products')
+  await expect(productRows(page)).toHaveCount(1)
+  await expect(productRows(page).first()).toContainText(ENERGIZER)
+  // Every word must be found, each in any field: the brand is not in this title, but in its own field.
+  await filters(page).getByLabel('Search').fill('energizer  max')
+  await filters(page).getByRole('button', { name: 'Apply filters' }).click()
+  // The count reads the same as for the search before, so wait for the address: typing before the page
+  // arrives would be put back to what the address says once it does.
+  await expect(page).toHaveURL(/q=energizer\+\+max/)
+  await expect(page.getByRole('status')).toHaveText('1 of 3 products')
+  await expect(productRows(page).first()).toContainText(ENERGIZER)
+  await filters(page).getByLabel('Search').fill('no such battery')
+  await filters(page).getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page.getByText('No product matches these filters.')).toBeVisible()
 })
 
 test('shows what normalizing read from a product, and where each value came from', async ({ page }) => {

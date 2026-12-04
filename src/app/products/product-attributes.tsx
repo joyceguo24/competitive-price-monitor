@@ -53,30 +53,32 @@ export function ProductAttributesTable({ product }: Readonly<{ product: ProductD
   const { attributes } = product
   if (attributes === null) return <p className="text-sm text-muted-foreground">Not normalized yet. The next pipeline run does this.</p>
   return (
-    <div className="flex flex-col gap-1">
-      <table className="w-full text-left text-sm">
-        <caption className="mb-1 text-left text-muted-foreground">Normalized attributes</caption>
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="py-1 pr-4 font-normal">Attribute</th>
-            <th className="py-1 pr-4 font-normal">Value</th>
-            <th className="py-1 pr-4 font-normal">Read from</th>
-            <th className="py-1 font-normal">Disagreement</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rowsOf(attributes).map((row) => (
-            <tr key={row.name} className="border-t">
-              <th scope="row" className="py-1.5 pr-4 font-normal">
-                {row.name}
-              </th>
-              <td className="py-1.5 pr-4">{row.value}</td>
-              <td className="py-1.5 pr-4 text-muted-foreground">{row.source}</td>
-              <td className="py-1.5">{row.disagreement}</td>
+    <div className="flex flex-col gap-2">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Normalized attributes</caption>
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1.5 pr-3 font-medium">Attribute</th>
+              <th className="py-1.5 pr-3 font-medium">Value</th>
+              <th className="py-1.5 pr-3 font-medium">Read from</th>
+              <th className="py-1.5 font-medium">Disagreement</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rowsOf(attributes).map((row) => (
+              <tr key={row.name} className={row.disagreement === '' ? 'border-t border-border/70' : 'border-t border-border/70 bg-warning-bg'}>
+                <th scope="row" className="py-2 pr-3 font-normal text-muted-foreground">
+                  {row.name}
+                </th>
+                <td className="py-2 pr-3 font-medium">{row.value}</td>
+                <td className="py-2 pr-3 text-muted-foreground">{row.source}</td>
+                <td className="py-2 text-warning-text">{row.disagreement}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="text-sm">
         {scopeText(product)}
         {attributes.attribute_conflict ? ' Its sources disagree, so any match involving it is reviewed by hand.' : ''}
