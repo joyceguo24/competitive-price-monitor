@@ -142,7 +142,7 @@ function Line({ label, children }: Readonly<{ label: string; children: React.Rea
 function Evidence({ match }: Readonly<{ match: MatchRow }>) {
   const { verdict } = match
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3.5 py-3 text-sm">
+    <div className="flex flex-col gap-1.5 border-l-[3px] border-rule bg-muted px-3.5 py-2.5 text-sm">
       <Line label="Why paired">
         {match.rule === null ? 'The stored evidence for this pair cannot be read.' : RULE_TEXT[match.rule]} {packRatioText(match.packRatioBps)}
       </Line>

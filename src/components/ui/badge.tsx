@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * words always say it too: colour is never the only signal.
  */
 export const badgeVariants = cva(
-  'inline-flex max-w-full shrink-0 items-center gap-1 rounded-full border font-medium whitespace-nowrap align-middle [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'inline-flex max-w-full shrink-0 items-center gap-1 rounded-sm border font-medium whitespace-nowrap align-middle [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       tone: {
@@ -21,8 +21,8 @@ export const badgeVariants = cva(
         simulated: 'border-dashed border-simulated-border bg-simulated-bg text-simulated-text',
       },
       size: {
-        sm: 'px-1.5 py-px text-[0.6875rem] leading-4 [&_svg]:size-3',
-        md: 'px-2 py-0.5 text-xs leading-4 [&_svg]:size-3.5',
+        sm: 'px-1 py-px text-[0.6875rem] leading-4 [&_svg]:size-3',
+        md: 'px-1.5 py-px text-xs leading-4 [&_svg]:size-3.5',
       },
     },
     defaultVariants: { tone: 'neutral', size: 'md' },
@@ -37,9 +37,19 @@ export function Badge({ className, tone, size, ...props }: BadgeProps) {
   return <span data-slot="badge" className={cn(badgeVariants({ tone, size }), className)} {...props} />
 }
 
-/** A dot of colour before a state's name: decorative, since the name says it. */
+/** A small square of colour before a state's name, as in a chart's key: decorative, since the name says it. */
 export function StatusDot({ tone, className }: Readonly<{ tone: BadgeTone; className?: string }>) {
-  return <span aria-hidden="true" className={cn('inline-block size-1.5 shrink-0 rounded-full', DOT_TONES[tone], className)} />
+  return <span aria-hidden="true" className={cn('inline-block size-2 shrink-0', DOT_TONES[tone], className)} />
+}
+
+/** A state written out after its square of colour, without a box round it: how a report shows a run's or a job's state. */
+export function StatusText({ tone, children, className }: Readonly<{ tone: BadgeTone; children: ReactNode; className?: string }>) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 font-medium whitespace-nowrap', className)}>
+      <StatusDot tone={tone} />
+      {children}
+    </span>
+  )
 }
 
 const DOT_TONES: Readonly<Record<BadgeTone, string>> = {

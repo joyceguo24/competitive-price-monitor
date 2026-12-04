@@ -1,4 +1,3 @@
-import { CircleCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
@@ -41,11 +40,10 @@ function Narrowed({ filters }: Readonly<{ filters: MatchFilters }>) {
   )
 }
 
-/** A list that has been worked through: said plainly, with a tick, rather than an empty space. */
+/** A list that has been worked through: said plainly, rather than an empty space. */
 function AllDone() {
   return (
-    <div className={cn(cardClass, 'flex flex-col items-center gap-2 px-6 py-10 text-center')}>
-      <CircleCheck aria-hidden="true" className="size-8 text-success" />
+    <div className={cn(cardClass, 'border-l-[3px] border-l-success px-4 py-4')}>
       <p className="text-sm text-muted-foreground">Open another list above to look at the pairs that are settled.</p>
     </div>
   )

@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
-import { cardClass } from '@/components/ui/card'
 import type { ComparisonFlag, ExclusionReason } from '@/core/compare/types'
 import type { CompetitorFigures } from '@/db/queries/pricing-run'
-import { cn } from '@/lib/utils'
 import { indexText, percentText } from '../_pricing/format'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { IndexGauge, ShareBar, StackedBar, Swatch } from './kpi-visuals'
@@ -25,13 +23,14 @@ const DEARER = 'bg-danger'
 
 type TileProps = Readonly<{ title: string; value: string; visual: ReactNode; children: ReactNode }>
 
+/** One figure: a cell of the strip, its name in small capitals over the number, as on the reference screens. */
 function Tile({ title, value, visual, children }: TileProps) {
   return (
-    <section aria-label={title} className={cn(cardClass, 'flex flex-col gap-3 p-4')}>
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
+    <section aria-label={title} className="flex flex-col gap-2.5 border-r border-b px-4 pt-3 pb-4">
+      <h3 className="text-[0.6875rem] font-semibold tracking-[0.07em] text-muted-foreground uppercase">{title}</h3>
+      <p className="text-[2rem] leading-none tabular-nums">{value}</p>
       {visual}
-      <div className="flex flex-col gap-1.5 text-xs text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">{children}</div>
+      <div className="flex flex-col gap-1 text-xs text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">{children}</div>
     </section>
   )
 }
@@ -138,12 +137,12 @@ function Reasons({ title, items }: Readonly<{ title: string; items: readonly (re
   if (items.length === 0) return null
   return (
     <div className="min-w-0 flex-1">
-      <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{title}</h3>
-      <ul className="flex flex-col gap-1 text-sm">
+      <h3 className="mb-1 text-[0.6875rem] font-semibold tracking-[0.07em] text-muted-foreground uppercase">{title}</h3>
+      <ul className="flex flex-col text-[0.8125rem]">
         {items.map(([label, count]) => (
-          <li key={label} className="flex items-start justify-between gap-3">
+          <li key={label} className="flex items-start justify-between gap-3 border-b border-dotted py-1 last:border-b-0">
             <span className="min-w-0">{label}</span>
-            <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums">{count}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{count}</span>
           </li>
         ))}
       </ul>
@@ -156,7 +155,7 @@ function Breakdown({ figures }: Readonly<{ figures: CompetitorFigures }>) {
   const flagged = counted<ComparisonFlag>(figures.flags, (flag) => COMPARISON_FLAG_LABELS[flag])
   if (excluded.length === 0 && flagged.length === 0) return null
   return (
-    <div className={cn(cardClass, 'flex flex-col gap-5 p-4 sm:flex-row sm:gap-8')}>
+    <div className="flex flex-col gap-5 border-x border-b bg-card px-4 py-3 sm:flex-row sm:gap-10">
       <Reasons title="Not counted in the figures" items={excluded} />
       <Reasons title="Among the counted" items={flagged} />
     </div>
@@ -166,16 +165,18 @@ function Breakdown({ figures }: Readonly<{ figures: CompetitorFigures }>) {
 export function KpiTiles({ figures }: Readonly<{ figures: CompetitorFigures }>) {
   return (
     <section aria-labelledby={`figures-${figures.retailer_id}`} className="flex flex-col gap-3">
-      <h2 id={`figures-${figures.retailer_id}`} className="text-base font-semibold">
+      <h2 id={`figures-${figures.retailer_id}`} className="text-lg font-semibold">
         Against {figures.retailerName}
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <PriceIndexTile figures={figures} />
-        <WinRateTile figures={figures} />
-        <CoverageTile figures={figures} />
-        <MatchesTile figures={figures} />
+      <div>
+        <div className="grid border-t border-l bg-card sm:grid-cols-2 xl:grid-cols-4">
+          <PriceIndexTile figures={figures} />
+          <WinRateTile figures={figures} />
+          <CoverageTile figures={figures} />
+          <MatchesTile figures={figures} />
+        </div>
+        <Breakdown figures={figures} />
       </div>
-      <Breakdown figures={figures} />
     </section>
   )
 }

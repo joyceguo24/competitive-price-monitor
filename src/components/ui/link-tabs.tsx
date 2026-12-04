@@ -26,22 +26,23 @@ type LinkTabsProps = Readonly<{
 
 const STYLES = {
   underline: {
-    nav: 'flex flex-wrap items-end gap-x-1 gap-y-2 border-b',
-    link: 'relative -mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pt-1 pb-2 text-sm font-medium transition-colors',
-    on: 'border-primary text-foreground',
-    off: 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
-    count: 'rounded-full px-1.5 text-xs tabular-nums',
-    countOn: 'bg-primary/10 text-primary',
-    countOff: 'bg-muted text-muted-foreground',
+    nav: 'flex flex-wrap items-end gap-x-0.5 gap-y-2 border-b border-rule',
+    link: 'relative -mb-px inline-flex items-center gap-1.5 border-b-[3px] px-3 pt-1 pb-2 text-sm transition-colors',
+    on: 'border-us font-semibold text-foreground',
+    off: 'border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground',
+    count: 'text-xs font-normal tabular-nums',
+    countOn: 'text-foreground',
+    countOff: 'text-muted-foreground',
   },
+  // A segmented control: the choices side by side in one frame, the current one filled.
   pills: {
-    nav: 'flex flex-wrap items-center gap-1 rounded-lg border bg-muted/50 p-1',
-    link: 'relative inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium transition-colors',
-    on: 'bg-card text-foreground shadow-xs ring-1 ring-border',
-    off: 'text-muted-foreground hover:bg-card/70 hover:text-foreground',
-    count: 'rounded-full px-1.5 text-xs tabular-nums',
-    countOn: 'bg-primary/10 text-primary',
-    countOff: 'bg-muted text-muted-foreground',
+    nav: 'inline-flex flex-wrap items-stretch border border-input bg-card',
+    link: 'relative inline-flex items-center gap-1.5 border-l border-input px-2.5 py-1 text-[0.8125rem] font-medium transition-colors first:border-l-0',
+    on: 'bg-navy text-navy-foreground',
+    off: 'text-foreground hover:bg-muted',
+    count: 'text-xs font-normal tabular-nums',
+    countOn: 'text-navy-muted',
+    countOff: 'text-muted-foreground',
   },
 } as const
 

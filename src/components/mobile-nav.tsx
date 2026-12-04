@@ -6,22 +6,17 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Brand, NavLinks } from './nav-links'
 
-const BAR = 'sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-sidebar/90 px-4 backdrop-blur-md lg:hidden'
+const BUTTON = 'inline-flex size-10 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2'
 
-/** The top bar while the address is not known yet, on a page whose address has a variable part: the menu comes a moment later. */
+/** The menu button's place while the address is not known yet, on a page whose address has a variable part: the button comes a moment later. */
 export function MobileNavFallback() {
-  return (
-    <div className={BAR}>
-      <Brand />
-      <span aria-hidden="true" className="size-10" />
-    </div>
-  )
+  return <span aria-hidden="true" className="size-10" />
 }
 
 /**
- * The top bar and menu on a narrow screen, where the sidebar does not fit.
- * The menu is a dialog: it takes the focus, Escape closes it, and following a
- * link closes it too.
+ * The menu on a narrow screen, where the links do not fit in the top bar. It
+ * is a dialog: it takes the focus, Escape closes it, and following a link
+ * closes it too.
  */
 export function MobileNav() {
   const pathname = usePathname()
@@ -31,34 +26,25 @@ export function MobileNav() {
   const setIsOpen = (open: boolean): void => setOpenedOn(open ? pathname : null)
 
   return (
-    <div className={BAR}>
-      <Brand />
-      <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-        <Dialog.Trigger
-          aria-label="Open the menu"
-          className="inline-flex size-10 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <Menu aria-hidden="true" className="size-5" />
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/60" />
-          <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto overscroll-contain border-r bg-sidebar p-4 shadow-xl outline-none transition-transform duration-200 ease-out data-ending-style:-translate-x-full data-starting-style:-translate-x-full">
-            <div className="flex items-center justify-between gap-2">
-              <Dialog.Title className="sr-only">Menu</Dialog.Title>
-              <Brand onNavigate={() => setIsOpen(false)} />
-              <Dialog.Close
-                aria-label="Close the menu"
-                className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <X aria-hidden="true" className="size-5" />
-              </Dialog.Close>
-            </div>
-            <nav aria-label="Main">
-              <NavLinks onNavigate={() => setIsOpen(false)} />
-            </nav>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </div>
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog.Trigger aria-label="Open the menu" className={`${BUTTON} -mr-2 text-navy-foreground hover:bg-white/10 focus-visible:outline-white`}>
+        <Menu aria-hidden="true" className="size-5" />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col gap-5 overflow-y-auto overscroll-contain border-l bg-card p-4 outline-none transition-transform duration-200 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full">
+          <div className="flex items-center justify-between gap-2 border-b pb-3">
+            <Dialog.Title className="sr-only">Menu</Dialog.Title>
+            <Brand tone="plain" onNavigate={() => setIsOpen(false)} />
+            <Dialog.Close aria-label="Close the menu" className={`${BUTTON} -mr-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring`}>
+              <X aria-hidden="true" className="size-5" />
+            </Dialog.Close>
+          </div>
+          <nav aria-label="Main">
+            <NavLinks layout="menu" onNavigate={() => setIsOpen(false)} />
+          </nav>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Info, type LucideIcon, Minus } from 'lucide-react'
+import { ArrowDown, ArrowUp, type LucideIcon, Minus } from 'lucide-react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { cardClass } from '@/components/ui/card'
@@ -11,14 +11,15 @@ import { STRATEGY_TYPE_LABELS } from './labels'
 import { recommendationsHref, type RecommendationsView } from './search-params'
 import { strategyNotes } from './strategy-notes'
 
-function Count({ icon: Icon, value, one, many }: Readonly<{ icon: LucideIcon; value: number; one: string; many: string }>) {
+/** One count of the strategy's changes: a cell of a three-column row, with the arrow the table uses for it. */
+function Count({ icon: Icon, iconClass, value, one, many }: Readonly<{ icon: LucideIcon; iconClass: string; value: number; one: string; many: string }>) {
   return (
-    <span className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-3 py-2">
-      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Icon aria-hidden="true" className="size-3.5" />
+    <span className="flex flex-col gap-0.5 border-l px-3 py-2 first:border-l-0 first:pl-0">
+      <span className="flex items-center gap-1 text-[0.6875rem] font-semibold tracking-[0.07em] text-muted-foreground uppercase">
+        <Icon aria-hidden="true" className={cn('size-3.5', iconClass)} strokeWidth={2.75} />
         {value === 1 ? one : many}
       </span>
-      <span className="text-xl font-semibold tabular-nums">{value}</span>
+      <span className="text-2xl leading-tight tabular-nums">{value}</span>
     </span>
   )
 }
@@ -38,12 +39,7 @@ function StrategyTitle({ figures, isCurrent }: Readonly<{ figures: StrategyFigur
         </span>
         <span className="text-muted-foreground">{STRATEGY_TYPE_LABELS[figures.strategyType]}</span>
       </span>
-      {isCurrent ? (
-        <Badge tone="accent">
-          <Check aria-hidden="true" />
-          Showing
-        </Badge>
-      ) : null}
+      {isCurrent ? <span className="shrink-0 bg-us px-1.5 py-px text-[0.6875rem] font-semibold tracking-[0.07em] text-us-foreground uppercase">Showing</span> : null}
     </span>
   )
 }
@@ -54,13 +50,13 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
       <Link
         href={recommendationsHref({ runId: view.runId, strategyId: figures.strategy_config_id, view: view.view, sort: view.sort })}
         aria-current={isCurrent ? 'true' : undefined}
-        className={cn(cardClass, 'flex h-full flex-col gap-3 p-4 text-sm transition-[border-color,box-shadow]', isCurrent ? 'border-primary ring-1 ring-primary' : 'hover:border-primary/40 hover:shadow-sm')}
+        className={cn(cardClass, 'flex h-full flex-col gap-3 p-4 text-sm transition-colors', isCurrent ? 'border-us shadow-[inset_0_3px_0_var(--us)]' : 'hover:border-foreground/40 hover:bg-muted/50')}
       >
         <StrategyTitle figures={figures} isCurrent={isCurrent} />
-        <span className="grid grid-cols-3 gap-2">
-          <Count icon={ArrowDown} value={figures.decrease} one="cut" many="cuts" />
-          <Count icon={ArrowUp} value={figures.increase} one="raise" many="raises" />
-          <Count icon={Minus} value={figures.hold} one="hold" many="holds" />
+        <span className="grid grid-cols-3 border-y">
+          <Count icon={ArrowDown} iconClass="text-danger" value={figures.decrease} one="cut" many="cuts" />
+          <Count icon={ArrowUp} iconClass="text-success" value={figures.increase} one="raise" many="raises" />
+          <Count icon={Minus} iconClass="text-warning" value={figures.hold} one="hold" many="holds" />
         </span>
         <span className="flex flex-col gap-0.5">
           <span className="tabular-nums">
@@ -72,9 +68,8 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
           </span>
         </span>
         {strategyNotes(figures).map((note) => (
-          <span key={note} className="flex gap-1.5 text-xs text-muted-foreground">
-            <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            <span>{note}</span>
+          <span key={note} className="border-l-2 border-rule pl-2 text-xs text-muted-foreground">
+            {note}
           </span>
         ))}
       </Link>
@@ -88,7 +83,7 @@ type SelectorProps = Readonly<{ strategies: readonly StrategyFigures[]; currentI
 export function StrategySelector({ strategies, currentId, view }: SelectorProps) {
   return (
     <section aria-labelledby="recommendations-strategy-heading" className="flex flex-col gap-3">
-      <h2 id="recommendations-strategy-heading" className="text-base font-semibold">
+      <h2 id="recommendations-strategy-heading" className="text-lg font-semibold">
         Strategy
       </h2>
       <ul className="grid gap-3 md:grid-cols-2">

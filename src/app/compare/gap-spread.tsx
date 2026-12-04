@@ -32,7 +32,7 @@ export function GapSpread({ bins, counted }: Readonly<{ bins: readonly Histogram
               <li key={binLabel(bin)} className={cn('relative flex h-full min-w-0 flex-1 flex-col justify-end', isParityEdge && 'border-l-2 border-dashed border-foreground/40 pl-0.5')}>
                 <span className="mb-1 text-center text-[0.6875rem] font-medium tabular-nums">{bin.count === 0 ? '' : bin.count}</span>
                 <span
-                  className={cn('w-full rounded-t-sm', side === 'cheaper' ? 'bg-us' : 'bg-them', bin.count === 0 && 'bg-transparent')}
+                  className={cn('w-full', side === 'cheaper' ? 'bg-us' : 'bg-them', bin.count === 0 && 'bg-transparent')}
                   style={{ height: `${Math.round((bin.count / most) * PERCENT)}%` }}
                 />
                 <span className="sr-only">

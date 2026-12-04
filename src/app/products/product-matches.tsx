@@ -37,7 +37,7 @@ export function ProductMatches({ productId, matches }: ProductMatchesProps) {
                   <td className="py-2 pr-3 align-top whitespace-nowrap">{other.retailerName}</td>
                   <td className="py-2 pr-3 align-top">{MATCH_TYPE_LABELS[match.matchType]}</td>
                   <td className="py-2 align-top">
-                    <Badge tone={MATCH_STATUS_TONES[match.status]} size="sm" className="rounded-md whitespace-normal">
+                    <Badge tone={MATCH_STATUS_TONES[match.status]} size="sm" className="whitespace-normal">
                       {statusText(match)}
                       {match.needsRecheck ? ', to look at again' : ''}
                     </Badge>

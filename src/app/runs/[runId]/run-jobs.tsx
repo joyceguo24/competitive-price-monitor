@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react'
-import { Badge, StatusDot, type BadgeTone } from '@/components/ui/badge'
+import { type BadgeTone, StatusText } from '@/components/ui/badge'
 import { RowHeader, rowClass, tableClass, Td, Th, theadClass } from '@/components/ui/data-table'
 import { STAGE_LABELS } from '@/core/runs/plan'
 import type { JobStatus } from '@/core/runs/stepper'
@@ -27,7 +27,7 @@ function Counts({ stats }: Readonly<{ stats: RunJob['stats'] }>) {
   return (
     <ul className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
       {entries.map(([key, value]) => (
-        <li key={key} className="rounded-md border bg-muted/40 px-1.5 py-0.5">
+        <li key={key} className="border bg-muted px-1.5 py-0.5">
           {statLabel(key)}: <span className="font-semibold text-foreground tabular-nums">{statValue(key, value)}</span>
         </li>
       ))}
@@ -39,7 +39,7 @@ function Counts({ stats }: Readonly<{ stats: RunJob['stats'] }>) {
 function SimulatedCounts({ job }: Readonly<{ job: RunJob }>) {
   const note = simulatedNote(job.stage, job.stats)
   return note === null ? null : (
-    <p role="note" className="mt-2 rounded-md border border-dashed border-simulated-border bg-simulated-bg px-2 py-1 text-xs text-simulated-text">
+    <p role="note" className="mt-2 border-l-[3px] border-l-simulated bg-simulated-bg px-2 py-1 text-xs text-simulated-text">
       {note}
     </p>
   )
@@ -67,10 +67,7 @@ export function RunJobs({ jobs }: Readonly<{ jobs: readonly RunJob[] }>) {
               <RowHeader className="font-medium whitespace-nowrap">{STAGE_LABELS[job.stage]}</RowHeader>
               <Td className="whitespace-nowrap">{job.retailerName ?? 'All retailers'}</Td>
               <Td>
-                <Badge tone={JOB_TONES[job.status]}>
-                  <StatusDot tone={JOB_TONES[job.status]} />
-                  {JOB_STATUS_LABELS[job.status]}
-                </Badge>
+                <StatusText tone={JOB_TONES[job.status]}>{JOB_STATUS_LABELS[job.status]}</StatusText>
               </Td>
               <Td className="text-right whitespace-nowrap tabular-nums">{took(job)}</Td>
               <Td className="min-w-72">

@@ -1,16 +1,16 @@
-import { CircleAlert, FlaskConical, Info, type LucideIcon, CircleCheck, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type CalloutTone = 'info' | 'warning' | 'danger' | 'success' | 'simulated' | 'neutral'
 
-const TONES: Readonly<Record<CalloutTone, Readonly<{ box: string; icon: LucideIcon }>>> = {
-  info: { box: 'border-info-border bg-info-bg text-info-text', icon: Info },
-  warning: { box: 'border-warning-border bg-warning-bg text-warning-text', icon: TriangleAlert },
-  danger: { box: 'border-danger-border bg-danger-bg text-danger-text', icon: CircleAlert },
-  success: { box: 'border-success-border bg-success-bg text-success-text', icon: CircleCheck },
-  simulated: { box: 'border-dashed border-simulated-border bg-simulated-bg text-simulated-text', icon: FlaskConical },
-  neutral: { box: 'border-border bg-muted/60 text-foreground', icon: Info },
+/** Each kind: a rule down the left in the tone's colour over a faint tint of it. */
+const TONES: Readonly<Record<CalloutTone, string>> = {
+  info: 'border-l-info bg-info-bg text-info-text',
+  warning: 'border-l-warning bg-warning-bg text-warning-text',
+  danger: 'border-l-danger bg-danger-bg text-danger-text',
+  success: 'border-l-success bg-success-bg text-success-text',
+  simulated: 'border-l-simulated bg-simulated-bg text-simulated-text',
+  neutral: 'border-l-rule text-foreground',
 }
 
 type CalloutProps = Readonly<{
@@ -23,16 +23,12 @@ type CalloutProps = Readonly<{
   id?: string
 }>
 
-/** A boxed message with an icon for its kind. The icon is decorative: the words carry the meaning. */
+/** A message set off from the page by a coloured rule. The colour only repeats the words: they carry the meaning. */
 export function Callout({ tone, role, title, children, className, id }: CalloutProps) {
-  const { box, icon: Icon } = TONES[tone]
   return (
-    <div id={id} role={role} className={cn('flex gap-3 rounded-lg border px-3.5 py-3 text-sm', box, className)}>
-      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <div className="min-w-0 flex-1 [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4">
-        {title === undefined ? null : <p className="font-semibold">{title}</p>}
-        {children}
-      </div>
+    <div id={id} role={role} className={cn('border-l-[3px] px-3.5 py-2.5 text-sm [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4', TONES[tone], className)}>
+      {title === undefined ? null : <p className="font-semibold">{title}</p>}
+      {children}
     </div>
   )
 }

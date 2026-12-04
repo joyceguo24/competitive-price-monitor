@@ -1,13 +1,12 @@
-import { Ban, Check, CircleAlert, Clock, LoaderCircle, type LucideIcon, OctagonPause, TriangleAlert, X } from 'lucide-react'
+import { CircleAlert, LoaderCircle, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { type BadgeTone, StatusDot } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { STAGE_LABELS } from '@/core/runs/plan'
 import type { StepStatus, StepView } from '@/core/runs/stepper'
 import type { SetupCheck } from '@/db/queries/pipeline-status'
 import { formatDuration } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { STEP_TONES, stepProgress } from './tones'
 
 const STATUS_LABELS: Readonly<Record<StepStatus, string>> = {
@@ -21,57 +20,29 @@ const STATUS_LABELS: Readonly<Record<StepStatus, string>> = {
   cancelled: 'Cancelled',
 }
 
-const STATUS_ICONS: Readonly<Record<StepStatus, LucideIcon | null>> = {
-  not_started: null,
-  queued: Clock,
-  running: LoaderCircle,
-  stalled: TriangleAlert,
-  succeeded: Check,
-  failed: X,
-  blocked: OctagonPause,
-  cancelled: Ban,
-}
-
-const MARKER_TONES: Readonly<Record<BadgeTone, string>> = {
-  neutral: 'border-border bg-card text-muted-foreground',
-  outline: 'border-border bg-card text-foreground',
-  accent: 'border-primary bg-primary text-primary-foreground',
-  info: 'border-info bg-info text-white dark:text-background',
-  success: 'border-success bg-success text-white dark:text-background',
-  warning: 'border-warning bg-warning text-white dark:text-background',
-  danger: 'border-danger bg-danger text-white dark:text-background',
-  simulated: 'border-simulated bg-simulated text-white dark:text-background',
-}
-
-/** The circle that opens a step: its number until it has a state worth an icon. */
-function Marker({ index, status, tone }: Readonly<{ index: number; status: StepStatus | null; tone: BadgeTone }>) {
-  const Icon = status === null ? null : STATUS_ICONS[status]
+/** The step's state in words, after a square of its colour; a spinner while it runs. */
+function StatusLine({ status, statusLabel, tone }: Readonly<{ status: StepStatus | null; statusLabel: string; tone: BadgeTone }>) {
   return (
-    <span aria-hidden="true" className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold tabular-nums', MARKER_TONES[tone])}>
-      {Icon === null ? index : <Icon className={cn('size-4', status === 'running' && 'motion-safe:animate-spin')} strokeWidth={2.5} />}
-    </span>
+    <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
+      {status === 'running' ? <LoaderCircle aria-hidden="true" className="size-3.5 text-primary motion-safe:animate-spin" /> : <StatusDot tone={tone} />}
+      {statusLabel}
+    </p>
   )
 }
 
 type ShellProps = Readonly<{ index: number; label: string; status: StepStatus | null; statusLabel: string; tone: BadgeTone; children: ReactNode }>
 
-/** One step: a card joined to the next by a line on wide screens, named by its label and state for a screen reader. */
+/** One step: a column of the strip, numbered, named by its label and state for a screen reader. */
 function StepShell({ index, label, status, statusLabel, tone, children }: ShellProps) {
   return (
-    <li
-      aria-label={`${label}: ${statusLabel}`}
-      className="relative flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs lg:after:absolute lg:after:top-8 lg:after:-right-3 lg:after:h-0.5 lg:after:w-3 lg:after:bg-border lg:last:after:hidden"
-    >
-      <div className="flex items-center gap-3">
-        <Marker index={index} status={status} tone={tone} />
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">Step {index}</p>
-          <h3 className="text-sm font-semibold">{label}</h3>
-        </div>
+    <li aria-label={`${label}: ${statusLabel}`} className="flex min-w-0 flex-col gap-2.5 border-r border-b px-4 py-3.5">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center bg-navy text-[0.6875rem] font-semibold text-navy-foreground tabular-nums">
+          {index}
+        </span>
+        <h3 className="text-sm font-semibold">{label}</h3>
       </div>
-      <div>
-        <Badge tone={tone}>{statusLabel}</Badge>
-      </div>
+      <StatusLine status={status} statusLabel={statusLabel} tone={tone} />
       {children}
     </li>
   )
@@ -163,7 +134,7 @@ function SetupStep({ setup }: Readonly<{ setup: SetupCheck }>) {
 /** The five pipeline steps: the category setup, then the four that run jobs. */
 export function Stepper({ setup, steps, runId }: Readonly<{ setup: SetupCheck; steps: readonly StepView[]; runId: number | null }>) {
   return (
-    <ol aria-label="Pipeline steps" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <ol aria-label="Pipeline steps" className="grid grid-cols-1 border-t border-l bg-card sm:grid-cols-2 lg:grid-cols-5">
       <SetupStep setup={setup} />
       {steps.map((step, position) => (
         <JobStep key={step.key} step={step} index={position + 2} runId={runId} />

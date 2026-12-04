@@ -31,7 +31,7 @@ function ScopeBadge({ row }: Readonly<{ row: ProductRow }>) {
   if (scope === null) return null
   if (!scope.inScope) {
     return (
-      <Badge tone="neutral" size="sm" className="rounded-md whitespace-normal">
+      <Badge tone="neutral" size="sm" className="whitespace-normal">
         Not compared: {scope.reason === null ? 'no reason recorded' : SCOPE_REASON_LABELS[scope.reason]}
       </Badge>
     )

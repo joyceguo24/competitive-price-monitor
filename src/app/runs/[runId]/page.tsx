@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { z } from 'zod'
 import { PageHeader } from '@/components/page-header'
-import { Badge, StatusDot } from '@/components/ui/badge'
+import { StatusText } from '@/components/ui/badge'
 import { Callout } from '@/components/ui/callout'
 import { Card, CardHeader } from '@/components/ui/card'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
@@ -50,15 +50,14 @@ async function RunSection({ params }: RunParams) {
   const took = run.finishedAt === null ? null : formatDuration(run.finishedAt - run.startedAt)
   return (
     <div className="flex flex-col gap-6">
-      <Card className="flex flex-col gap-2 p-4 sm:p-5">
+      <Card className="flex flex-col gap-2 border-t-[3px] border-t-navy p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">
             Run {run.id} · {run.categoryName}
           </h2>
-          <Badge tone={RUN_TONES[run.status]}>
-            <StatusDot tone={RUN_TONES[run.status]} />
+          <StatusText tone={RUN_TONES[run.status]} className="text-sm">
             {RUN_STATUS_LABELS[run.status]}
-          </Badge>
+          </StatusText>
         </div>
         <p role="status" className="text-sm text-muted-foreground">
           Run {run.id} for {run.categoryName}: {RUN_STATUS_LABELS[run.status]}. Started {formatDateTime(run.startedAt)}

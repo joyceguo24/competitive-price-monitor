@@ -1,6 +1,6 @@
 'use client'
 
-import { LoaderCircle } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/form-field'
@@ -23,13 +23,14 @@ export function ActiveToggle({ id, name, isActive }: ControlProps & Readonly<{ i
         aria-checked={isActive}
         aria-label={`${name} active`}
         disabled={isPending}
-        className="group inline-flex items-center gap-2 rounded-full text-sm font-medium disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group inline-flex items-center gap-2 text-[0.8125rem] font-medium disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
+        {/* A square box, ticked when on: the switch reads as a setting of a list, not as a phone's toggle. */}
         <span
           aria-hidden="true"
-          className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 transition-colors', isActive ? 'border-transparent bg-primary' : 'border-muted-foreground/60 bg-input group-hover:bg-muted-foreground/40')}
+          className={cn('inline-flex size-4 shrink-0 items-center justify-center border transition-colors', isActive ? 'border-us bg-us text-us-foreground' : 'border-input bg-card group-hover:border-foreground/60')}
         >
-          <span className={cn('inline-block size-4 rounded-full bg-white shadow-sm transition-transform', isActive ? 'translate-x-4' : 'translate-x-0')} />
+          {isActive ? <Check className="size-3" strokeWidth={3.5} /> : null}
         </span>
         <span aria-hidden="true" className={cn('w-6 text-left', isActive ? 'text-foreground' : 'text-muted-foreground')}>
           {isActive ? 'On' : 'Off'}

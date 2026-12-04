@@ -71,7 +71,7 @@ function SettingList({ rows }: Readonly<{ rows: readonly Threshold[] }>) {
   return (
     <dl className="divide-y divide-border/70 text-sm">
       {rows.map((row) => (
-        <div key={row.label} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-6 sm:px-5">
+        <div key={row.label} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-6">
           <dt className="text-muted-foreground">{row.label}</dt>
           <dd className="font-medium">{row.value}</dd>
         </div>
@@ -92,7 +92,7 @@ async function SettingsSection() {
         <CardHeader title="Pricing strategies" titleId="settings-strategies-heading" description="The strategies in use. The Recommendations page shows a run's prices under each of them." />
         <ul className="divide-y divide-border/70 text-sm">
           {strategies.map((strategy) => (
-            <li key={strategy.id} className="px-4 py-3 sm:px-5">
+            <li key={strategy.id} className="px-4 py-3">
               <span className="font-semibold">{strategy.name}</span>: {strategySummary(strategy.params)}
             </li>
           ))}

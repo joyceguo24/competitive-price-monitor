@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Badge, StatusDot } from '@/components/ui/badge'
+import { StatusText } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
 import { RowHeader, rowClass, tableClass, Td, Th, theadClass } from '@/components/ui/data-table'
 import type { RunStatus } from '@/core/runs/stepper'
@@ -47,10 +47,7 @@ function HistoryTable({ history, asOf }: Readonly<{ history: readonly RunSummary
               <Td className="text-right whitespace-nowrap tabular-nums">{formatDuration((run.finishedAt ?? asOf) - run.startedAt)}</Td>
               <Td className="whitespace-nowrap text-muted-foreground">{TRIGGER_LABELS[run.trigger]}</Td>
               <Td>
-                <Badge tone={RUN_TONES[run.status]}>
-                  <StatusDot tone={RUN_TONES[run.status]} />
-                  {RUN_STATUS_LABELS[run.status]}
-                </Badge>
+                <StatusText tone={RUN_TONES[run.status]}>{RUN_STATUS_LABELS[run.status]}</StatusText>
               </Td>
             </tr>
           ))}
@@ -65,7 +62,7 @@ export function RunHistory({ history, asOf }: Readonly<{ history: readonly RunSu
   return (
     <Card as="section" aria-labelledby="history-heading">
       <CardHeader title="Run history" titleId="history-heading" description="The latest runs, newest first. Open one to see what each of its jobs did." />
-      {history.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">No runs yet. Start one above.</p> : <HistoryTable history={history} asOf={asOf} />}
+      {history.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">No runs yet. Start one above.</p> : <HistoryTable history={history} asOf={asOf} />}
     </Card>
   )
 }

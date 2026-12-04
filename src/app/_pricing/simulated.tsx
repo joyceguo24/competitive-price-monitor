@@ -1,4 +1,3 @@
-import { FlaskConical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Callout } from '@/components/ui/callout'
@@ -8,7 +7,6 @@ import { cn } from '@/lib/utils'
 export function SimulatedBadge({ className }: Readonly<{ className?: string }>) {
   return (
     <Badge tone="simulated" size="sm" className={cn('ml-1.5', className)}>
-      <FlaskConical aria-hidden="true" />
       Simulated
     </Badge>
   )

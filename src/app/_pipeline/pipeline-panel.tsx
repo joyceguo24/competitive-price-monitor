@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { Badge, StatusDot } from '@/components/ui/badge'
+import { StatusDot, StatusText } from '@/components/ui/badge'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
 import { formatDateTime } from '@/lib/format'
@@ -21,7 +21,7 @@ function describeRun(status: DashboardStatus): string {
   return `Run ${status.run.id}: ${state}. Started ${formatDateTime(status.run.startedAt)}.`
 }
 
-const CODE = 'rounded bg-card/70 px-1 py-0.5 font-mono text-[0.8125rem]'
+const CODE = 'bg-card px-1 py-0.5 font-mono text-[0.8125rem]'
 
 function WorkerLine({ isRunning }: Readonly<{ isRunning: boolean }>) {
   return (
@@ -37,7 +37,7 @@ function RunCard({ status, pollError, calls }: Readonly<{ status: DashboardStatu
   const isWaitingForWorker = status.isActive && !status.workerRunning
   const tone = status.run === null ? 'neutral' : RUN_TONES[status.run.status]
   return (
-    <Card as="section" aria-labelledby={RUN_HEADING_ID} className="flex flex-col gap-4 p-4 sm:p-5">
+    <Card as="section" aria-labelledby={RUN_HEADING_ID} className="flex flex-col gap-4 border-t-[3px] border-t-navy p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -46,10 +46,9 @@ function RunCard({ status, pollError, calls }: Readonly<{ status: DashboardStatu
               {status.category.name}
             </h2>
             {status.run === null ? null : (
-              <Badge tone={status.isCancelling ? 'warning' : tone}>
-                <StatusDot tone={status.isCancelling ? 'warning' : tone} />
+              <StatusText tone={status.isCancelling ? 'warning' : tone} className="text-sm">
                 {status.isCancelling ? 'Cancelling' : RUN_STATUS_LABELS[status.run.status]}
-              </Badge>
+              </StatusText>
             )}
           </div>
           <p role="status" className="text-sm text-muted-foreground">

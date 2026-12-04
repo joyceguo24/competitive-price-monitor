@@ -23,7 +23,7 @@ export function SizeMatrix({ sizes, names, view }: Readonly<{ sizes: readonly Si
   return (
     <TableFrame>
       <table className={tableClass}>
-        <caption className="px-4 pt-3 pb-2 text-left text-sm font-semibold sm:px-5">Price per cell, by size</caption>
+        <caption className="px-4 pt-3.5 pb-3 text-left text-[0.9375rem] font-semibold">Price per cell, by size</caption>
         <thead className={theadClass}>
           <tr>
             <Th scope="col">Size</Th>
@@ -73,14 +73,14 @@ function SizeBars({ size, most, names }: Readonly<{ size: SizeSummary; most: num
     <li className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-2">
       <span className="row-span-2 text-sm font-semibold">{size.group}</span>
       <span className="flex items-center gap-2">
-        <span className="h-3 rounded-sm bg-us" style={{ width: widthOf(size.ourCellCents, most) }} />
+        <span className="h-3 bg-us" style={{ width: widthOf(size.ourCellCents, most) }} />
         <span className="shrink-0 text-xs tabular-nums">
           <span className="sr-only">{names.ours}: </span>
           {cellText(size.ourCellCents)}
         </span>
       </span>
       <span className="flex items-center gap-2">
-        <span className="h-3 rounded-sm bg-them" style={{ width: widthOf(size.theirCellCents, most) }} />
+        <span className="h-3 bg-them" style={{ width: widthOf(size.theirCellCents, most) }} />
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
           <span className="sr-only">{names.theirs}: </span>
           {cellText(size.theirCellCents)}
@@ -101,11 +101,11 @@ export function SizeBarChart({ sizes, names }: Readonly<{ sizes: readonly SizeSu
         description={
           <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-sm bg-us" />
+              <span aria-hidden="true" className="size-2.5 bg-us" />
               {names.ours}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-sm bg-them" />
+              <span aria-hidden="true" className="size-2.5 bg-them" />
               {names.theirs}, for our pack sizes
             </span>
           </span>

@@ -8,7 +8,7 @@ import { refusalLabel, SEVERITY_LABELS } from '../labels'
 
 function IssueTable({ sheet }: Readonly<{ sheet: SheetReport }>) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto border">
       <table className="w-full text-left text-sm">
         <caption className="border-b bg-muted/40 px-3 py-2 text-left text-xs text-muted-foreground">
           {sheet.issueCount === sheet.issues.length

@@ -20,7 +20,7 @@ export function LinkPending({ variant = 'spinner', className }: LinkPendingProps
   // The animation only runs while pending: a pulse animates opacity itself, and would show a hidden hint.
   const shown = pending ? 'opacity-100 delay-150' : 'opacity-0'
   if (variant === 'bar') {
-    return <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary/70 transition-opacity', shown, pending && 'motion-safe:animate-pulse', className)} />
+    return <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 bottom-0 h-0.5 bg-primary/70 transition-opacity', shown, pending && 'motion-safe:animate-pulse', className)} />
   }
   return <LoaderCircle aria-hidden="true" className={cn('size-3.5 shrink-0 transition-opacity', shown, pending && 'motion-safe:animate-spin', className)} />
 }

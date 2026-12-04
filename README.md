@@ -336,7 +336,7 @@ How the dashboard behaves (2 December 2026):
 
 | Where | What |
 |---|---|
-| Every page | The sidebar groups the pages by what they are for. On a narrow screen it becomes a menu button. A skip link leads past it. The colours follow the system's light or dark setting. |
+| Every page | The links to the pages are grouped by what they are for. On a narrow screen they sit behind a menu button. A skip link leads past them. |
 | Pipeline | "Start run" asks for a confirmation that says what a run spends from the data API, since a real run spends paid calls. Cancelling a run is still one click. Under the run, "Latest results" shows the newest compared run's price index, win rate, price changes and pairs to review, each linking to its page. |
 | Products and Recommendations | An opened product or recommendation no longer pushes the list down. On a wide screen (1280 pixels and up) it sits in a column beside the list, which stays usable, so the next row opens in the same panel. On a narrower screen it slides over the list as a sheet, and a click beside it closes it. Escape or Close shuts it and puts the focus back on the row. |
 | Products | A search box finds a product by its title, item number, model or brand. Every word of the search must be found, each in any of those fields, so "duracell aa" works although Home Depot titles leave the brand out. |
@@ -347,11 +347,23 @@ Reworked on 3 December 2026 after reference screens of a price-intelligence prod
 
 | Where | What |
 |---|---|
-| Every page | A blue palette, cards with a soft shadow, navy table headings in small capitals, and the current page marked in amber in the sidebar. Filter labels are small capitals. |
+| Every page | A blue palette, navy table headings in small capitals, and the current page marked in amber. Filter labels are small capitals. |
 | Compare | Under the figures: **Price per cell, by size**, a matrix of each size's average price per cell, ours beside the competitor's, the higher of each pair in deep blue and the lower in pale blue; **Average price per cell**, the same as bars, ours in blue and theirs in grey; **Where our prices sit**, how many products sit at each distance from the competitor's price, in 5% steps; and **Price spread**, one product beside every product of the competitor it was matched with, each priced for our pack size, with their average marked. A size in the matrix, or the **Size** pills above the table, narrows the table to that size. In the table, the higher of our price and theirs for our pack is shaded the same way. |
 | Recommendations | Our current price is tinted by what the strategy does to it (green for a rise, blue for a cut, grey for a hold), and the recommended price carries a green arrow up, a red arrow down or a yellow bar. |
 | Products | An opened product shows its price over its recent readings as a line, above the table of readings. A reading from Fleet Farm's own page says "Product page". |
 | Pipeline | "How a run works" and the start confirmation name where each retailer's prices come from, and the Home Depot store. |
+
+Restyled on 4 December 2026, when the owner asked for a white page, squarer corners and a look less like a generated template, closer to the same reference screens:
+
+| Where | What |
+|---|---|
+| Every page | Always light, on a white page: the dark theme is gone. Panels and tables are white with a hairline edge, square corners and no shadow; controls and tags have 2px corners. The links sit in a navy bar along the top, the current page underlined in amber, Settings at the far end. Titles are large and in regular weight. The type is Public Sans, a Franklin Gothic like the reference screens', whose figures are all one width, so prices line up in a column. |
+| Figures | The figures of Pipeline and Compare sit in one ruled strip, each with its name in small capitals over the number, rather than in separate cards. The price index is a blue mark on a grey scale with parity ticked. |
+| States | A run's or a job's state is a small square of its colour and the word, rather than a pill. Notes are set off by a coloured rule down the left, without icons. |
+| Pipeline | The five steps are the columns of one strip, each numbered, with its state, a thin progress bar and its jobs. |
+| Recommendations | Each strategy shows its cuts, raises and holds as a ruled row, with the red arrow down, green arrow up and yellow bar the table uses. |
+| Categories | A category is switched on and off with a square tick box (still a switch to a screen reader). |
+| Compare | The page no longer scrolls on past its end: text kept for screen readers in the long table was placed against the page rather than the table, which made the page some 3,500 pixels taller than its content. |
 
 ### Comparing a run again
 

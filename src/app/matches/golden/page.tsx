@@ -29,7 +29,7 @@ const describe = (item: Pick<GoldenSourceRow, 'brand' | 'size' | 'packCount' | '
 
 function NoSample({ drawable }: Readonly<{ drawable: number }>) {
   return (
-    <Card as="section" className="flex max-w-2xl flex-col gap-3 p-6 text-sm">
+    <Card as="section" className="flex max-w-2xl flex-col items-start gap-3 border-t-[3px] border-t-navy p-4 text-sm">
       <h2 className="text-base font-semibold">No sample drawn yet</h2>
       <p className="text-pretty text-muted-foreground">
         Drawing picks {Math.min(DEFAULTS.golden.sampleSize, drawable)} of our {drawable} in-scope products at random, spread over the battery sizes, and holds every other one back as a check. The draw is made once: labels belong to

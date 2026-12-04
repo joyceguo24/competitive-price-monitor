@@ -40,26 +40,26 @@ export function SidePanel({ id, labelledBy, closeHref, openKey, header, children
   return (
     <div ref={wrapperRef} className="contents">
       {/* A click beside the sheet closes it, as it does on any sheet. Decorative: Escape and Close do the same from the keyboard. */}
-      <div aria-hidden="true" onClick={() => router.push(closeHref, { scroll: false })} className="fixed inset-0 z-30 bg-black/30 xl:hidden motion-safe:animate-in motion-safe:fade-in-0 dark:bg-black/60" />
+      <div aria-hidden="true" onClick={() => router.push(closeHref, { scroll: false })} className="fixed inset-0 z-40 bg-black/40 xl:hidden motion-safe:animate-in motion-safe:fade-in-0" />
       <section
         id={id}
         ref={panelRef}
         tabIndex={-1}
         aria-labelledby={labelledBy}
-        className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l bg-card text-card-foreground shadow-2xl outline-none sm:w-[min(38rem,94vw)] motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:fade-in-0 motion-safe:duration-200 xl:sticky xl:inset-auto xl:top-6 xl:z-auto xl:max-h-[calc(100dvh-3rem)] xl:w-auto xl:rounded-xl xl:border xl:shadow-sm"
+        className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l bg-card text-card-foreground shadow-[-8px_0_24px_-12px_rgb(0_0_0/0.25)] outline-none sm:w-[min(38rem,94vw)] motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:fade-in-0 motion-safe:duration-200 xl:sticky xl:inset-auto xl:top-16 xl:z-auto xl:max-h-[calc(100dvh-5rem)] xl:w-auto xl:border xl:border-t-[3px] xl:border-t-navy xl:shadow-none"
       >
-        <div className="flex items-start gap-3 border-b px-4 py-3 sm:px-5">
+        <div className="flex items-start gap-3 border-b px-4 py-3">
           <div className="min-w-0 flex-1">{header}</div>
           <Link
             href={closeHref}
             scroll={false}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-input px-2 py-1 text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-muted"
           >
-            <X aria-hidden="true" className="size-4" />
+            <X aria-hidden="true" className="size-3.5" />
             Close
           </Link>
         </div>
-        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
           {children}
         </div>
       </section>

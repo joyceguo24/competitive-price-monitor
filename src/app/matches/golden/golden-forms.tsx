@@ -81,7 +81,7 @@ const HEAD = 'px-3 py-2.5 font-medium'
 
 function CandidateTable({ candidates }: Readonly<{ candidates: readonly GoldenCandidateRow[] }>) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+    <div className="overflow-x-auto border bg-card">
       <table className="w-full text-sm">
         <caption className="sr-only">Candidates from the other retailer, closest first</caption>
         <thead className="text-left text-xs text-muted-foreground">

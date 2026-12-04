@@ -53,10 +53,10 @@ export function StartRunDialog({ label, categoryName, formId, isDisabled, isPend
         {label}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/60" />
+        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <AlertDialog.Popup
           finalFocus={afterClose}
-          className="fixed top-1/2 left-1/2 z-50 flex w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border bg-popover p-5 text-popover-foreground shadow-2xl outline-none transition-[scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          className="fixed top-1/2 left-1/2 z-50 flex w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 border border-t-[3px] border-t-navy bg-popover p-5 text-popover-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)] outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
           <div className="flex flex-col gap-1.5">
             <AlertDialog.Title className="text-base font-semibold">Start a new run for {categoryName}?</AlertDialog.Title>
             <AlertDialog.Description className="text-sm text-pretty text-muted-foreground">

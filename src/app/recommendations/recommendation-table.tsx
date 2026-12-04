@@ -115,7 +115,7 @@ function Constraints({ row }: Readonly<{ row: RecommendationRow }>) {
       {constraints.flags.length === 0 ? null : (
         <span className="mt-1 flex flex-wrap gap-1">
           {constraints.flags.map((flag) => (
-            <Badge key={flag} tone="outline" size="sm" className="rounded-md whitespace-normal">
+            <Badge key={flag} tone="outline" size="sm" className="whitespace-normal">
               {FLAG_LABELS[flag]}
             </Badge>
           ))}

@@ -22,7 +22,7 @@ export function SkipLink() {
     <a
       href={`#${MAIN_ID}`}
       onClick={skip}
-      className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      className="sr-only z-50 bg-warm px-4 py-2 text-sm font-semibold text-warm-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-3"
     >
       Skip to main content
     </a>

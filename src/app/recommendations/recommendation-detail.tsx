@@ -71,7 +71,7 @@ function Notes({ detail }: DetailProps) {
   if (constraints === null) return <p className="text-sm">The constraints stored with this recommendation could not be read.</p>
   if (constraints.flags.length === 0) return null
   return (
-    <ul className="flex list-disc flex-col gap-1 rounded-lg bg-muted/60 py-2 pr-3 pl-7 text-sm">
+    <ul className="flex list-disc flex-col gap-1 border-l-[3px] border-rule bg-muted py-2 pr-3 pl-7 text-sm">
       {constraints.flags.map((flag) => (
         <li key={flag}>{FLAG_LABELS[flag]}.</li>
       ))}
@@ -84,7 +84,7 @@ function Outcome({ detail }: DetailProps) {
   const { recommendation: row } = detail
   const { tone, icon: Icon } = ACTION_STYLES[row.action]
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border bg-muted px-4 py-3">
       <Badge tone={tone}>
         <Icon aria-hidden="true" />
         {ACTION_LABELS[row.action]}

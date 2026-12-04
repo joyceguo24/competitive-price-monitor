@@ -13,12 +13,17 @@ type FrameProps = Readonly<{
   scrollable?: boolean
 }>
 
-/** The card a table sits in. It scrolls sideways on a narrow screen rather than squeezing the columns. */
+/**
+ * The frame a table sits in: a hairline and square corners. It scrolls sideways on a narrow screen rather than
+ * squeezing the columns. It is `relative` so that text kept for screen readers (absolutely positioned) is placed,
+ * and clipped, inside the frame: placed against the page instead, the rows scrolled out of sight made the page
+ * thousands of pixels taller than its content.
+ */
 export function TableFrame({ children, className, scrollable = false }: FrameProps) {
   return (
     <div
       className={cn(
-        'overflow-x-auto overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-card',
+        'relative overflow-x-auto overscroll-x-contain border border-border bg-card',
         // No scroll containment downwards: at the end of the table the page carries on scrolling to the pages below it.
         scrollable && 'md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto',
         className,
@@ -29,28 +34,28 @@ export function TableFrame({ children, className, scrollable = false }: FramePro
   )
 }
 
-export const tableClass = 'w-full border-collapse text-left text-sm'
+export const tableClass = 'w-full border-collapse text-left text-[0.8125rem]'
 
-/** Column headings stick to the top of a scrolling frame: white capitals on navy. */
-export const theadClass = 'sticky top-0 z-10 bg-navy text-[0.6875rem] tracking-wider text-navy-foreground uppercase'
+/** Column headings stick to the top of a scrolling frame: white capitals on navy, as on the reference screens. */
+export const theadClass = 'sticky top-0 z-10 bg-navy text-[0.6875rem] tracking-[0.07em] text-navy-foreground uppercase'
 
-const EDGE = 'first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5'
+const EDGE = 'first:pl-4 last:pr-4'
 
 export function Th({ className, ...props }: ComponentProps<'th'>) {
-  return <th className={cn('h-10 px-3 align-middle font-semibold whitespace-nowrap', EDGE, className)} {...props} />
+  return <th className={cn('h-9 px-3 align-middle font-semibold whitespace-nowrap', EDGE, className)} {...props} />
 }
 
 export function Td({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('px-3 py-2.5 align-top', EDGE, className)} {...props} />
+  return <td className={cn('px-3 py-2 align-top', EDGE, className)} {...props} />
 }
 
 /** The first cell of a row that names what the row is about. */
 export function RowHeader({ className, ...props }: ComponentProps<'th'>) {
-  return <th scope="row" className={cn('px-3 py-2.5 text-left align-top font-normal', EDGE, className)} {...props} />
+  return <th scope="row" className={cn('px-3 py-2 text-left align-top font-normal', EDGE, className)} {...props} />
 }
 
-/** A body row: a light line between rows, a hover tint, and a stronger tint for the row whose details are open. */
-export const rowClass = 'border-t border-border/70 transition-colors hover:bg-muted/40 aria-[current=true]:bg-primary/[0.06] aria-[current=true]:shadow-[inset_3px_0_0_var(--primary)]'
+/** A body row: a hairline between rows, a hover tint, and a blue outline round the row whose details are open. */
+export const rowClass = 'border-t border-border transition-colors hover:bg-muted aria-[current=true]:bg-us-soft/35 aria-[current=true]:outline-2 aria-[current=true]:-outline-offset-2 aria-[current=true]:outline-us'
 
 /** Money and counts line up by digit. */
 export const numericClass = 'text-right tabular-nums whitespace-nowrap'

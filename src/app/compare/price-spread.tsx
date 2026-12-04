@@ -52,7 +52,7 @@ export function PriceSpreadPanel({ spread, closeHref }: Readonly<{ spread: Price
                 </span>
               </span>
               <span className="h-4 w-full">
-                <span className={cn('block h-full rounded-sm', entry.isOurs ? 'bg-us' : entry.matchType === 'exact' ? 'bg-us-soft' : 'bg-them')} style={{ width: `${Math.max(2, Math.round((entry.forOurPackCents / most) * 100))}%` }} />
+                <span className={cn('block h-full', entry.isOurs ? 'bg-us' : entry.matchType === 'exact' ? 'bg-us-soft' : 'bg-them')} style={{ width: `${Math.max(2, Math.round((entry.forOurPackCents / most) * 100))}%` }} />
               </span>
               <span className="text-right text-xs font-medium tabular-nums">{moneyText(entry.forOurPackCents)}</span>
             </li>
