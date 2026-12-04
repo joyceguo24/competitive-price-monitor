@@ -22,6 +22,11 @@ const PREFIXES: Readonly<Record<string, Readonly<Record<string, ModelDecoded>>>>
     '522': decoded('9V', 'alkaline'),
     L91: decoded('AA', 'lithium_primary'),
     L92: decoded('AAA', 'lithium_primary'),
+    // Checked against Fleet Farm's descriptions of 4 December 2026 ("These alkaline batteries", "N 1.5V Alkaline",
+    // "Energizer Ultimate Lithium 9 volt") and Home Depot's "Ultimate Lithium 9V Batteries", model L522BP2.
+    E96: decoded('AAAA', 'alkaline'),
+    E90: decoded('N', 'alkaline'),
+    L522: decoded('9V', 'lithium_primary'),
     NH15: decoded('AA', 'nimh'),
     NH12: decoded('AAA', 'nimh'),
   },

@@ -89,7 +89,7 @@ homedepot	Duracell	004133304285	Coppertop Power Boost AA and AAA Alkaline Batter
 homedepot	Duracell	004133304289	Coppertop C and D Alkaline Batteries for Household Devices (8-Pack)	multi_size	multiple	8	title	alkaline	no	coppertop
 homedepot	Duracell	004133304304	CR2450 3-Volt Lithium Coin Battery for Key Fob, Car Remote, and Watch (2-Pack)	in_scope	CR2450	2	title	lithium_primary	no	
 homedepot	Duracell	004133304306	Coppertop C Alkaline Batteries for Household Devices (8-Pack)	in_scope	C	8	title	alkaline	no	coppertop
-homedepot	Duracell	004133304308	Rechargeable Ion Speed 1000 NiMh Battery Charger with AA Batteries Included (8-Pack)	bundle	AA	8	title	nimh	yes	
+homedepot	Duracell	004133304308	Rechargeable Ion Speed 1000 NiMh Battery Charger with AA Batteries Included (8-Pack)	bundle	AA	8	title	nimh	yes	rechargeable
 homedepot	Duracell	004133304309	Coppertop Power Boost AA Alkaline Batteries for Household Devices (48-Pack), Double A Batteries	in_scope	AA	48	title	alkaline	no	coppertop
 homedepot	Duracell	004133304310	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (48-Pack), Triple A Batteries	in_scope	AAA	48	title	alkaline	no	coppertop
 homedepot	Duracell	004133304311	Coppertop 9-Volt Alkaline Batteries for Household Devices (8-Pack)	in_scope	9V	8	title	alkaline	no	coppertop
@@ -485,8 +485,8 @@ lowes	Duracell		Duracell Coppertop Alkaline D Batteries (4-Pack)	in_scope	D	4	ti
 lowes	Duracell		Duracell Coppertop Alkaline D Batteries (8-Pack)	in_scope	D	8	title	alkaline	no	coppertop
 lowes	Duracell		Duracell Optimum Alkaline AA Batteries (12-Pack)	in_scope	AA	12	title	alkaline	no	optimum
 lowes	Duracell		Duracell Optimum Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	optimum
-lowes	Duracell		Duracell Rechargeable NiMH AA Batteries (4-Pack)	in_scope	AA	4	title	nimh	yes	
-lowes	Duracell		Duracell Rechargeable NiMH AAA Batteries (4-Pack)	in_scope	AAA	4	title	nimh	yes	
+lowes	Duracell		Duracell Rechargeable NiMH AA Batteries (4-Pack)	in_scope	AA	4	title	nimh	yes	rechargeable
+lowes	Duracell		Duracell Rechargeable NiMH AAA Batteries (4-Pack)	in_scope	AAA	4	title	nimh	yes	rechargeable
 lowes	Energizer		Energizer Recharge Universal Rechargeable NiMH AA Batteries (8-Pack)	in_scope	AA	8	title	nimh	yes	recharge-universal
 lowes	Energizer		Energizer Ultimate Lithium AA Batteries (12-Pack)	in_scope	AA	12	title	lithium_primary	no	ultimate-lithium
 lowes	Energizer	2016BP-2	Energizer CR2016 Lithium Coin Batteries (2-Pack)	in_scope	CR2016	2	title	lithium_primary	no	
@@ -537,3 +537,153 @@ lowes	Rayovac	814-4T	Rayovac High Energy Alkaline C Batteries (4-Pack)	in_scope	
 lowes	Rayovac	815-4T	Rayovac High Energy Alkaline AA Batteries (4-Pack)	in_scope	AA	4	title	alkaline	no	high-energy
 lowes	Rayovac	815-8TFUS	Rayovac Fusion Alkaline AA Batteries (8-Pack)	in_scope	AA	8	title	alkaline	no	fusion
 lowes	Rayovac	824-8TFUS	Rayovac Fusion Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	fusion
+fleetfarm	ACDelco	98228	ACDelco AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	
+fleetfarm	ACDelco	98227	ACDelco AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	
+fleetfarm	Duracell	DL20162PK	Duracell 2016 Lithium Coin Battery - 2 Pk	in_scope	CR2016	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL20252PK	Duracell 2025 Lithium Coin Battery - 2 Pk	in_scope	CR2025	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL20322PK	Duracell 2032 Lithium Coin Battery - 2 Pk	in_scope	CR2032	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL202324PK	Duracell 2032 Lithium Coin Battery - 4 Pk	in_scope	CR2032	4	title	lithium_primary	no	
+fleetfarm	Duracell	DL2450	Duracell 2450 Lithium Coin Battery - 1 Pk	in_scope	CR2450	1	title	lithium_primary	no	
+fleetfarm	Duracell	DLCR22PK	Duracell CR2 Lithium Battery - 2 Pk	in_scope	CR2	2	title	lithium_primary	no	
+fleetfarm	Duracell	80283163	Duracell Coppertop 9V Alkaline Batteries - 4 Pk	in_scope	9V	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1604B2Z	Duracell Coppertop 9V Batteries - 2 Pk	in_scope	9V	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B24Z	Duracell Coppertop AA Alkaline Battery - 24 Pk	in_scope	AA	24	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN15RT12Z	Duracell Coppertop AA Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B16BPK	Duracell Coppertop AA Batteries - 16 Pk.	in_scope	AA	16	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B20Z	Duracell Coppertop AA Batteries - 20 Pk	in_scope	AA	20	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B4Z	Duracell Coppertop AA Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B8Z	Duracell Coppertop AA Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B20Z	Duracell Coppertop AAA Alkaline Batteries - 20 Pk	in_scope	AAA	20	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B12BCD	Duracell Coppertop AAA Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN24B16BPK	Duracell Coppertop AAA Batteries - 16 Pk.	in_scope	AAA	16	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B24Z	Duracell Coppertop AAA Batteries - 24 Pk	in_scope	AAA	24	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B4Z	Duracell Coppertop AAA Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B8Z	Duracell Coppertop AAA Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1400B2Z	Duracell Coppertop C Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1400R4ZX	Duracell Coppertop C Batteries - 4 Pk	in_scope	C	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	80287053	Duracell Coppertop C Batteries - 8 Pk	in_scope	C	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1300B2Z	Duracell Coppertop D Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1300R4Z	Duracell Coppertop D Batteries - 4 Pk	in_scope	D	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	8028757	Duracell Coppertop D Batteries - 8 Pk	in_scope	D	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	DL1232PK	Duracell DL123A Lithium 3V Battery	in_scope	CR123A	1	assumed_single	lithium_primary	no	
+fleetfarm	Duracell	MN21/232PK	Duracell MN 21/23 12V Alkaline Battery - 2 Pk	in_scope	23A	2	title	alkaline	no	
+fleetfarm			Duracell Optimum AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B4PRT	Duracell Optimum AA Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B6PRT	Duracell Optimum AA Alkaline Batteries - 6 Pk	in_scope	AA	6	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B8PRT	Duracell Optimum AA Alkaline Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B12PRT	Duracell Optimum AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B4PRT	Duracell Optimum AAA Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B6PRT	Duracell Optimum AAA Alkaline Batteries - 6 Pk	in_scope	AAA	6	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B8PRT	Duracell Optimum AAA Alkaline Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	optimum
+fleetfarm	Duracell	66155	Duracell Rechargeable AA Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	rechargeable
+fleetfarm	Duracell	66160	Duracell Rechargeable AAA Batteries - 4 Pk	in_scope	AAA	4	title	nimh	yes	rechargeable
+fleetfarm	Energizer	ECR1216BP	Energizer 1216 Lithium Coin Battery - 1 Pk	in_scope	CR1216	1	title	lithium_primary	no	
+fleetfarm	Energizer	EL123APB2	Energizer 123 Lithium 3V Photo Batteries - 2 Pk	in_scope	CR123A	2	title	lithium_primary	no	
+fleetfarm	Energizer	EL123BP-6	Energizer 123 Lithium 3V Photo Batteries - 6 Pk	in_scope	CR123A	6	title	lithium_primary	no	
+fleetfarm	Energizer	2016BP-2N	Energizer 2016 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2016	2	title	lithium_primary	no	
+fleetfarm	Energizer	2025BP-2N	Energizer 2025 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2025	2	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-2N	Energizer 2032 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2032	2	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-4	Energizer 2032 3V Lithium Coin Batteries - 4 Pk	in_scope	CR2032	4	title	lithium_primary	no	
+fleetfarm	Energizer	ECR2450BP	Energizer 2450 Lithium Coin Battery - 1 Pk	in_scope	CR2450	1	title	lithium_primary	no	
+fleetfarm	Energizer	357BPZ-3	Energizer 357/303 Button Cell Batteries - 3 Pk	in_scope	SR44	3	title	silver_oxide	no	
+fleetfarm	Energizer	364BPZ	Energizer 364 Silver Oxide Button Battery - 1 Pk	in_scope	SR621	1	title	silver_oxide	no	
+fleetfarm	Energizer	377BPZ	Energizer 377 Silver Oxide Button Cell Battery - 1 Pk	in_scope	SR626	1	title	silver_oxide	no	
+fleetfarm	Energizer	379BPZ	Energizer 379 Silver Oxide Button Battery - 1 Pk	in_scope	SR521	1	title	silver_oxide	no	
+fleetfarm	Energizer	389BPZ	Energizer 389 Silver Oxide Button Battery - 1 Pk	in_scope	SR1130	1	title	silver_oxide	no	
+fleetfarm	Energizer	392BPZ	Energizer 392 Silver Oxide Button Cell Battery - 1 Pk	in_scope	SR41	1	title	silver_oxide	no	
+fleetfarm	Energizer	2025BP-4	Energizer 4 pk. 2025 3V Lithium Coin Batteries	in_scope	CR2025	4	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-6	Energizer 6 pk. 2032 Batteries 3V Lithium Coin Batteries	in_scope	CR2032	6	title	lithium_primary	no	
+fleetfarm	Energizer	L522BP	Energizer 9V Ultimate Lithium Battery	in_scope	9V	1	assumed_single	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	A23BPZ-2	Energizer A23 Miniature Alkaline Batteries - 2 Pk	in_scope	23A	2	title	alkaline	no	
+fleetfarm	Energizer	A544BPZ	Energizer A544 6V Miniature Alkaline Small Battery - 1 Pk	size_outside_vocabulary	other	1	title	alkaline	no	
+fleetfarm	Energizer	A76BPZ-C5	Energizer A76 Miniature Alkaline Button Battery - 1 Pk	in_scope	LR44	1	title	alkaline	no	
+fleetfarm	Energizer	E96BP-2	Energizer AAAA Miniature Batteries - 2 Pk	in_scope	AAAA	2	title	alkaline	no	
+fleetfarm	Energizer	EL1CR2BP2	Energizer CR2 Batteries - 2 Pk	in_scope	CR2	2	title	lithium_primary	no	
+fleetfarm	Energizer	EL1CR2BP	Energizer CR2 Battery - 1 Pk	in_scope	CR2	1	title	lithium_primary	no	
+fleetfarm	Energizer	10CR-6ENRUS	Energizer Hearing Aid Batteries Size 10 Yellow Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm	Energizer	13CR-6ENRUS	Energizer Hearing Aid Batteries Size 13 Orange Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm			Energizer Hearing Aid Batteries Size 13 Orange Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm	Energizer	L522BP-2	Energizer Lithium 9V Batteries - 2 Pk	in_scope	9V	2	title	lithium_primary	no	
+fleetfarm	Energizer	522BP	Energizer MAX 9V Alkaline Batteries	in_scope	9V	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E91LP-16	Energizer MAX AA Alkaline Batteries - 16 Pk	in_scope	AA	16	title	alkaline	no	max
+fleetfarm	Energizer	E91BP-4	Energizer MAX AA Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	max
+fleetfarm	Energizer	E91MP-8	Energizer MAX AA Alkaline Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	max
+fleetfarm	Energizer	E92LP-16	Energizer MAX AAA Alkaline Batteries - 16 Pk	in_scope	AAA	16	title	alkaline	no	max
+fleetfarm	Energizer	E92BP-4	Energizer MAX AAA Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	max
+fleetfarm	Energizer	E92MP-8	Energizer MAX AAA Alkaline Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	max
+fleetfarm	Energizer	529-1	Energizer MAX Alkaline 6-Volt Battery - 1 Pk	size_outside_vocabulary	other	1	title	alkaline	no	max
+fleetfarm	Energizer	E93BP-2	Energizer MAX C Cell Alkaline Batteries	in_scope	C	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E95BP-2	Energizer MAX D Cell Alkaline Batteries	in_scope	D	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E90BP-2	Energizer N 1.5V Alkaline Small Batteries - 2 Pk	in_scope	N	2	title	alkaline	no	
+fleetfarm	Energizer	NH15BP-2	Energizer Rechargeable AA Batteries - 2 Pk	in_scope	AA	2	title	nimh	yes	
+fleetfarm	Energizer	NH12BP-2	Energizer Rechargeable AAA Batteries - 2 Pk	in_scope	AAA	2	title	nimh	yes	
+fleetfarm	Energizer	1209	Energizer Super Heavy-Duty 1209 6-Volt Spring Lantern Battery	size_outside_vocabulary	other	1	assumed_single	zinc_carbon	no	
+fleetfarm			Energizer Ultimate Lithium AA Batteries - 12 Pk	in_scope	AA	12	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91BP-2	Energizer Ultimate Lithium AA Batteries - 2 Pk	in_scope	AA	2	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91SBP-4	Energizer Ultimate Lithium AA Batteries - 4 Pk	in_scope	AA	4	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91SBP-8	Energizer Ultimate Lithium AA Batteries - 8 Pk	in_scope	AA	8	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L92SBP-4	Energizer Ultimate Lithium AAA Batteries	in_scope	AAA	1	assumed_single	lithium_primary	no	ultimate-lithium
+fleetfarm			Energizer Ultimate Lithium AAA Batteries - 12 Pk	in_scope	AAA	12	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L92SBP-8	Energizer Ultimate Lithium AAA Batteries - 8 Pk	in_scope	AAA	8	title	lithium_primary	no	ultimate-lithium
+fleetfarm			Eveready Gold 9V Alkaline Batteries - 2 Pk.	in_scope	9V	2	title	alkaline	no	gold
+fleetfarm			Eveready Gold 9V Alkaline Battery - 1 Pk.	in_scope	9V	1	title	alkaline	no	gold
+fleetfarm			Eveready Gold AA Alkaline Batteries - 16 Pk.	in_scope	AA	16	title	alkaline	no	gold
+fleetfarm	Eveready	A91BP-4	Eveready Gold AA Alkaline Batteries - 4 Pk.	in_scope	AA	4	title	alkaline	no	gold
+fleetfarm	Eveready	A91BP-8	Eveready Gold AA Alkaline Batteries - 8 Pk.	in_scope	AA	8	title	alkaline	no	gold
+fleetfarm	Eveready	A92BP-4	Eveready Gold AAA Alkaline Batteries - 4 Pk.	in_scope	AAA	4	title	alkaline	no	gold
+fleetfarm			Eveready Gold AAA Alkaline Batteries - 8 Pk.	in_scope	AAA	8	title	alkaline	no	gold
+fleetfarm	Eveready	A93BP-2	Eveready Gold C Alkaline Batteries - 2 Pk.	in_scope	C	2	title	alkaline	no	gold
+fleetfarm	Eveready	A93BP-4	Eveready Gold C Alkaline Batteries - 4 Pk.	in_scope	C	4	title	alkaline	no	gold
+fleetfarm			Eveready Gold C Alkaline Batteries - 8 Pk.	in_scope	C	8	title	alkaline	no	gold
+fleetfarm	Eveready	A95BP-2	Eveready Gold D Alkaline Batteries - 2 Pk.	in_scope	D	2	title	alkaline	no	gold
+fleetfarm			Eveready Gold D Alkaline Batteries - 4 Pk.	in_scope	D	4	title	alkaline	no	gold
+fleetfarm			FUSION AA Rechargeable LED Batteries	in_scope	AA	1	assumed_single	unknown	yes	
+fleetfarm			FUSION AAA Rechargeable LED Batteries	in_scope	AAA	1	assumed_single	unknown	yes	
+fleetfarm	Heath/Zenith	SL-6198-B	Heath/Zenith A23 12-Volt Replacement Battery	in_scope	23A	1	assumed_single	alkaline	no	
+fleetfarm	Hot Shot	ALKDP2	Hot Shot 6 Pk. C Alkaline Batteries	in_scope	C	6	title	alkaline	no	
+fleetfarm	Hy-Ko Products	KC900	Hy-Ko Products Fob Battery CR1620	in_scope	CR1620	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC901	Hy-Ko Products Fob Battery CR2016	in_scope	CR2016	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC902	Hy-Ko Products Fob Battery Cr2025	in_scope	CR2025	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC903	Hy-Ko Products Fob Battery Cr2032	in_scope	CR2032	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC904	Hy-Ko Products Key Fob Battery A23	in_scope	23A	1	assumed_single	alkaline	no	
+fleetfarm			Moonrays Rechargeable Ni-MH - AAA Batteries - 4 Pk.	in_scope	AAA	4	title	nimh	yes	
+fleetfarm			Moonrays Rechargeable Ni-MH AAA Batteries - 4 Pk.	in_scope	AAA	4	title	nimh	yes	
+fleetfarm			PetSafe 6V Alkaline Replacement Battery	device_pack	other	1	assumed_single	alkaline	no	
+fleetfarm	PetSafe	RFA-67D-11	PetSafe 6V Lithium Replacement Batteries - 2 Pk	device_pack	other	2	title	unknown	unknown	
+fleetfarm	Powermax	98215	Powermax 9V ACDelco Alkaline Batteries - 1 Pk	in_scope	9V	1	title	alkaline	no	
+fleetfarm	Powermax	98210	Powermax AA ACDelco Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	
+fleetfarm	Powermax	PM98271	Powermax AA Alkaline Batteries - 24 Pk	in_scope	AA	24	title	alkaline	no	
+fleetfarm	Powermax	PM98274	Powermax AA Alkaline Batteries - 48 Pk	in_scope	AA	48	title	alkaline	no	
+fleetfarm	Powermax	98209	Powermax AAA ACDelco Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	
+fleetfarm	Powermax	PM98272	Powermax AAA Alkaline Batteries - 24 Pk	in_scope	AAA	24	title	alkaline	no	
+fleetfarm	Powermax	PM98273	Powermax AAA Alkaline Batteries - 48 Pk	in_scope	AAA	48	title	alkaline	no	
+fleetfarm	Powermax	98213	Powermax C ACDelco Alkaline Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	
+fleetfarm	Powermax	98214	Powermax D ACDelco Alkaline Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	
+fleetfarm			Rayovac 6V Spring Terminal Battery	size_outside_vocabulary	other	1	assumed_single	unknown	unknown	
+fleetfarm	Rayovac	A1604-2J	Rayovac 9V Alkaline Batteries - 2 Pk	in_scope	9V	2	title	alkaline	no	
+fleetfarm	Rayovac	A1604-4TJ	Rayovac 9V Alkaline Batteries - 4 Pk	in_scope	9V	4	title	alkaline	no	
+fleetfarm	Rayovac	A1604-8PPJ	Rayovac 9V Alkaline Batteries - 8 Pk	in_scope	9V	8	title	alkaline	no	
+fleetfarm	Rayovac	815-30PPTK	Rayovac AA Alkaline Batteries - 30 Pk	in_scope	AA	30	title	alkaline	no	
+fleetfarm	Rayovac	815-48BXJ	Rayovac AA Alkaline Batteries - 48 Pk	in_scope	AA	48	title	alkaline	no	
+fleetfarm			Rayovac AA Alkaline Batteries - 6 Pk	in_scope	AA	6	title	alkaline	no	
+fleetfarm	Rayovac	815-2J	Rayovac AA Alkaline Battery - 2 Pk	in_scope	AA	2	title	alkaline	no	
+fleetfarm	Rayovac	LD715-4OPA	Rayovac AA NiMh Rechargeable Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	
+fleetfarm	Rayovac	PL715-4B	Rayovac AA NiMh Rechargeable Plus Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	
+fleetfarm	Rayovac	ROV 824-12	Rayovac AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	
+fleetfarm			Rayovac AAA Alkaline Batteries - 48 Pk	in_scope	AAA	48	title	alkaline	no	
+fleetfarm			Rayovac AAA Alkaline Battery - 2 Pk	in_scope	AAA	2	title	alkaline	no	
+fleetfarm	Rayovac	LD724-4OPA	Rayovac AAA NiMh Rechargeable Batteries - 4 Pk	in_scope	AAA	4	title	nimh	yes	
+fleetfarm	Rayovac	814-12PPJ	Rayovac C Alkaline Batteries - 12 Pk	in_scope	C	12	title	alkaline	no	
+fleetfarm	Rayovac	814-2J	Rayovac C Alkaline Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	
+fleetfarm	Rayovac	814-4TJ	Rayovac C Alkaline Batteries - 4 Pk	in_scope	C	4	title	alkaline	no	
+fleetfarm	Rayovac	814-8PPJ	Rayovac C Alkaline Batteries - 8 Pk	in_scope	C	8	title	alkaline	no	
+fleetfarm	Rayovac	813-12PPJ	Rayovac D Alkaline Batteries - 12 Pk	in_scope	D	12	title	alkaline	no	
+fleetfarm	Rayovac	813-2J	Rayovac D Alkaline Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	
+fleetfarm	Rayovac	813-4TJ	Rayovac D Alkaline Batteries - 4 Pk	in_scope	D	4	title	alkaline	no	
+fleetfarm	Rayovac	813-8PPJ	Rayovac D Alkaline Batteries - 8 Pk	in_scope	D	8	title	alkaline	no	
+fleetfarm	Rayovac	815-12T	Rayovac High Energy AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	high-energy
+fleetfarm	Rayovac	815-16LT	Rayovac High Energy AA Alkaline Batteries - 16 Pk	in_scope	AA	16	title	alkaline	no	high-energy
+fleetfarm	Rayovac	824-16T	Rayovac High Energy AAA Alkaline Batteries - 16 Pk	in_scope	AAA	16	title	alkaline	no	high-energy
+fleetfarm	Rayovac	824-30PPTK	Rayovac High Energy AAA Alkaline Batteries - 30 Pk	in_scope	AAA	30	title	alkaline	no	high-energy
+fleetfarm	Streamlight	85175	Streamlight CR123A Lithium Batteries - 2 Pk	in_scope	CR123A	2	title	lithium_primary	no	
+fleetfarm	Walker's	GWP-BAT013	Walker's Premium Hearing Aid #13 Air Cell Replacement Batteries - 4 Pk	device_pack	other	4	title	unknown	unknown	

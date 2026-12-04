@@ -5,9 +5,10 @@ import { normalizeProduct } from './normalize'
 
 /**
  * Every product title collected so far (Home Depot on 24 and 25 November
- * 2026, and the made-up Lowe's sheet), with the scope, size, pack count,
- * chemistry and line the normalizer gave it. The in-scope rows were read
- * against their titles by hand before the file was written.
+ * 2026, the made-up Lowe's sheet, and Fleet Farm's 150 battery pages of
+ * 4 December 2026), with the scope, size, pack count, chemistry and line the
+ * normalizer gave it. The in-scope rows were read against their titles by
+ * hand before they were written.
  *
  * A rule or dictionary change that moves any row fails here. If the move is
  * right, correct the row, and bump NORMALIZER_VERSION.
@@ -43,7 +44,7 @@ describe('the collected titles', () => {
     expect(describeResult(row)).toBe(row.expected)
   })
 
-  it.each(['homedepot', 'lowes'])('gives at least 95 in 100 in-scope %s products complete attributes from the title alone', (retailer) => {
+  it.each(['homedepot', 'lowes', 'fleetfarm'])('gives at least 95 in 100 in-scope %s products complete attributes from the title alone', (retailer) => {
     const inScope = rows
       .filter((row) => row.retailer === retailer)
       .map(normalized)

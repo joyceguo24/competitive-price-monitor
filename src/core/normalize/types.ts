@@ -22,10 +22,17 @@ export const KNOWN_SIZES = [
   'CR1620',
   'CR1616',
   'CR1220',
+  'CR1216',
   'CR2',
   'CR123A',
   'LR44',
   'SR44',
+  // Silver oxide watch cells, by their IEC names: Energizer sells them as 364, 377, 379, 389 and 392.
+  'SR621',
+  'SR626',
+  'SR521',
+  'SR1130',
+  'SR41',
   '23A',
 ] as const
 export type KnownSize = (typeof KNOWN_SIZES)[number]

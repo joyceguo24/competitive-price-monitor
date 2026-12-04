@@ -213,4 +213,38 @@ describe('normalizeProduct', () => {
     expect(result.attributes.brand).toEqual({ value: null, source: 'none', is_known: false })
     expect(result.attributes.performance_tier).toBe('unknown')
   })
+
+  describe('what Fleet Farm names leave out (normalizer version 6)', () => {
+    const normalized = (title: string, brandRaw: string, modelRaw: string | null) =>
+      normalizeProduct({ title, brandRaw, modelRaw, specifications: null, packQuantity: null })
+
+    it.each([
+      // The chemistry each model number names, as Fleet Farm's own descriptions of these products state it.
+      ['Energizer AAAA Miniature Batteries - 2 Pk', 'E96BP-2', 'AAAA', 'alkaline'],
+      ['Energizer N 1.5V Alkaline Small Batteries - 2 Pk', 'E90BP-2', 'N', 'alkaline'],
+      ['Energizer Lithium 9V Batteries - 2 Pk', 'L522BP-2', '9V', 'lithium_primary'],
+    ])('%s (%s) is complete: %s, %s', (title, model, size, chemistry) => {
+      const result = normalized(title, 'Energizer', model)
+      expect([result.attributes.size.value, result.attributes.chemistry.value, result.attributesComplete]).toEqual([size, chemistry, true])
+    })
+
+    it('reads Duracell Rechargeable as the line, and the line as NiMH', () => {
+      const result = normalized('Duracell Rechargeable AA Batteries - 4 Pk', 'Duracell', '66155')
+      expect(result.attributes.product_line.value).toBe('rechargeable')
+      expect(result.attributes.chemistry).toEqual({ value: 'nimh', source: 'product_line', conflict: null })
+      expect(result.attributesComplete).toBe(true)
+    })
+
+    it('reads a silver oxide watch cell and a 1216 coin cell as complete, and both as cells we compare', () => {
+      const watch = normalized('Energizer 377 Silver Oxide Button Cell Battery - 1 Pk', 'Energizer', '377BPZ')
+      expect([watch.attributes.size.value, watch.attributes.chemistry.value, watch.inScope, watch.attributesComplete]).toEqual(['SR626', 'silver_oxide', true, true])
+      const coin = normalized('Energizer 1216 Lithium Coin Battery - 1 Pk', 'Energizer', 'ECR1216BP')
+      expect([coin.attributes.size.value, coin.attributes.chemistry.value, coin.inScope, coin.attributesComplete]).toEqual(['CR1216', 'lithium_primary', true, true])
+    })
+
+    it.each(['Moonrays', 'Streamlight', 'Heath Zenith', 'Hot Shot'])('knows %s as a brand', (brand) => {
+      expect(normalized(`${brand} AA Batteries`, brand, null).attributes.brand.is_known).toBe(true)
+    })
+  })
 })
+

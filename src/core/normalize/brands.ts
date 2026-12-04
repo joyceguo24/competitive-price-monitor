@@ -52,7 +52,12 @@ export const BRANDS: readonly Brand[] = [
     line('max-plus', ['max plus', 'max-plus', 'max+'], 'premium', 'alkaline'),
     line('max', ['max'], 'standard', 'alkaline'),
   ]),
-  brand('duracell', 'Duracell', [line('optimum', ['optimum'], 'premium', 'alkaline'), line('coppertop', ['coppertop'], 'standard', 'alkaline')]),
+  brand('duracell', 'Duracell', [
+    line('optimum', ['optimum'], 'premium', 'alkaline'),
+    line('coppertop', ['coppertop'], 'standard', 'alkaline'),
+    // Duracell sells its NiMH cells as "Duracell Rechargeable" (Fleet Farm's description: "pre-charged NiMH batteries").
+    line('rechargeable', ['rechargeable'], 'unknown', 'nimh'),
+  ]),
   brand('rayovac', 'Rayovac', [line('fusion', ['fusion'], 'premium', 'alkaline'), line('high-energy', ['high energy'], 'standard', 'alkaline')]),
   brand('panasonic', 'Panasonic', [
     line('eneloop-pro', ['eneloop pro'], 'premium', 'nimh'),
@@ -90,6 +95,10 @@ export const BRANDS: readonly Brand[] = [
   brand('eveready', 'Eveready', [line('gold', ['gold'], 'unknown', 'alkaline'), line('super-heavy-duty', ['super heavy duty'], 'economy', 'zinc_carbon')]),
   brand('powermax', 'Powermax'),
   brand('hy-ko', 'Hy-Ko', [], ['hy-ko products', 'hyko']),
+  brand('moonrays', 'Moonrays'),
+  brand('streamlight', 'Streamlight'),
+  brand('heath-zenith', 'Heath Zenith', [], ['heath/zenith']),
+  brand('hot-shot', 'Hot Shot'),
 ]
 
 const BRAND_BY_ALIAS: ReadonlyMap<string, Brand> = new Map(BRANDS.flatMap((entry) => entry.aliases.map((alias) => [alias, entry] as const)))

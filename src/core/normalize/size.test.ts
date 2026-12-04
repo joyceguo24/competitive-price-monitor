@@ -138,3 +138,29 @@ describe('sizesFromSpecValue', () => {
     expect(sizesFromSpecValue(value)).toEqual({ sizes, hasOther })
   })
 })
+
+describe('sizes Fleet Farm names (normalizer version 6)', () => {
+  it.each([
+    ['Energizer 1216 Lithium Coin Battery - 1 Pk', ['CR1216']],
+    ['Duracell DL123A Lithium 3V Battery', ['CR123A']],
+    ['Duracell MN 21/23 12V Alkaline Battery - 2 Pk', ['23A']],
+    ['Heath Zenith 21/23 12-Volt Replacement Battery', ['23A']],
+    ['Energizer 364 Silver Oxide Button Battery - 1 Pk', ['SR621']],
+    ['Energizer 377 Silver Oxide Button Cell Battery - 1 Pk', ['SR626']],
+    ['Energizer 379 Silver Oxide Button Battery - 1 Pk', ['SR521']],
+    ['Energizer 389 Silver Oxide Button Battery - 1 Pk', ['SR1130']],
+    ['Energizer 392 Silver Oxide Button Cell Battery - 1 Pk', ['SR41']],
+    ['Maxell SR626SW Watch Battery', ['SR626']],
+    ['Powermax C ACDelco Alkaline Batteries - 2 Pk', ['C']],
+    ['Powermax D ACDelco Alkaline Batteries - 2 Pk', ['D']],
+    ['Energizer N 1.5V Alkaline Small Batteries - 2 Pk', ['N']],
+  ] as const)('%s -> %j', (title, sizes) => {
+    expect(findSizes(title).sizes).toEqual(sizes)
+  })
+
+  it('reads a watch-cell number only on a silver oxide, button or watch cell', () => {
+    expect(findSizes('377 Piece Socket Set').sizes).toEqual([])
+    expect(findSizes('Model 392 Flashlight').sizes).toEqual([])
+    expect(findSizes('1216 Lumen Headlamp').sizes).toEqual([])
+  })
+})

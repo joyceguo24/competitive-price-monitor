@@ -12,7 +12,24 @@
 export const SIZE_GROUPS = ['AA', 'AAA', 'C', 'D', '9V', 'Coin and button', 'Specialty'] as const
 export type SizeGroup = (typeof SIZE_GROUPS)[number]
 
-const COIN_AND_BUTTON: ReadonlySet<string> = new Set(['CR2032', 'CR2025', 'CR2016', 'CR2450', 'CR1632', 'CR1620', 'CR1616', 'CR1220', 'LR44', 'SR44'])
+const COIN_AND_BUTTON: ReadonlySet<string> = new Set([
+  'CR2032',
+  'CR2025',
+  'CR2016',
+  'CR2450',
+  'CR1632',
+  'CR1620',
+  'CR1616',
+  'CR1220',
+  'CR1216',
+  'LR44',
+  'SR44',
+  'SR621',
+  'SR626',
+  'SR521',
+  'SR1130',
+  'SR41',
+])
 const SPECIALTY: ReadonlySet<string> = new Set(['AAAA', 'N', 'CR2', 'CR123A', '23A', 'other'])
 const OWN_GROUP: ReadonlySet<string> = new Set(['AA', 'AAA', 'C', 'D', '9V'])
 

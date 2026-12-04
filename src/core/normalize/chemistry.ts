@@ -67,7 +67,7 @@ export const isLithiumKind = (chemistry: Chemistry): boolean => chemistry === 'l
 export function chemistryOfSize(size: Size): Chemistry {
   if (size.startsWith('CR')) return 'lithium_primary'
   if (size === 'LR44' || size === '23A') return 'alkaline'
-  return size === 'SR44' ? 'silver_oxide' : 'unknown'
+  return size.startsWith('SR') ? 'silver_oxide' : 'unknown'
 }
 
 const CAPACITY_IN_TEXT = /(?<![a-z0-9.])(\d{2,5})\s*mah\b/

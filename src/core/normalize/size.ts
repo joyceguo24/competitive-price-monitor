@@ -37,9 +37,16 @@ const PLURAL = String.raw`(?:'?s)?`
 const LETTER_START = String.raw`(?<![a-z0-9.'-])(?<!\busb\s)(?<!\btype\s)`
 /** Hearing-aid sizes, which are outside the vocabulary. */
 const HEARING_AID_NUMBERS = '10|13|312|675'
-/** What must follow a single-letter size for it to be one. */
-const BATTERY_WORD = String.raw`(?:[- ]cells?${END}|\s+(?:size\s+)?(?:alkaline|lithium|rechargeable|ni-?mh|batter(?:y|ies))${END})`
-const COIN_NUMBERS = '2032|2025|2016|2450|1632|1620|1616|1220'
+/**
+ * What must follow a single-letter size for it to be one. A maker's name ("C
+ * ACDelco Alkaline Batteries") or the cell's voltage ("N 1.5V Alkaline") may
+ * stand between the two.
+ */
+const BATTERY_WORD = String.raw`(?:[- ]cells?${END}|\s+(?:acdelco\s+)?(?:1\.5\s?v(?:olts?)?\s+)?(?:size\s+)?(?:alkaline|lithium|rechargeable|ni-?mh|batter(?:y|ies))${END})`
+const COIN_NUMBERS = '2032|2025|2016|2450|1632|1620|1616|1220|1216'
+/** Energizer's numbers for its silver oxide watch cells, and their IEC names. */
+const WATCH_CELLS: Readonly<Record<string, KnownSize>> = { '364': 'SR621', '377': 'SR626', '379': 'SR521', '389': 'SR1130', '392': 'SR41' }
+const WATCH_NUMBERS = Object.keys(WATCH_CELLS).join('|')
 
 const rule = (source: string, size: SizeRule['size'], context?: RegExp): SizeRule => ({
   pattern: new RegExp(source, 'g'),
@@ -53,11 +60,18 @@ const coinSize = (digits: string): KnownSize | 'other' => {
   return isKnownSize(name) ? name : 'other'
 }
 const letterSize = (letter: string): KnownSize => (letter === 'c' ? 'C' : letter === 'd' ? 'D' : 'N')
+const watchCell = (digits: string): KnownSize | 'other' => WATCH_CELLS[digits] ?? 'other'
+const iecWatchCell = (digits: string): KnownSize | 'other' => {
+  const name = `SR${digits}`
+  return isKnownSize(name) ? name : 'other'
+}
 
 const SIZE_RULES: readonly SizeRule[] = [
   // Fractional sizes (2/3 AAA, 1/2 AA) are their own sizes, outside the vocabulary.
   rule(String.raw`${START}\d/\d\s*a{1,4}${END}`, 'other'),
   rule(String.raw`${START}cr123a?${END}`, 'CR123A'),
+  // Duracell's name for the same cell.
+  rule(String.raw`${START}dl123a?${END}`, 'CR123A'),
   rule(String.raw`${START}cr(\d{4})${END}`, (match) => coinSize(match[1] ?? '')),
   rule(String.raw`${START}(${COIN_NUMBERS})(?![a-z0-9.]|\s*mah)`, (match) => coinSize(match[1] ?? ''), /coin|lithium/),
   rule(String.raw`${START}123a?(?=\s+lithium${END})`, 'CR123A'),
@@ -65,7 +79,10 @@ const SIZE_RULES: readonly SizeRule[] = [
   rule(String.raw`${START}(?:lr44|a76|ag13)${END}`, 'LR44'),
   rule(String.raw`${START}sr44w?${END}`, 'SR44'),
   rule(String.raw`(?<![a-z0-9.-])(?:357|303)(?![a-z0-9.-])`, 'SR44', /silver oxide|button/),
-  rule(String.raw`${START}(?:a23|23a|mn21)${END}`, '23A'),
+  rule(String.raw`${START}sr(621|626|521|1130|41)(?:sw|w)?${END}`, (match) => iecWatchCell(match[1] ?? '')),
+  rule(String.raw`(?<![a-z0-9.-])(${WATCH_NUMBERS})(?![a-z0-9.-])`, (match) => watchCell(match[1] ?? ''), /silver oxide|button|watch/),
+  // MN21 is Duracell's 23A, sold as "MN 21/23" too.
+  rule(String.raw`${START}(?:a23|23a|mn\s?21(?:/23)?|21/23)${END}`, '23A'),
   rule(String.raw`${START}9[- ]?v(?:olts?)?${END}`, '9V'),
   rule(String.raw`${START}(?:size\s+)?(?:${HEARING_AID_NUMBERS})${END}`, 'other', /hearing aid|zinc[- ]air/),
   rule(String.raw`${START}double[- ]a${PLURAL}${END}`, 'AA'),
