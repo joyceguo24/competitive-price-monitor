@@ -1,13 +1,8 @@
+import { type SlotName, UNKNOWN } from '@/core/profiles/types'
+import { profileOfStoredAttributes } from '@/db/json-columns'
 import type { ProductDetail } from '@/db/queries/product-list'
-import {
-  ATTRIBUTE_SOURCE_LABELS,
-  CHEMISTRY_LABELS,
-  packCountText,
-  RECHARGEABLE_LABELS,
-  SCOPE_REASON_LABELS,
-  sizeText,
-  TIER_LABELS,
-} from './labels'
+import { labelsFor, perPackText } from '../_profiles/labels'
+import { ATTRIBUTE_SOURCE_LABELS, packCountText, TIER_LABELS } from './labels'
 
 type Attributes = NonNullable<ProductDetail['attributes']>
 type Row = Readonly<{ name: string; value: string; source: string; disagreement: string }>
@@ -17,19 +12,34 @@ const sourceText = (source: Attributes['size']['source']): string => ATTRIBUTE_S
 const disagreementText = (conflict: Readonly<{ source: Attributes['size']['source'] }> | null, value: string): string =>
   conflict === null ? '' : `${sourceText(conflict.source)} says ${value}`
 
+/** One of the three keys matching reads, named and worded by the product's profile. */
+function slotRow(attributes: Attributes, name: SlotName): Row {
+  const labels = labelsFor(profileOfStoredAttributes(attributes))
+  const { value, source, conflict } = attributes[name]
+  return {
+    name: labels.slots[name],
+    value: labels.value(name, value),
+    source: sourceText(source),
+    disagreement: disagreementText(conflict, labels.value(name, conflict?.value ?? UNKNOWN)),
+  }
+}
+
+/** The facts another profile shows beside its keys: lumens, amp-hours, scent. */
+function detailRows(attributes: Attributes): readonly Row[] {
+  if (attributes.schema_version !== 2) return []
+  const labels = labelsFor(attributes.profile)
+  return Object.entries(attributes.details).map(([key, value]) => ({ name: labels.detail(key), value, source: '', disagreement: '' }))
+}
+
 function rowsOf(attributes: Attributes): readonly Row[] {
-  const { size, chemistry, rechargeable, pack_count: packCount, brand, product_line: line, capacity_mah: capacity } = attributes
+  const { pack_count: packCount, brand, product_line: line, capacity_mah: capacity } = attributes
+  const labels = labelsFor(profileOfStoredAttributes(attributes))
   return [
-    { name: 'Size', value: sizeText(size.value), source: sourceText(size.source), disagreement: disagreementText(size.conflict, sizeText(size.conflict?.value ?? 'unknown')) },
+    slotRow(attributes, 'size'),
+    slotRow(attributes, 'chemistry'),
+    slotRow(attributes, 'rechargeable'),
     {
-      name: 'Chemistry',
-      value: CHEMISTRY_LABELS[chemistry.value],
-      source: sourceText(chemistry.source),
-      disagreement: disagreementText(chemistry.conflict, CHEMISTRY_LABELS[chemistry.conflict?.value ?? 'unknown']),
-    },
-    { name: 'Rechargeable', value: RECHARGEABLE_LABELS[rechargeable.value], source: sourceText(rechargeable.source), disagreement: '' },
-    {
-      name: 'Cells per pack',
+      name: perPackText(labels),
       value: packCountText(packCount.value),
       source: sourceText(packCount.source),
       disagreement: disagreementText(packCount.conflict, packCountText(packCount.conflict?.value ?? null)),
@@ -38,14 +48,21 @@ function rowsOf(attributes: Attributes): readonly Row[] {
     { name: 'Product line', value: line.value ?? 'Unknown', source: sourceText(line.source), disagreement: '' },
     { name: 'Tier', value: TIER_LABELS[attributes.performance_tier], source: '', disagreement: '' },
     ...(capacity.value === null ? [] : [{ name: 'Capacity', value: `${capacity.value} mAh`, source: sourceText(capacity.source), disagreement: '' }]),
+    ...detailRows(attributes),
   ]
 }
 
 function scopeText(product: ProductDetail): string {
   const { scope } = product
   if (scope === null) return ''
-  if (!scope.inScope) return `Not compared: ${scope.reason === null ? 'no reason recorded' : SCOPE_REASON_LABELS[scope.reason]}.`
-  return scope.isComplete ? 'Compared with the other retailer.' : 'In scope, but it cannot be matched until its size, chemistry and pack count are all known.'
+  const profile = profileOfStoredAttributes(product.attributes)
+  const labels = labelsFor(profile)
+  if (!scope.inScope) return `Not compared: ${scope.reason === null ? 'no reason recorded' : labels.scopeReason(scope.reason)}.`
+  if (scope.isComplete) return 'Compared with the other retailer.'
+  // A battery's sentence names the keys its completeness rule reads; another profile's names all three of its own.
+  if (profile === 'batteries') return 'In scope, but it cannot be matched until its size, chemistry and pack count are all known.'
+  const keys = [labels.slots.size, labels.slots.chemistry].map((name) => name.toLowerCase()).join(', ')
+  return `In scope, but it cannot be matched until its ${keys}, ${labels.slots.rechargeable.toLowerCase()} and pack count are all known.`
 }
 
 /** The normalized attribute record: each value, where it was read, and any source that disagreed. */

@@ -1,4 +1,5 @@
 import type { StrategyParams } from '@/core/pricing/strategy-params'
+import type { ProfileId } from '@/core/profiles/types'
 import { DEFAULTS } from './defaults'
 import type { SelfRetailer } from './env'
 
@@ -91,21 +92,41 @@ type SeedCategory = Readonly<{
   name: string
   parentSlug: string | null
   priority: number
+  /** How the category's products are read, matched and grouped (`src/core/profiles`). A child takes its root's. */
+  matchingProfile: ProfileId
 }>
 
 /** Parents are listed before their children. */
 export const SEED_CATEGORIES: readonly SeedCategory[] = [
-  { slug: BATTERIES_SLUG, name: 'Batteries', parentSlug: null, priority: 1 },
-  { slug: 'batteries-aa', name: 'AA', parentSlug: BATTERIES_SLUG, priority: 1 },
-  { slug: 'batteries-aaa', name: 'AAA', parentSlug: BATTERIES_SLUG, priority: 2 },
-  { slug: 'batteries-c', name: 'C', parentSlug: BATTERIES_SLUG, priority: 3 },
-  { slug: 'batteries-d', name: 'D', parentSlug: BATTERIES_SLUG, priority: 4 },
-  { slug: 'batteries-9v', name: '9V', parentSlug: BATTERIES_SLUG, priority: 5 },
-  { slug: 'batteries-coin-button', name: 'Coin and button', parentSlug: BATTERIES_SLUG, priority: 6 },
-  { slug: 'batteries-specialty', name: 'Specialty', parentSlug: BATTERIES_SLUG, priority: 7 },
+  { slug: BATTERIES_SLUG, name: 'Batteries', parentSlug: null, priority: 1, matchingProfile: 'batteries' },
+  { slug: 'batteries-aa', name: 'AA', parentSlug: BATTERIES_SLUG, priority: 1, matchingProfile: 'batteries' },
+  { slug: 'batteries-aaa', name: 'AAA', parentSlug: BATTERIES_SLUG, priority: 2, matchingProfile: 'batteries' },
+  { slug: 'batteries-c', name: 'C', parentSlug: BATTERIES_SLUG, priority: 3, matchingProfile: 'batteries' },
+  { slug: 'batteries-d', name: 'D', parentSlug: BATTERIES_SLUG, priority: 4, matchingProfile: 'batteries' },
+  { slug: 'batteries-9v', name: '9V', parentSlug: BATTERIES_SLUG, priority: 5, matchingProfile: 'batteries' },
+  { slug: 'batteries-coin-button', name: 'Coin and button', parentSlug: BATTERIES_SLUG, priority: 6, matchingProfile: 'batteries' },
+  { slug: 'batteries-specialty', name: 'Specialty', parentSlug: BATTERIES_SLUG, priority: 7, matchingProfile: 'batteries' },
 ]
 
-export const BATTERIES_MATCHING_PROFILE = 'batteries'
+export const TRASH_BAGS_SLUG = 'trash-bags'
+export const LIGHT_BULBS_SLUG = 'light-bulbs'
+export const POWER_TOOLS_SLUG = 'power-tools'
+
+/**
+ * The categories added on 4 December 2026 at the owner's request ("do all
+ * three, trash bags, light bulbs, and power tools"), chosen from what Fleet
+ * Farm's sitemap and Home Depot both carry. Seeded only when Fleet Farm's
+ * prices are ours: the hand-entered Lowe's sheets cover batteries alone. Each
+ * is a root of its own, grouped by its profile rather than by child categories.
+ */
+export const FLEET_FARM_CATEGORIES: readonly SeedCategory[] = [
+  { slug: TRASH_BAGS_SLUG, name: 'Trash bags', parentSlug: null, priority: 2, matchingProfile: 'trash_bags' },
+  { slug: LIGHT_BULBS_SLUG, name: 'Light bulbs', parentSlug: null, priority: 3, matchingProfile: 'light_bulbs' },
+  { slug: POWER_TOOLS_SLUG, name: 'Power tools', parentSlug: null, priority: 4, matchingProfile: 'power_tools' },
+]
+
+/** The categories a database holds, by whose prices are ours. */
+export const seedCategoriesFor = (self: SelfRetailer): readonly SeedCategory[] => (self === 'fleetfarm' ? [...SEED_CATEGORIES, ...FLEET_FARM_CATEGORIES] : SEED_CATEGORIES)
 
 type SeedEntry = Readonly<{
   retailerSlug: string
@@ -146,6 +167,26 @@ export const SEED_RETAILER_CATEGORIES: readonly SeedEntry[] = [
     entryUrl: `${SERPAPI_SEARCH}${encodeURIComponent(COMPETITOR_SEARCH_QUERY)}`,
     label: `Search: ${COMPETITOR_SEARCH_QUERY}`,
   },
+  // The categories of 4 December 2026. Fleet Farm's one sitemap serves each: its profile picks its pages.
+  ...FLEET_FARM_CATEGORIES.map((category) => ({
+    retailerSlug: FLEET_FARM_SLUG,
+    categorySlug: category.slug,
+    entryUrl: 'https://www.fleetfarm.com/sitemap.xml',
+    label: `Sitemap: ${category.name.toLowerCase()} product pages`,
+  })),
+  // Searches capped at a few pages each (`DEFAULTS.serpApi.categoryLimits`): the best matches come first.
+  ...[
+    [TRASH_BAGS_SLUG, 'trash bags'],
+    [LIGHT_BULBS_SLUG, 'led light bulbs'],
+    // The two brands both stores carry in depth; one search each.
+    [POWER_TOOLS_SLUG, 'milwaukee m18'],
+    [POWER_TOOLS_SLUG, 'dewalt 20v max'],
+  ].map(([categorySlug = '', query = '']) => ({
+    retailerSlug: COMPETITOR_RETAILER_SLUG,
+    categorySlug,
+    entryUrl: `${SERPAPI_SEARCH}${encodeURIComponent(query)}`,
+    label: `Search: ${query}`,
+  })),
 ]
 
 const SHARED_STRATEGY_PARAMS: StrategyParams = {

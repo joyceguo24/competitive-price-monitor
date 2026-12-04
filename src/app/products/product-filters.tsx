@@ -6,10 +6,10 @@ import { cardClass } from '@/components/ui/card'
 import { FieldSync } from '@/components/ui/field-sync'
 import { controlClass, Field, selectClass } from '@/components/ui/form-field'
 import { PRICE_STATUSES } from '@/core/prices/price-fact'
-import { SCOPE_VIEWS, type ProductFilters, type ProductList } from '@/db/queries/product-list'
+import { SCOPE_VIEWS, type ProductList } from '@/db/queries/product-list'
 import { cn } from '@/lib/utils'
 import { PRICE_STATUS_LABELS, SCOPE_VIEW_LABELS } from './labels'
-import { MAX_QUERY_LENGTH } from './search-params'
+import { MAX_QUERY_LENGTH, type ProductAddress, productsHref } from './search-params'
 
 const ANY = ''
 
@@ -50,9 +50,12 @@ function SearchField({ query }: Readonly<{ query: string }>) {
   )
 }
 
-type FiltersProps = Readonly<{ filters: ProductFilters; list: Pick<ProductList, 'retailers' | 'brands'> }>
+type FiltersProps = Readonly<{ filters: ProductAddress; list: Pick<ProductList, 'retailers' | 'brands'> }>
 
-/** The filters are a GET form: they live in the address, so a view can be bookmarked, and the form works without any script. */
+/**
+ * The filters are a GET form: they live in the address, so a view can be bookmarked, and the form works without any
+ * script. The category is kept by a hidden field, and by Clear, which clears the filters within it.
+ */
 export function ProductFiltersForm({ filters, list }: FiltersProps) {
   const retailers = [{ value: ANY, label: 'All retailers' }, ...list.retailers.map((retailer) => ({ value: String(retailer.id), label: retailer.name }))]
   const brands = [{ value: ANY, label: 'All brands' }, ...list.brands.map((brand) => ({ value: brand, label: brand }))]
@@ -68,6 +71,7 @@ export function ProductFiltersForm({ filters, list }: FiltersProps) {
   return (
     <Form action="/products" aria-label="Filter products" className={cn(cardClass, 'flex flex-col gap-3 p-4')}>
       <FieldSync values={values} />
+      {filters.category === undefined ? null : <input type="hidden" name="category" value={filters.category} />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_repeat(4,minmax(9rem,1fr))]">
         <SearchField query={values.q} />
         <SelectFilter label="Retailer" name="retailer" value={values.retailer} choices={retailers} />
@@ -80,7 +84,7 @@ export function ProductFiltersForm({ filters, list }: FiltersProps) {
           <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
           Apply filters
         </button>
-        <Link href="/products" className={buttonVariants({ variant: 'ghost' })}>
+        <Link href={productsHref({ category: filters.category })} className={buttonVariants({ variant: 'ghost' })}>
           <X aria-hidden="true" data-icon="inline-start" />
           Clear
         </Link>

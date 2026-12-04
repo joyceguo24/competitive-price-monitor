@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/lib/api-response'
 import { describeError } from '@/lib/logger'
+import { categorySlugSchema } from '../../../_categories/category-param'
 import { serverLog } from '../../../_lib/server-log'
 import { loadDashboardStatus } from '../../../_pipeline/load-status'
 
@@ -10,14 +11,10 @@ const HTTP_NOT_FOUND = 404
 const HTTP_SERVER_ERROR = 500
 const HTTP_UNAVAILABLE = 503
 
-const querySchema = z.object({
-  category: z
-    .string()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-    .optional(),
-})
+/** The same slug the page's address and its start form accept. Untrusted: one that does not validate is refused, never looked up. */
+const querySchema = z.object({ category: categorySlugSchema.optional() })
 
-/** The pipeline page polls this while a run is in progress. Read-only. */
+/** The pipeline page polls this while a run is in progress, for the category it shows. Read-only. */
 export async function GET(request: NextRequest): Promise<Response> {
   const parsed = querySchema.safeParse({ category: request.nextUrl.searchParams.get('category') ?? undefined })
   if (!parsed.success) return apiFailure('That category is not valid', HTTP_BAD_REQUEST)

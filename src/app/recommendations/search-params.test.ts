@@ -29,6 +29,15 @@ describe('recommendations page address', () => {
     expect(parseRecommendationsView(query)).toEqual(view)
   })
 
+  it('reads a category and writes it first, leaving it out when it is the default', () => {
+    expect(parseRecommendationsView({ category: 'power-tools', view: 'all' })).toMatchObject({ category: 'power-tools', view: 'all' })
+    expect('category' in parseRecommendationsView({ category: 'power tools' })).toBe(false)
+    const view = { category: 'trash-bags', runId: undefined, strategyId: 2, view: 'hold', sort: 'title', page: 3, openId: 8 } as const
+    expect(recommendationsHref(view)).toBe('/recommendations?category=trash-bags&strategy=2&view=hold&sort=title&page=3&open=8')
+    expect(parseRecommendationsView(Object.fromEntries(new URL(recommendationsHref(view), 'http://localhost').searchParams))).toEqual(view)
+    expect(recommendationsHref({ category: undefined })).toBe('/recommendations')
+  })
+
   it('writes the address of the export for a run and a strategy', () => {
     expect(exportHref(3, 2)).toBe('/api/recommendations/export?run=3&strategy=2')
   })

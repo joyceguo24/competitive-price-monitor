@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { PROFILE_IDS } from '@/core/profiles/types'
 import type { Executor } from '../connection'
 import { DbError } from '../errors'
 import { categories } from '../schema'
@@ -12,7 +13,8 @@ const categoryInputSchema = z.object({
   name: z.string().trim().min(1),
   /** Slug of the parent category, or null for a root. */
   parentSlug: z.string().regex(SLUG_PATTERN).nullable(),
-  matchingProfile: z.string().regex(SLUG_PATTERN),
+  /** How the category's products are read, matched and grouped: one of the profiles the code knows (`src/core/profiles`). */
+  matchingProfile: z.enum(PROFILE_IDS),
   priority: z.number().int().min(0).max(MAX_PRIORITY),
   isActive: z.boolean(),
 })

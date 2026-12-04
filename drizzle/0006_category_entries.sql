@@ -1,0 +1,2 @@
+DROP INDEX `retailer_categories_retailer_entry_unique`;--> statement-breakpoint
+CREATE UNIQUE INDEX `retailer_categories_retailer_category_entry_unique` ON `retailer_categories` (`retailer_id`,`category_id`,`entry_url`);

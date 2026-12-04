@@ -29,6 +29,19 @@ export const DEFAULTS = Object.freeze({
     estimatedPagesPerQuery: 20,
     /** Product (detail) calls one run may make; the rest wait for later runs. */
     maxDetailCallsPerRun: 25,
+    /**
+     * Tighter caps for the categories added on 4 December 2026, whose searches
+     * list hundreds of products where the batteries' list about 450: a run of
+     * each costs about a twentieth of the free plan's month, on the first pages
+     * (the best matches). Their titles carry what the readers need, and a
+     * power tool pairs by its model number, which the search already gives, so
+     * few product calls are spent.
+     */
+    categoryLimits: Object.freeze({
+      trash_bags: Object.freeze({ maxPagesPerQuery: 8, maxDetailCallsPerRun: 5 }),
+      light_bulbs: Object.freeze({ maxPagesPerQuery: 8, maxDetailCallsPerRun: 5 }),
+      power_tools: Object.freeze({ maxPagesPerQuery: 6, maxDetailCallsPerRun: 3 }),
+    }),
     /** A run with at least this share of its calls done carries on with a warning; below it, it stops for a decision. */
     minDoneRatioBps: 9_000,
     /** A search stops after this many of its pages failed one after another: the provider is not answering. */

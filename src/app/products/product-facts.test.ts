@@ -16,6 +16,7 @@ const product = (overrides: Partial<ProductDetail> = {}): ProductDetail => ({
   model: 'E91BP-8',
   status: 'active',
   isSimulated: false,
+  profile: 'batteries',
   scope: null,
   latest: null,
   url: 'https://example.invalid/p/100006071',

@@ -8,9 +8,15 @@
  * own figures and both prices are known.
  */
 
-/** The size groups, in the order the category tree lists them. */
+/** The batteries' size groups, in the order the category tree lists them. Another profile brings its own groups (`src/core/profiles`). */
 export const SIZE_GROUPS = ['AA', 'AAA', 'C', 'D', '9V', 'Coin and button', 'Specialty'] as const
 export type SizeGroup = (typeof SIZE_GROUPS)[number]
+
+/** A group of the overview, as a profile lists it: its key (in the address) and its name. */
+export type OverviewGroup = Readonly<{ key: string; label: string }>
+
+/** The batteries' groups: each named as it is keyed. */
+export const BATTERY_GROUPS: readonly OverviewGroup[] = SIZE_GROUPS.map((group) => ({ key: group, label: group }))
 
 const COIN_AND_BUTTON: ReadonlySet<string> = new Set([
   'CR2032',
@@ -58,10 +64,14 @@ export type OverviewRow = Readonly<{
   isCounted: boolean
 }>
 
+/** A row placed in its group by the category's profile, in place of its battery size. */
+export type GroupedRow = Omit<OverviewRow, 'size'> & Readonly<{ group: string | null }>
+
 export type SizeSummary = Readonly<{
-  group: SizeGroup
+  /** The group's key: a battery size group, or another profile's group. */
+  group: string
   products: number
-  /** Average price per cell, ours and theirs, in cents, rounded. */
+  /** Average price per unit (a cell, a bag, a bulb, a tool), ours and theirs, in cents, rounded. */
   ourCellCents: number
   theirCellCents: number
   /** Our prices added up as a share of theirs, as the run's price index is. */
@@ -70,21 +80,26 @@ export type SizeSummary = Readonly<{
 
 const BPS = 10_000
 
-type Priced = Readonly<{ group: SizeGroup; pack: number; ours: number; theirs: number }>
+type Priced = Readonly<{ group: string; pack: number; ours: number; theirs: number }>
 
-const pricedOf = (row: OverviewRow): Priced | null => {
-  const group = sizeGroupOf(row.size)
-  const { packCount: pack, selfPriceCents: ours, competitorEquivPriceCents: theirs } = row
+const pricedOf = (row: GroupedRow): Priced | null => {
+  const { group, packCount: pack, selfPriceCents: ours, competitorEquivPriceCents: theirs } = row
   if (!row.isCounted || group === null || pack === null || pack <= 0 || ours === null || theirs === null || ours <= 0 || theirs <= 0) return null
   return { group, pack, ours, theirs }
 }
 
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
 
+/** A battery row placed in its size group. */
+export const groupedBySize = (row: OverviewRow): GroupedRow => ({ ...row, group: sizeGroupOf(row.size) })
+
 /** One line a size group that has at least one counted row, in the groups' order. */
-export function summarizeBySize(rows: readonly OverviewRow[]): readonly SizeSummary[] {
+export const summarizeBySize = (rows: readonly OverviewRow[]): readonly SizeSummary[] => summarizeByGroup(rows.map(groupedBySize), SIZE_GROUPS)
+
+/** One line a group that has at least one counted row, in the order of `groups` (a profile's group keys). */
+export function summarizeByGroup(rows: readonly GroupedRow[], groups: readonly string[]): readonly SizeSummary[] {
   const priced = rows.flatMap((row) => pricedOf(row) ?? [])
-  return SIZE_GROUPS.flatMap((group) => {
+  return groups.flatMap((group) => {
     const inGroup = priced.filter((row) => row.group === group)
     if (inGroup.length === 0) return []
     const ours = inGroup.reduce((sum, row) => sum + row.ours, 0)
@@ -109,7 +124,7 @@ export type HistogramBin = Readonly<{ fromBps: number | null; toBps: number | nu
  * with an open bin at each end for anything beyond. A gap of 0 falls in the
  * bin that starts at 0.
  */
-export function gapHistogram(rows: readonly OverviewRow[], widthBps: number, limitBps: number): readonly HistogramBin[] {
+export function gapHistogram(rows: readonly Pick<OverviewRow, 'isCounted' | 'gapBps'>[], widthBps: number, limitBps: number): readonly HistogramBin[] {
   if (widthBps <= 0 || limitBps <= 0 || limitBps % widthBps !== 0) throw new RangeError('The limit must be a positive multiple of the width')
   const gaps = rows.flatMap((row) => (row.isCounted && row.gapBps !== null ? [row.gapBps] : []))
   const steps = (2 * limitBps) / widthBps

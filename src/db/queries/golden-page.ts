@@ -115,7 +115,11 @@ export function buildGoldenFile(executor: Executor): GoldenFile {
     simulated: labelled.some(({ source }) => source.product.isSimulated),
     products: usedIds.flatMap((productId) => {
       const item = all.get(productId)
-      return item === undefined ? [] : [{ ...item.candidate, key: `${slugs.get(item.product.retailerId) ?? 'unknown'}:${item.product.externalId}`, title: item.product.title }]
+      if (item === undefined) return []
+      // The file's own fields, named: it holds batteries alone and keeps its shape whatever a match candidate gains (a profile, 4 December 2026).
+      const { id, brand, model, upc, isActive, isThirdParty, inScope, isComplete, attributes } = item.candidate
+      const key = `${slugs.get(item.product.retailerId) ?? 'unknown'}:${item.product.externalId}`
+      return [{ id, key, title: item.product.title, brand, model, upc, isActive, isThirdParty, inScope, isComplete, attributes }]
     }),
     sources: labelled.map(({ drawn, source, answered }) => ({
       product_id: source.product.id,

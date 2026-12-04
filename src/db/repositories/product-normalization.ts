@@ -1,6 +1,12 @@
 import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import type { Executor } from '../connection'
-import { productAttributesSchema, serializeJsonColumn, type StoredProductAttributes } from '../json-columns'
+import {
+  productAttributesSchema,
+  serializeJsonColumn,
+  type StoredBatteryAttributes,
+  type StoredCategoryAttributes,
+  type StoredProductAttributes,
+} from '../json-columns'
 import { products } from '../schema'
 import type { Product } from './products'
 
@@ -11,7 +17,8 @@ import type { Product } from './products'
  */
 
 export type NormalizedColumns = Readonly<{
-  attributes: Omit<StoredProductAttributes, 'schema_version'>
+  /** A battery's record without its version (version 1 is added here), or another profile's, which carries its own (2). */
+  attributes: Omit<StoredBatteryAttributes, 'schema_version'> | StoredCategoryAttributes
   attributesVersion: number
   attributesComplete: boolean
   brandNorm: string | null
@@ -24,9 +31,12 @@ export type NormalizedColumns = Readonly<{
 /** The normalized columns as they are stored, for comparing with what is on file. */
 export type StoredNormalization = Omit<NormalizedColumns, 'attributes'> & Readonly<{ attributes: string }>
 
+const withVersion = (attributes: NormalizedColumns['attributes']): StoredProductAttributes =>
+  'profile' in attributes ? attributes : { schema_version: 1, ...attributes }
+
 export const toStoredNormalization = (columns: NormalizedColumns): StoredNormalization => ({
   ...columns,
-  attributes: serializeJsonColumn(productAttributesSchema, { schema_version: 1, ...columns.attributes }, 'products.attributes'),
+  attributes: serializeJsonColumn(productAttributesSchema, withVersion(columns.attributes), 'products.attributes'),
 })
 
 export const isSameNormalization = (product: Product, stored: StoredNormalization): boolean =>

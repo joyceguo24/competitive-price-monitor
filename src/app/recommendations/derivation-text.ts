@@ -5,6 +5,7 @@ import type { StoredComparisonDetails } from '@/db/pricing-json'
 import type { ComparisonRow } from '@/db/queries/comparison-list'
 import type { RecommendationRow } from '@/db/queries/recommendation-list'
 import { moneyText, percentText, signedMoneyText, signedPercentText } from '../_pricing/format'
+import { withArticleFirst } from '../_profiles/articles'
 import { exclusionText } from '../compare/labels'
 import { MATCH_TYPE_LABELS } from '../matches/labels'
 
@@ -101,27 +102,29 @@ const HELD_WITH_STOCK = 'Too few pack sizes agree to hold a price on that alone.
 
 /**
  * How the competitor's price stands apart from the other pack sizes of the same product, and what follows from it.
- * `heldInDoubt` says the recommendation holds on this price as one of two doubts, so it is more than noted.
+ * `unit` is one unit of a pack in the run's category (a cell, a bag). `heldInDoubt` says the recommendation holds on
+ * this price as one of two doubts, so it is more than noted.
  */
-export function outlierText(outlier: Outlier, heldInDoubt = false): string {
+export function outlierText(outlier: Outlier, unit: string, heldInDoubt = false): string {
   const others = outlier.siblings === 1 ? 'the 1 other pack size' : `each of the ${outlier.siblings} other pack sizes`
   const nearest = outlier.nearest_pack_count === 1 ? 'single' : `${outlier.nearest_pack_count}-pack`
   const consequence = outlier.holds ? ENOUGH_AGREE : heldInDoubt ? HELD_WITH_STOCK : ONLY_NOTED
-  return `A cell costs ${outlier.direction === 'above' ? 'more' : 'less'} here than in ${others} of the product near it; the nearest is the ${nearest} at ${moneyText(outlier.nearest_price_cents)}. ${consequence}`
+  return `${withArticleFirst(unit)} costs ${outlier.direction === 'above' ? 'more' : 'less'} here than in ${others} of the product near it; the nearest is the ${nearest} at ${moneyText(outlier.nearest_price_cents)}. ${consequence}`
 }
 
 const HELD_IN_DOUBT: ReasonCode = 'competitor_price_in_doubt'
 
 /**
  * What there is to say about the competitor's side beyond its reading, each a sentence. A promotion and the stock
- * are stated with the reading itself. `reasonCode` is why the recommendation moves or holds.
+ * are stated with the reading itself. `reasonCode` is why the recommendation moves or holds; `unit` is one unit of a
+ * pack in the run's category.
  */
-export function competitorNotes(comparison: Pick<ComparisonRow, 'competitorName' | 'exclusionReason' | 'details'>, reasonCode: string): readonly string[] {
+export function competitorNotes(comparison: Pick<ComparisonRow, 'competitorName' | 'exclusionReason' | 'details'>, reasonCode: string, unit: string): readonly string[] {
   const { details } = comparison
   if (details === null) return []
   return [
     ...(comparison.exclusionReason === null ? [] : [`Not counted in the figures: ${exclusionText(comparison.exclusionReason).toLowerCase()}.`]),
-    ...(details.outlier === null ? [] : [outlierText(details.outlier, reasonCode === HELD_IN_DOUBT)]),
+    ...(details.outlier === null ? [] : [outlierText(details.outlier, unit, reasonCode === HELD_IN_DOUBT)]),
     ...(details.accepted_matches > 1 ? [`The product has ${details.accepted_matches} accepted matches at ${comparison.competitorName}; this is the one the run compared with.`] : []),
   ]
 }

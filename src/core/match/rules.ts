@@ -1,3 +1,5 @@
+import { categoryProfile } from '../profiles/registry'
+import type { ProfileId } from '../profiles/types'
 import type { EvidenceSide, MatchAttributes, MatchCandidate, MatchRule, MatchSettings, Proposal, RuleReviewReason } from './types'
 
 /**
@@ -47,6 +49,20 @@ const bothEqual = <T>(left: T | null, right: T | null): boolean => left !== null
 /** `multiple` and `other` name no one size, so two of them are not known to be the same. */
 const NOT_A_VALUE: ReadonlySet<string> = new Set(['unknown', 'multiple', 'other'])
 const knownAndEqual = (left: string, right: string): boolean => !NOT_A_VALUE.has(left) && left === right
+const knownAndDifferent = (left: string, right: string): boolean => !NOT_A_VALUE.has(left) && !NOT_A_VALUE.has(right) && left !== right
+
+const profileOf = (candidate: MatchCandidate): ProfileId => candidate.profile ?? 'batteries'
+
+/**
+ * Whether one brand's product line, with every key and the pack count equal,
+ * names one item: so for batteries, trash bags and bulbs. A power tool line
+ * holds many tools of a kind, so there only a barcode or a model number
+ * makes the same item, and the attributes make a comparable at most.
+ */
+const lineIdentifiesItem = (candidate: MatchCandidate): boolean => {
+  const profile = profileOf(candidate)
+  return profile === 'batteries' || categoryProfile(profile).lineIdentifiesItem
+}
 
 export const packRatioBps = (source: MatchCandidate, target: MatchCandidate): number | null => {
   const [ours, theirs] = [attributesOf(source).packCount, attributesOf(target).packCount]
@@ -87,6 +103,8 @@ export function identifierRule(source: MatchCandidate, target: MatchCandidate): 
 export function attributeRule(source: MatchCandidate, target: MatchCandidate): Exclude<MatchRule, 'R1' | 'R2'> | null {
   const [ours, theirs] = [attributesOf(source), attributesOf(target)]
   if (source.brand === null || target.brand === null) return null
+  // One line of tools holds many tools of a kind: the same brand is a comparable, and only a model number says more.
+  if (source.brand === target.brand && !lineIdentifiesItem(source)) return knownAndEqual(ours.tier, theirs.tier) ? 'R6' : 'R7'
   if (source.brand === target.brand) {
     if (ours.productLine === null || theirs.productLine === null) return 'R5'
     if (ours.productLine !== theirs.productLine) return null
@@ -96,14 +114,27 @@ export function attributeRule(source: MatchCandidate, target: MatchCandidate): E
 }
 
 /**
- * Identifiers say the two are one item. If the normalizer nonetheless read a
- * different or unknown size, chemistry or pack count, or set either product
- * aside, one of them is normalized wrongly: a person must look.
+ * Identifiers say the two are one item. For a battery, a different or unknown
+ * size, chemistry or pack count, or either product set aside, means one of
+ * them is normalized wrongly: a person must look. Another profile's reader
+ * knows less from a title (a tool's title need not name its voltage), so
+ * there only a value read differently on each side contradicts the barcode
+ * or the model number.
  */
 function contradictsIdentifier(source: MatchCandidate, target: MatchCandidate): boolean {
   const [ours, theirs] = [attributesOf(source), attributesOf(target)]
-  const agree = knownAndEqual(ours.size, theirs.size) && knownAndEqual(ours.chemistry, theirs.chemistry) && bothEqual(ours.packCount, theirs.packCount)
-  return !agree || !source.inScope || !target.inScope
+  if (!source.inScope || !target.inScope) return true
+  if (profileOf(source) === 'batteries' || profileOf(target) === 'batteries') {
+    return !(knownAndEqual(ours.size, theirs.size) && knownAndEqual(ours.chemistry, theirs.chemistry) && bothEqual(ours.packCount, theirs.packCount))
+  }
+  const packsRead = ours.packCount !== null && theirs.packCount !== null
+  return (
+    knownAndDifferent(ours.size, theirs.size) ||
+    knownAndDifferent(ours.chemistry, theirs.chemistry) ||
+    knownAndDifferent(ours.rechargeable, theirs.rechargeable) ||
+    !packsRead ||
+    ours.packCount !== theirs.packCount
+  )
 }
 
 function reviewReasonOf(rule: MatchRule, source: MatchCandidate, target: MatchCandidate): RuleReviewReason | null {

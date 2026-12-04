@@ -1,3 +1,4 @@
+import { asc, isNull } from 'drizzle-orm'
 import { buildRunPlan } from '@/core/runs/plan'
 import { ACTIVE_RUN_STATUSES, type RunStatus, type StepView, summarizeStepper } from '@/core/runs/stepper'
 import type { Executor } from '../connection'
@@ -6,6 +7,7 @@ import { createJobRepository } from '../repositories/jobs'
 import { createPipelineRunRepository, type PipelineRun } from '../repositories/pipeline-runs'
 import { createRetailerCategoryRepository } from '../repositories/retailer-categories'
 import { createRetailerRepository, type Retailer } from '../repositories/retailers'
+import { categories } from '../schema'
 
 /**
  * Everything the pipeline page shows, read in one place. Both the page and
@@ -27,7 +29,7 @@ export type SetupCheck = Readonly<{ isReady: boolean; issues: readonly string[] 
 export type PriceSource = Readonly<{ name: string; role: Retailer['role']; acquireMode: Retailer['acquireMode']; storeId: string | null }>
 
 export type PipelineStatus = Readonly<{
-  category: Readonly<{ slug: string; name: string; isActive: boolean }>
+  category: Readonly<{ id: number; slug: string; name: string; isActive: boolean }>
   /** The retailers a run collects from, ours first. */
   sources: readonly PriceSource[]
   setup: SetupCheck
@@ -51,12 +53,19 @@ const toSummary = (run: PipelineRun): RunSummary => ({
   finishedAt: run.finishedAt,
 })
 
-/** The run-level category shown by default: the first top-level one. */
+/**
+ * The run-level category shown by default: the first top-level one switched
+ * on, by priority then id, as the pages' category switcher orders them. With
+ * every one switched off it is the first all the same, so the page can say so.
+ */
 export function findDefaultCategorySlug(executor: Executor): string | null {
-  const roots = createCategoryRepository(executor)
-    .findAll()
-    .filter((category) => category.parentId === null)
-  return roots[0]?.slug ?? null
+  const roots = executor
+    .select({ slug: categories.slug, isActive: categories.isActive })
+    .from(categories)
+    .where(isNull(categories.parentId))
+    .orderBy(asc(categories.priority), asc(categories.id))
+    .all()
+  return (roots.find((root) => root.isActive) ?? roots[0])?.slug ?? null
 }
 
 function collectSubtreeIds(executor: Executor, root: Category): ReadonlySet<number> {
@@ -116,7 +125,7 @@ export function loadPipelineStatus(
     now,
   })
   return {
-    category: { slug: category.slug, name: category.name, isActive: category.isActive },
+    category: { id: category.id, slug: category.slug, name: category.name, isActive: category.isActive },
     sources: retailers
       .toSorted((left, right) => Number(left.role !== 'self') - Number(right.role !== 'self') || left.id - right.id)
       .map((retailer) => ({ name: retailer.name, role: retailer.role, acquireMode: retailer.acquireMode, storeId: retailer.storeId })),

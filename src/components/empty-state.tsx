@@ -10,10 +10,12 @@ type EmptyStateProps = Readonly<{
   description: string
   /** The pipeline step that fills this page. */
   step: string
+  /** The Pipeline page of the category this page shows, where that step is run for it. */
+  pipelineHref: string
 }>
 
 /** A real empty state: says what is missing, which pipeline step provides it, and where to go to run it. */
-export function EmptyState({ title, description, step }: EmptyStateProps) {
+export function EmptyState({ title, description, step, pipelineHref }: EmptyStateProps) {
   return (
     <section className={cn(cardClass, 'border-t-[3px] border-t-navy px-4 py-5')}>
       <h2 className="text-base font-semibold">{title}</h2>
@@ -21,7 +23,7 @@ export function EmptyState({ title, description, step }: EmptyStateProps) {
       <p className="mt-3 text-sm">
         Filled by the <strong className="font-semibold">{step}</strong> step.
       </p>
-      <Link href="/" className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}>
+      <Link href={pipelineHref} className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}>
         Go to the pipeline
         <ArrowRight aria-hidden="true" data-icon="inline-end" />
       </Link>

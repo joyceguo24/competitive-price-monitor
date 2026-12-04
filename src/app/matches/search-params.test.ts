@@ -20,6 +20,16 @@ describe('matches address', () => {
     expect(parseMatchFilters(raw)).toEqual(expected)
   })
 
+  it('reads a category and writes it first, leaving it out when it is the default', () => {
+    expect(parseMatchFilters({ category: 'light-bulbs', view: 'audit' })).toEqual({ view: 'audit', category: 'light-bulbs' })
+    expect(parseMatchFilters({ category: 'light bulbs' })).toEqual({ view: 'queue' })
+    expect(matchesHref({ view: 'queue', category: 'light-bulbs' })).toBe('/matches?category=light-bulbs')
+    expect(matchesHref({ view: 'all', matchId: 4, category: 'trash-bags' })).toBe('/matches?category=trash-bags&view=all&match=4')
+    expect(matchesHref({ view: 'all', matchId: 4, category: undefined })).toBe('/matches?view=all&match=4')
+    const filters = { view: 'all', productId: 9, category: 'power-tools' } as const
+    expect(parseMatchFilters(Object.fromEntries(new URLSearchParams(matchesHref(filters).split('?')[1])))).toEqual(filters)
+  })
+
   it('writes an address that reads back as the same view', () => {
     expect(matchesHref({ view: 'queue' })).toBe('/matches')
     expect(matchesHref({ view: 'audit' })).toBe('/matches?view=audit')

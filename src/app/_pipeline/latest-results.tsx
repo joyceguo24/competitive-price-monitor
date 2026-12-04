@@ -8,6 +8,9 @@ import { formatDateTime } from '@/lib/format'
 import { readDatabase } from '../_lib/web-data'
 import { indexText, percentText } from '../_pricing/format'
 import { SimulatedBadge } from '../_pricing/simulated'
+import { compareHref } from '../compare/search-params'
+import { matchesHref } from '../matches/search-params'
+import { recommendationsHref } from '../recommendations/search-params'
 
 type ResultProps = Readonly<{ href: string; label: string; value: string; isSimulated: boolean; children: ReactNode }>
 
@@ -30,7 +33,15 @@ function Result({ href, label, value, isSimulated, children }: ResultProps) {
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-function Results({ run, toReview, matchesSimulated }: Readonly<{ run: PricingRun; toReview: number; matchesSimulated: boolean }>) {
+type ResultsProps = Readonly<{
+  run: PricingRun
+  toReview: number
+  matchesSimulated: boolean
+  /** The category's slug for the pages each figure leads to; undefined for the default category. */
+  category: string | undefined
+}>
+
+function Results({ run, toReview, matchesSimulated, category }: ResultsProps) {
   const competitor = run.competitors[0]
   const strategy = run.strategies[0]
   const madeUp = run.simulatedProducts > 0
@@ -47,21 +58,21 @@ function Results({ run, toReview, matchesSimulated }: Readonly<{ run: PricingRun
       </div>
       <div className={STRIP}>
         {competitor === undefined ? null : (
-          <Result href="/compare" label={`Price index against ${competitor.retailerName}`} value={index === null ? 'Not available' : indexText(index)} isSimulated={madeUp}>
+          <Result href={compareHref({ category })} label={`Price index against ${competitor.retailerName}`} value={index === null ? 'Not available' : indexText(index)} isSimulated={madeUp}>
             100 is parity; below 100 we are cheaper.
           </Result>
         )}
         {competitor === undefined ? null : (
-          <Result href="/compare?view=cheaper" label="Where we are cheaper" value={competitor.population.win_rate_bps === null ? 'Not available' : percentText(competitor.population.win_rate_bps)} isSimulated={madeUp}>
+          <Result href={compareHref({ category, view: 'cheaper' })} label="Where we are cheaper" value={competitor.population.win_rate_bps === null ? 'Not available' : percentText(competitor.population.win_rate_bps)} isSimulated={madeUp}>
             Cheaper on {competitor.population.cheaper} of the {plural(competitor.population.products, 'product', 'products')} compared.
           </Result>
         )}
         {strategy === undefined ? null : (
-          <Result href="/recommendations" label={`Price changes under ${strategy.name}`} value={String(strategy.decrease + strategy.increase)} isSimulated>
+          <Result href={recommendationsHref({ category })} label={`Price changes under ${strategy.name}`} value={String(strategy.decrease + strategy.increase)} isSimulated>
             {plural(strategy.decrease, 'cut', 'cuts')} · {plural(strategy.increase, 'raise', 'raises')} · {plural(strategy.hold, 'hold', 'holds')}
           </Result>
         )}
-        <Result href="/matches" label="Pairs to review" value={String(toReview)} isSimulated={matchesSimulated}>
+        <Result href={matchesHref({ view: 'queue', category })} label="Pairs to review" value={String(toReview)} isSimulated={matchesSimulated}>
           {toReview === 0 ? 'Nothing is waiting for a person.' : 'Waiting for a person to approve or reject.'}
         </Result>
       </div>
@@ -69,12 +80,19 @@ function Results({ run, toReview, matchesSimulated }: Readonly<{ run: PricingRun
   )
 }
 
-/** The figures of the newest compared run, read on every visit. Nothing before a run has compared prices. */
-export async function LatestResults() {
+type LatestResultsProps = Readonly<{
+  /** The root category the page shows: its newest compared run, and its pairs waiting for a person. */
+  categoryId: number
+  /** Its slug for the pages the figures lead to; undefined for the default category. */
+  category: string | undefined
+}>
+
+/** The figures of the category's newest compared run, read on every visit. Nothing before a run of it has compared prices. */
+export async function LatestResults({ categoryId, category }: LatestResultsProps) {
   await connection()
-  const data = readDatabase((tx) => ({ run: loadPricingRun(tx), matches: loadMatchList(tx, { view: 'queue' }, 1) }))
+  const data = readDatabase((tx) => ({ run: loadPricingRun(tx, undefined, categoryId), matches: loadMatchList(tx, { view: 'queue', categoryId }, 1) }))
   if (data === null || data.run === null) return null
-  return <Results run={data.run} toReview={data.matches.counts.queue} matchesSimulated={data.matches.hasSimulated} />
+  return <Results run={data.run} toReview={data.matches.counts.queue} matchesSimulated={data.matches.hasSimulated} category={category} />
 }
 
 export function LatestResultsFallback() {

@@ -6,7 +6,7 @@ import { callFactsText } from './call-facts-text'
 
 describe('what a run spends from the data API, as the start dialog says it', () => {
   it('takes the most pages one search may read, the product calls a run may make, and the monthly budget', () => {
-    expect(callFacts(loadEnv({}))).toEqual({
+    expect(callFacts(loadEnv({}), 'batteries')).toEqual({
       pagesPerSearch: DEFAULTS.serpApi.maxPagesPerQuery,
       productCallsPerRun: DEFAULTS.serpApi.maxDetailCallsPerRun,
       monthlyBudget: 250,
@@ -14,8 +14,16 @@ describe('what a run spends from the data API, as the start dialog says it', () 
   })
 
   it('follows the settings that change the product calls and the budget', () => {
-    const facts = callFacts(loadEnv({ SERPAPI_MAX_DETAIL_CALLS_PER_RUN: '0', SERPAPI_MONTHLY_CALL_BUDGET: '1000' }))
+    const facts = callFacts(loadEnv({ SERPAPI_MAX_DETAIL_CALLS_PER_RUN: '0', SERPAPI_MONTHLY_CALL_BUDGET: '1000' }), 'batteries')
     expect(facts).toMatchObject({ productCallsPerRun: 0, monthlyBudget: 1000 })
+  })
+
+  it('caps another category as its collection is capped, never above the settings', () => {
+    const { categoryLimits } = DEFAULTS.serpApi
+    expect(callFacts(loadEnv({}), 'trash_bags')).toEqual({ pagesPerSearch: categoryLimits.trash_bags.maxPagesPerQuery, productCallsPerRun: categoryLimits.trash_bags.maxDetailCallsPerRun, monthlyBudget: 250 })
+    expect(callFacts(loadEnv({}), 'power_tools')).toMatchObject({ pagesPerSearch: categoryLimits.power_tools.maxPagesPerQuery, productCallsPerRun: categoryLimits.power_tools.maxDetailCallsPerRun })
+    // A setting below the category's cap still wins.
+    expect(callFacts(loadEnv({ SERPAPI_MAX_DETAIL_CALLS_PER_RUN: '1' }), 'light_bulbs').productCallsPerRun).toBe(1)
   })
 
   it('says it in one sentence, as upper bounds, with the counts in words that fit them', () => {

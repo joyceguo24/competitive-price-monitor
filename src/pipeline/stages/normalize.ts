@@ -1,6 +1,9 @@
 import { brandHasLines } from '@/core/normalize/brands'
 import type { NormalizedProduct, NormalizeInput } from '@/core/normalize/types'
+import { categoryProfile, profileIdOf } from '@/core/profiles/registry'
+import type { CategoryNormalized, CategoryProfileId, ProfileId } from '@/core/profiles/types'
 import { type Db, writeTransaction } from '@/db/connection'
+import { createCategoryRepository } from '@/db/repositories/categories'
 import { rawAttributesSchema, readJsonColumn } from '@/db/json-columns'
 import { createPipelineRunRepository } from '@/db/repositories/pipeline-runs'
 import {
@@ -25,11 +28,21 @@ import { StageInterrupt, type StageContext, type StageHandler, type StageResult 
  * specification table arrived since the last run is picked up by itself.
  */
 
+/** A normalizer and its version: a profile's, or the batteries'. */
+export type Normalizer = Readonly<{
+  version: number
+  normalize: (input: NormalizeInput) => NormalizedProduct | CategoryNormalized
+  /** Whether the dictionary lists a product line for the brand: only then does a product without one count as "without a known line". */
+  brandHasLines: (brandKey: string | null) => boolean
+}>
+
 export type NormalizeDeps = Readonly<{
   db: Db
-  /** The normalizer and its version (`src/core/normalize`). Passed in so a test can stand in a new version. */
+  /** The batteries' normalizer and its version (`src/core/normalize`). Passed in so a test can stand in a new version. */
   version: number
   normalize: (input: NormalizeInput) => NormalizedProduct
+  /** Another profile's normalizer (`src/core/profiles`). Defaults to the profile's own; a test can stand one in. */
+  categoryNormalizer?: (profile: CategoryProfileId) => Normalizer
   writeBatchSize: number
   minCompleteBps: number
   reportLimit: number
@@ -37,10 +50,10 @@ export type NormalizeDeps = Readonly<{
   log: Logger
 }>
 
-type Work = Readonly<{ deps: NormalizeDeps; context: StageContext; retailer: Retailer; categoryId: number }>
+type Work = Readonly<{ deps: NormalizeDeps; context: StageContext; retailer: Retailer; categoryId: number; profile: ProfileId; normalizer: Normalizer }>
 type Outcome = Readonly<{
   product: Product
-  result: NormalizedProduct
+  result: NormalizedProduct | CategoryNormalized
   stored: StoredNormalization
   /** The stored details could not be read, so the product was normalized from its title, brand and model alone. */
   hasUnreadableDetails: boolean
@@ -59,13 +72,24 @@ const inputOf = (product: Product, raw: RawAttributes | null): NormalizeInput =>
   packQuantity: raw?.pack_quantity ?? null,
 })
 
-function normalizeOne(deps: NormalizeDeps, product: Product): Outcome {
+/** The profile's own normalizer, as the registry has it. */
+const profileNormalizer = (profile: CategoryProfileId): Normalizer => {
+  const definition = categoryProfile(profile)
+  return { version: definition.version, normalize: definition.normalize, brandHasLines: definition.brandHasLines ?? (() => false) }
+}
+
+function normalizerOf(deps: NormalizeDeps, profile: ProfileId): Normalizer {
+  if (profile === 'batteries') return { version: deps.version, normalize: deps.normalize, brandHasLines }
+  return (deps.categoryNormalizer ?? profileNormalizer)(profile)
+}
+
+function normalizeOne(normalizer: Normalizer, product: Product): Outcome {
   // One unreadable row must not stop every other product from being normalized: it is counted and read without its details.
   const raw = product.rawAttributes === null ? null : readJsonColumn(rawAttributesSchema, product.rawAttributes)
-  const result = deps.normalize(inputOf(product, raw))
+  const result = normalizer.normalize(inputOf(product, raw))
   const stored = toStoredNormalization({
     attributes: result.attributes,
-    attributesVersion: deps.version,
+    attributesVersion: normalizer.version,
     attributesComplete: result.attributesComplete,
     brandNorm: result.brandNorm,
     modelNorm: result.modelNorm,
@@ -95,7 +119,7 @@ function writeChanged(work: Work, changed: readonly Outcome[]): void {
 
 const countWhere = <T>(items: readonly T[], test: (item: T) => boolean): number => items.filter(test).length
 
-function statsOf(outcomes: readonly Outcome[], written: number): Readonly<Record<string, number>> {
+function statsOf(outcomes: readonly Outcome[], written: number, normalizer: Normalizer): Readonly<Record<string, number>> {
   const inScope = outcomes.filter((outcome) => outcome.result.inScope)
   const outOfScope = outcomes.filter((outcome) => !outcome.result.inScope)
   const reasons = [...new Set(outOfScope.map((outcome) => outcome.result.scopeReason ?? 'unknown'))].sort()
@@ -113,7 +137,7 @@ function statsOf(outcomes: readonly Outcome[], written: number): Readonly<Record
     conflicts: countWhere(inScope, (outcome) => outcome.result.attributes.attribute_conflict),
     assumed_single: countWhere(inScope, (outcome) => outcome.result.attributes.pack_count.source === 'assumed_single'),
     unknown_brands: unknownBrandsOf(inScope).length,
-    unknown_lines: countWhere(inScope, ({ result }) => brandHasLines(result.brandNorm) && result.attributes.product_line.value === null),
+    unknown_lines: countWhere(inScope, ({ result }) => normalizer.brandHasLines(result.brandNorm) && result.brandNorm !== null && result.attributes.product_line.value === null),
     ...(unreadable === 0 ? {} : { unreadable_details: unreadable }),
   }
 }
@@ -122,12 +146,19 @@ function statsOf(outcomes: readonly Outcome[], written: number): Readonly<Record
 const unknownBrandsOf = (inScope: readonly Outcome[]): readonly string[] =>
   [...new Set(inScope.filter(({ result }) => !result.attributes.brand.is_known).map(({ result }) => result.brandNorm ?? ''))].sort()
 
+/** "a size, chemistry or pack count": the keys a product of the profile must have to be matched. */
+function keysText(profile: ProfileId): string {
+  if (profile === 'batteries') return 'a size, chemistry or pack count'
+  const { slots } = categoryProfile(profile).labels
+  return `a ${[slots.size, slots.chemistry, slots.rechargeable].map((name) => name.toLowerCase()).join(', ')} or pack count`
+}
+
 function conclude(work: Work, outcomes: readonly Outcome[], written: number): StageResult {
-  const { deps, retailer } = work
-  const stats = statsOf(outcomes, written)
+  const { deps, retailer, profile, normalizer } = work
+  const stats = statsOf(outcomes, written, normalizer)
   const inScope = outcomes.filter((outcome) => outcome.result.inScope)
   const incomplete = inScope.filter((outcome) => !outcome.result.attributesComplete)
-  deps.log.info('normalize_done', { retailer: retailer.slug, version: deps.version, ...stats })
+  deps.log.info('normalize_done', { retailer: retailer.slug, profile, version: normalizer.version, ...stats })
   const unreadable = outcomes.filter((outcome) => outcome.hasUnreadableDetails)
   if (incomplete.length > 0 || unreadable.length > 0 || (stats.unknown_brands ?? 0) > 0) {
     deps.log.warn('normalize_report', {
@@ -150,15 +181,15 @@ function conclude(work: Work, outcomes: readonly Outcome[], written: number): St
     status: 'partial',
     stats,
     errorCode: 'attributes_incomplete',
-    errorDetail: `${incomplete.length} of ${inScope.length} in-scope ${retailer.name} products lack a size, chemistry or pack count and cannot be matched. The Products page lists them under "Missing an attribute"`,
+    errorDetail: `${incomplete.length} of ${inScope.length} in-scope ${retailer.name} products lack ${keysText(profile)} and cannot be matched. The Products page lists them under "Missing an attribute"`,
   }
 }
 
 function normalizeRetailer(work: Work): StageResult {
-  const { deps, context, retailer, categoryId } = work
+  const { deps, context, retailer, categoryId, normalizer } = work
   const products = createProductNormalizationRepository(deps.db).findForNormalizing(retailer.id, categoryId)
   context.checkpoint()
-  const outcomes = products.map((product) => normalizeOne(deps, product))
+  const outcomes = products.map((product) => normalizeOne(normalizer, product))
   const changed = outcomes.filter((outcome) => !isSameNormalization(outcome.product, outcome.stored))
   writeChanged(work, changed)
   return conclude(work, outcomes, changed.length)
@@ -170,6 +201,8 @@ export function createNormalizeStage(deps: NormalizeDeps): StageHandler {
     const retailer = job.retailerId === null ? null : createRetailerRepository(deps.db).findById(job.retailerId)
     const run = createPipelineRunRepository(deps.db).findById(job.pipelineRunId)
     if (retailer === null || run === null) return failed('bad_job', 'The job names no retailer or run')
-    return normalizeRetailer({ deps, context, retailer, categoryId: run.categoryId })
+    // A run is of one root category, and its profile decides how every product of the run is read.
+    const profile = profileIdOf(createCategoryRepository(deps.db).findById(run.categoryId)?.matchingProfile ?? null)
+    return normalizeRetailer({ deps, context, retailer, categoryId: run.categoryId, profile, normalizer: normalizerOf(deps, profile) })
   }
 }

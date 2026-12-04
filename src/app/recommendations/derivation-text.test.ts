@@ -77,20 +77,30 @@ describe('recommendation derivation text', () => {
   })
 
   it('says how a price stands apart from the other pack sizes of the product', () => {
-    expect(outlierText({ direction: 'above', siblings: 2, holds: true, nearest_price_cents: 1_899, nearest_pack_count: 16 })).toBe(
+    expect(outlierText({ direction: 'above', siblings: 2, holds: true, nearest_price_cents: 1_899, nearest_pack_count: 16 }, 'cell')).toBe(
       'A cell costs more here than in each of the 2 other pack sizes of the product near it; the nearest is the 16-pack at $18.99. Enough of them agree for this price to move none of ours.',
     )
-    expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 })).toBe(
+    expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 }, 'cell')).toBe(
       'A cell costs less here than in the 1 other pack size of the product near it; the nearest is the single at $4.99. Too few pack sizes agree to hold a price on, so it is only noted.',
     )
   })
 
+  it('speaks of the unit of the run’s category, with its article', () => {
+    const apart = { direction: 'above', siblings: 1, holds: false, nearest_price_cents: 1_299, nearest_pack_count: 40 } as const
+    expect(outlierText(apart, 'bag')).toMatch(/^A bag costs more here than in the 1 other pack size/)
+    expect(outlierText(apart, 'item')).toMatch(/^An item costs more here/)
+    const details: StoredComparisonDetails = { schema_version: 1, flags: [], competitor_availability: 'in_stock', competitor_regular_price_cents: null, outlier: apart, accepted_matches: 1 }
+    expect(competitorNotes({ competitorName: 'The Home Depot', exclusionReason: null, details }, 'match_competitor', 'bulb')).toEqual([
+      expect.stringMatching(/^A bulb costs more here/),
+    ])
+  })
+
   it('says so when a price too few pack sizes stand against holds ours all the same, as one of two doubts', () => {
-    expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 }, true)).toBe(
+    expect(outlierText({ direction: 'below', siblings: 1, holds: false, nearest_price_cents: 499, nearest_pack_count: 1 }, 'cell', true)).toBe(
       'A cell costs less here than in the 1 other pack size of the product near it; the nearest is the single at $4.99. Too few pack sizes agree to hold a price on that alone. The competitor’s stock is not shown either, and on the two doubts together this strategy holds our price.',
     )
     // Enough pack sizes hold a price by themselves, and the reason given is theirs.
-    expect(outlierText({ direction: 'above', siblings: 2, holds: true, nearest_price_cents: 1_899, nearest_pack_count: 16 }, true)).toMatch(/Enough of them agree for this price to move none of ours\.$/)
+    expect(outlierText({ direction: 'above', siblings: 2, holds: true, nearest_price_cents: 1_899, nearest_pack_count: 16 }, 'cell', true)).toMatch(/Enough of them agree for this price to move none of ours\.$/)
   })
 
   describe('competitorNotes', () => {
@@ -99,12 +109,12 @@ describe('recommendation derivation text', () => {
     const row = (overrides: Partial<Parameters<typeof competitorNotes>[0]> = {}) => ({ competitorName: 'The Home Depot', exclusionReason: null, details: DETAILS, ...overrides })
 
     it('has nothing to add to a plain comparison, or to one whose details cannot be read', () => {
-      expect(competitorNotes(row(), 'match_competitor')).toEqual([])
-      expect(competitorNotes(row({ details: null, exclusionReason: 'comparable_only' }), 'match_type_not_allowed')).toEqual([])
+      expect(competitorNotes(row(), 'match_competitor', 'cell')).toEqual([])
+      expect(competitorNotes(row({ details: null, exclusionReason: 'comparable_only' }), 'match_type_not_allowed', 'cell')).toEqual([])
     })
 
     it('says why a row is not counted, and which of several matches was compared', () => {
-      expect(competitorNotes(row({ exclusionReason: 'comparable_only', details: { ...DETAILS, accepted_matches: 3 } }), 'match_type_not_allowed')).toEqual([
+      expect(competitorNotes(row({ exclusionReason: 'comparable_only', details: { ...DETAILS, accepted_matches: 3 } }), 'match_type_not_allowed', 'cell')).toEqual([
         expect.stringMatching(/^Not counted in the figures: .+\.$/),
         'The product has 3 accepted matches at The Home Depot; this is the one the run compared with.',
       ])
@@ -112,8 +122,8 @@ describe('recommendation derivation text', () => {
 
     it('says a price that stands apart is only noted when the price moved, and that it holds ours when the row holds on it', () => {
       const apart = row({ details: { ...DETAILS, flags: ['competitor_stock_unknown', 'price_outlier'], competitor_availability: 'unknown', outlier: APART } })
-      expect(competitorNotes(apart, 'match_competitor')).toEqual([expect.stringMatching(/so it is only noted\.$/)])
-      expect(competitorNotes(apart, 'competitor_price_in_doubt')).toEqual([expect.stringMatching(/on the two doubts together this strategy holds our price\.$/)])
+      expect(competitorNotes(apart, 'match_competitor', 'cell')).toEqual([expect.stringMatching(/so it is only noted\.$/)])
+      expect(competitorNotes(apart, 'competitor_price_in_doubt', 'cell')).toEqual([expect.stringMatching(/on the two doubts together this strategy holds our price\.$/)])
     })
   })
 })

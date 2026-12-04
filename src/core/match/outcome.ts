@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import type { Size } from '../normalize/types'
 import type { Verdict } from './verdict'
 import type { EvidenceSide, Proposal, ProposedType, RuleMethod, RuleReviewReason } from './types'
 
@@ -38,8 +37,8 @@ export type MatchOutcome = Readonly<{
 const EQUAL_PACKS_BPS = 10_000
 
 const disagrees = <T>(read: T | null, normalized: T | null): boolean => read !== null && normalized !== null && read !== normalized
-/** "unknown" is the normalizer saying nothing, which nothing can disagree with. */
-const sizeOf = (side: EvidenceSide): Size | null => (side.size === 'unknown' ? null : side.size)
+/** "unknown" is the normalizer saying nothing, which nothing can disagree with. A string: another profile's key may sit here. */
+const sizeOf = (side: EvidenceSide): string | null => (side.size === 'unknown' ? null : side.size)
 
 /**
  * The adjudicator read a size or pack count that the normalizer did not,

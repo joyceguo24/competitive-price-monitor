@@ -19,16 +19,25 @@ async function fetchStatus(category: string, signal: AbortSignal): Promise<Dashb
 }
 
 /**
+ * The reading to show: the polled one when it is newer than the server's and
+ * of the same category. An answer for the category shown before a switch can
+ * land after the page for the next one: it is never shown there.
+ */
+const newestOf = (initial: DashboardStatus, polled: DashboardStatus | null): DashboardStatus =>
+  polled !== null && polled.category.slug === initial.category.slug && polled.asOf > initial.asOf ? polled : initial
+
+/**
  * Keeps the pipeline status current. While a run is in progress it asks the
- * status endpoint again after each answer; once the run ends it stops. A
- * server re-render (after Start or Cancel) supplies a newer `initial`, which
- * takes over because the newest reading always wins.
+ * status endpoint again after each answer, for the category the page shows;
+ * once the run ends it stops. A server re-render (after Start or Cancel)
+ * supplies a newer `initial`, which takes over because the newest reading
+ * always wins.
  */
 export function useLiveStatus(initial: DashboardStatus, pollMs: number): LiveStatus {
   const [polled, setPolled] = useState<DashboardStatus | null>(null)
   const [pollError, setPollError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
-  const status = polled !== null && polled.asOf > initial.asOf ? polled : initial
+  const status = newestOf(initial, polled)
   const { isActive, asOf } = status
   const category = status.category.slug
 

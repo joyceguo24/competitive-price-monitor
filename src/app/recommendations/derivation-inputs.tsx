@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { ComparisonRow, PriceReading } from '@/db/queries/comparison-list'
+import type { ProfileLabels } from '@/core/profiles/types'
 import type { RecommendationDetail } from '@/db/queries/recommendation-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { moneyText, percentText, signedMoneyText, signedPercentText } from '../_pricing/format'
@@ -62,14 +63,14 @@ function matchText(match: NonNullable<ComparisonRow['match']>): string {
   return `${sureness}${status}, as it stood when the run compared`
 }
 
-function comparedFacts(comparison: ComparisonRow): readonly Fact[] {
+function comparedFacts(comparison: ComparisonRow, units: string): readonly Fact[] {
   if (comparison.competitorEquivPriceCents === null) return []
   const gap = comparison.gapCents === null || comparison.gapBps === null ? [] : ([['Gap', `${signedMoneyText(comparison.gapCents)} (${signedPercentText(comparison.gapBps)}): ${POSITION_LABELS[comparison.position].toLowerCase()}`]] as const)
-  return [['For our pack size', `${moneyText(comparison.competitorEquivPriceCents)} ${packRatioText(comparison.match?.packRatioBps ?? null)}`.trim()], ...gap]
+  return [['For our pack size', `${moneyText(comparison.competitorEquivPriceCents)} ${packRatioText(comparison.match?.packRatioBps ?? null, units)}`.trim()], ...gap]
 }
 
-function TheirNotes({ comparison, reasonCode }: Readonly<{ comparison: ComparisonRow; reasonCode: string }>) {
-  const notes = competitorNotes(comparison, reasonCode)
+function TheirNotes({ comparison, reasonCode, unit }: Readonly<{ comparison: ComparisonRow; reasonCode: string; unit: string }>) {
+  const notes = competitorNotes(comparison, reasonCode, unit)
   if (notes.length === 0) return null
   return (
     <ul className="list-disc pl-5 text-sm">
@@ -80,7 +81,15 @@ function TheirNotes({ comparison, reasonCode }: Readonly<{ comparison: Compariso
   )
 }
 
-export function TheirReading({ detail }: DetailProps) {
+type TheirProps = DetailProps &
+  Readonly<{
+    /** The run's category's words for a unit of a pack. */
+    labels: Pick<ProfileLabels, 'unit' | 'units'>
+    /** The category's slug for the links to other pages; undefined for the default category. */
+    category: string | undefined
+  }>
+
+export function TheirReading({ detail, labels, category }: TheirProps) {
   const { comparison, recommendation } = detail
   if (comparison === null) return <p className="text-sm">The run compared nothing for this product.</p>
   if (comparison.match === null) return <p className="text-sm">No accepted match at {comparison.competitorName}.</p>
@@ -92,7 +101,7 @@ export function TheirReading({ detail }: DetailProps) {
           [
             'Product',
             <>
-              <Link href={`${productsHref({}, target.id)}#${PRODUCT_DETAIL_ID}`} className={LINK}>
+              <Link href={`${productsHref({ category }, target.id)}#${PRODUCT_DETAIL_ID}`} className={LINK}>
                 {target.title}
               </Link>{' '}
               · Item {target.externalId} · {packText(target.packCount)}
@@ -102,7 +111,7 @@ export function TheirReading({ detail }: DetailProps) {
   const matched: Fact = [
     'Match',
     <>
-      <Link href={matchesHref({ view: 'all', matchId: match.id })} className={LINK}>
+      <Link href={matchesHref({ view: 'all', matchId: match.id, category })} className={LINK}>
         {match.type === null ? 'Match' : MATCH_TYPE_LABELS[match.type]}
       </Link>
       : {matchText(match)}
@@ -110,9 +119,9 @@ export function TheirReading({ detail }: DetailProps) {
   ]
   return (
     <div className="flex flex-col gap-2">
-      <Facts facts={[...product, matched, ...(theirs === null ? [] : readingFacts(theirs)), ...comparedFacts(comparison)]} />
+      <Facts facts={[...product, matched, ...(theirs === null ? [] : readingFacts(theirs)), ...comparedFacts(comparison, labels.units)]} />
       {theirs === null ? <p className="text-sm">No usable price of theirs was read for this run.</p> : null}
-      <TheirNotes comparison={comparison} reasonCode={recommendation.reasonCode} />
+      <TheirNotes comparison={comparison} reasonCode={recommendation.reasonCode} unit={labels.unit} />
     </div>
   )
 }

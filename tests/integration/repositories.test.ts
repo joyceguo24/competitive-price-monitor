@@ -28,7 +28,7 @@ const category = (slug: string, parentSlug: string | null) => ({
   slug,
   name: slug,
   parentSlug,
-  matchingProfile: 'batteries',
+  matchingProfile: 'batteries' as const,
   priority: 1,
   isActive: true,
 })

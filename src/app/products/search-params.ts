@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { PRICE_STATUSES } from '@/core/prices/price-fact'
 import { SCOPE_VIEWS, type ProductFilters } from '@/db/queries/product-list'
+import { categoryParamSchema } from '../_categories/category-param'
 
 /**
- * The Products page keeps its filters and the open product in the address,
- * so a view can be bookmarked. Everything in an address is untrusted: a
- * value that does not validate is ignored, never passed on.
+ * The Products page keeps its category, filters and the open product in the
+ * address, so a view can be bookmarked. Everything in an address is
+ * untrusted: a value that does not validate is ignored, never passed on.
  */
 
 const MAX_BRAND_LENGTH = 100
@@ -17,6 +18,7 @@ const first = (value: unknown): unknown => (Array.isArray(value) ? value[0] : va
 const id = z.preprocess(first, z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)).optional().catch(undefined)
 
 const schema = z.object({
+  category: categoryParamSchema,
   q: z.preprocess(first, z.string().trim().min(1).max(MAX_QUERY_LENGTH)).optional().catch(undefined),
   retailer: id,
   brand: z.preprocess(first, z.string().trim().min(1).max(MAX_BRAND_LENGTH)).optional().catch(undefined),
@@ -27,12 +29,16 @@ const schema = z.object({
 
 export type RawSearchParams = Readonly<Record<string, string | string[] | undefined>>
 
-export type ProductView = Readonly<{ filters: ProductFilters; productId: number | undefined }>
+/** The filters as the address holds them: the category by its slug (left out for the default one), never by its id. */
+export type ProductAddress = Omit<ProductFilters, 'categoryId'> & Readonly<{ category?: string }>
+
+export type ProductView = Readonly<{ filters: ProductAddress; productId: number | undefined }>
 
 export function parseProductView(raw: RawSearchParams): ProductView {
   const parsed = schema.parse(raw)
   return {
     filters: {
+      ...(parsed.category === undefined ? {} : { category: parsed.category }),
       ...(parsed.q === undefined ? {} : { query: parsed.q }),
       ...(parsed.retailer === undefined ? {} : { retailerId: parsed.retailer }),
       ...(parsed.brand === undefined ? {} : { brand: parsed.brand }),
@@ -44,8 +50,9 @@ export function parseProductView(raw: RawSearchParams): ProductView {
 }
 
 /** The address of the Products page for a set of filters, optionally with one product open. */
-export function productsHref(filters: ProductFilters, productId?: number): string {
+export function productsHref(filters: ProductAddress, productId?: number): string {
   const params = new URLSearchParams({
+    ...(filters.category === undefined ? {} : { category: filters.category }),
     ...(filters.query === undefined ? {} : { q: filters.query }),
     ...(filters.retailerId === undefined ? {} : { retailer: String(filters.retailerId) }),
     ...(filters.brand === undefined ? {} : { brand: filters.brand }),

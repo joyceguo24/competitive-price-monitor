@@ -1,8 +1,19 @@
 import { and, desc, eq, inArray, isNull, lte } from 'drizzle-orm'
-import { gapHistogram, type HistogramBin, type OverviewRow, type SizeSummary, summarizeBySize } from '@/core/compare/overview'
+import {
+  BATTERY_GROUPS,
+  gapHistogram,
+  type GroupedRow,
+  type HistogramBin,
+  type OverviewGroup,
+  type SizeSummary,
+  sizeGroupOf,
+  summarizeByGroup,
+} from '@/core/compare/overview'
+import { categoryProfile, profileIdOf } from '@/core/profiles/registry'
+import type { ProfileId } from '@/core/profiles/types'
 import type { Executor } from '../connection'
 import { productAttributesSchema, readJsonColumn } from '../json-columns'
-import { comparisons, matches, priceObservations, products, retailers } from '../schema'
+import { categories, comparisons, matches, pipelineRuns, priceObservations, products, retailers } from '../schema'
 
 /**
  * What the Compare page draws above its table (design doc 9.4): each size's
@@ -11,6 +22,10 @@ import { comparisons, matches, priceObservations, products, retailers } from '..
  */
 
 export type CompareOverview = Readonly<{
+  /** The run's category's profile, which names its groups and its unit. */
+  profile: ProfileId
+  /** Every group the profile has, in order, with its name. */
+  groups: readonly OverviewGroup[]
   bySize: readonly SizeSummary[]
   histogram: readonly HistogramBin[]
   /** Rows in the figures, of which the histogram counts the gaps. */
@@ -19,7 +34,47 @@ export type CompareOverview = Readonly<{
 
 export type HistogramSettings = Readonly<{ widthBps: number; limitBps: number }>
 
-const sizeOf = (attributes: string | null): string | null => (attributes === null ? null : (readJsonColumn(productAttributesSchema, attributes)?.size.value ?? null))
+/** The profile of a run: its root category's (`categories.matching_profile`). */
+export function profileOfRun(executor: Executor, runId: number): ProfileId {
+  const row = executor
+    .select({ matchingProfile: categories.matchingProfile })
+    .from(pipelineRuns)
+    .innerJoin(categories, eq(categories.id, pipelineRuns.categoryId))
+    .where(eq(pipelineRuns.id, runId))
+    .get()
+  return profileIdOf(row?.matchingProfile ?? null)
+}
+
+/** The profile's groups, and the group a product's stored attributes put it in. Batteries group by size. */
+export function groupingOf(profile: ProfileId): Readonly<{ groups: readonly OverviewGroup[]; groupOf: (attributes: string | null) => string | null }> {
+  const read = (attributes: string | null) => (attributes === null ? null : readJsonColumn(productAttributesSchema, attributes))
+  if (profile === 'batteries') return { groups: BATTERY_GROUPS, groupOf: (attributes) => sizeGroupOf(read(attributes)?.size.value ?? null) }
+  const definition = categoryProfile(profile)
+  return {
+    groups: definition.groups,
+    groupOf: (attributes) => {
+      const stored = read(attributes)
+      return stored !== null && stored.schema_version === 2 ? definition.groupOf(stored) : null
+    },
+  }
+}
+
+/**
+ * Our products in a run's comparisons that one of the profile's groups holds:
+ * how the Compare table is narrowed to a group outside batteries, whose groups
+ * are worked out from the stored attributes by the profile's own code.
+ */
+export function productIdsInGroup(executor: Executor, runId: number, profile: ProfileId, groupKey: string): readonly number[] {
+  const { groupOf } = groupingOf(profile)
+  return executor
+    .selectDistinct({ id: products.id, attributes: products.attributes })
+    .from(comparisons)
+    .innerJoin(products, eq(products.id, comparisons.sourceProductId))
+    .where(eq(comparisons.pipelineRunId, runId))
+    .orderBy(products.id)
+    .all()
+    .flatMap((row) => (groupOf(row.attributes) === groupKey ? [row.id] : []))
+}
 
 /** Our retailer's name: the one switched on whose prices are ours. */
 export function ourRetailerName(executor: Executor): string | null {
@@ -34,7 +89,9 @@ export function ourRetailerName(executor: Executor): string | null {
 }
 
 export function loadCompareOverview(executor: Executor, runId: number, competitorRetailerId: number, histogram: HistogramSettings): CompareOverview {
-  const rows: readonly OverviewRow[] = executor
+  const profile = profileOfRun(executor, runId)
+  const { groups, groupOf } = groupingOf(profile)
+  const rows: readonly GroupedRow[] = executor
     .select({
       attributes: products.attributes,
       packCount: products.packCount,
@@ -49,7 +106,7 @@ export function loadCompareOverview(executor: Executor, runId: number, competito
     .where(and(eq(comparisons.pipelineRunId, runId), eq(comparisons.competitorRetailerId, competitorRetailerId)))
     .all()
     .map((row) => ({
-      size: sizeOf(row.attributes),
+      group: groupOf(row.attributes),
       packCount: row.packCount,
       selfPriceCents: row.selfPriceCents,
       competitorEquivPriceCents: row.competitorEquivPriceCents,
@@ -57,7 +114,12 @@ export function loadCompareOverview(executor: Executor, runId: number, competito
       isCounted: row.exclusionReason === null && row.position !== 'not_comparable',
     }))
   return {
-    bySize: summarizeBySize(rows),
+    profile,
+    groups,
+    bySize: summarizeByGroup(
+      rows,
+      groups.map((group) => group.key),
+    ),
     histogram: gapHistogram(rows, histogram.widthBps, histogram.limitBps),
     counted: rows.filter((row) => row.isCounted && row.gapBps !== null).length,
   }

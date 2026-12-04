@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Callout } from '@/components/ui/callout'
 import { PanelSection } from '@/components/ui/panel-layout'
 import { SidePanel } from '@/components/ui/side-panel'
+import type { ProfileLabels } from '@/core/profiles/types'
 import type { RecommendationDetail } from '@/db/queries/recommendation-list'
 import { cn } from '@/lib/utils'
 import { moneyText } from '../_pricing/format'
@@ -105,10 +106,15 @@ function Outcome({ detail }: DetailProps) {
   )
 }
 
-type PanelProps = Readonly<{ detail: RecommendationDetail; view: RecommendationsView }>
+type PanelProps = Readonly<{
+  detail: RecommendationDetail
+  view: RecommendationsView
+  /** The run's category's words for a unit of a pack: "cell" and "cells". */
+  labels: Pick<ProfileLabels, 'unit' | 'units'>
+}>
 
 /** One recommendation with everything it was derived from, in a panel beside the table. */
-export function RecommendationDetailPanel({ detail, view }: PanelProps) {
+export function RecommendationDetailPanel({ detail, view, labels }: PanelProps) {
   const { recommendation: row } = detail
   const header = (
     <>
@@ -118,7 +124,7 @@ export function RecommendationDetailPanel({ detail, view }: PanelProps) {
       </h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Item {row.product.externalId} · {packText(row.product.packCount)} · {STATUS_LABELS[row.status]} ·{' '}
-        <Link href={`${productsHref({}, row.product.id)}#${PRODUCT_DETAIL_ID}`} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={`${productsHref({ category: view.category }, row.product.id)}#${PRODUCT_DETAIL_ID}`} className="font-medium text-primary underline-offset-4 hover:underline">
           Product details
         </Link>
       </p>
@@ -140,7 +146,7 @@ export function RecommendationDetailPanel({ detail, view }: PanelProps) {
           <OurReading detail={detail} />
         </Part>
         <Part title="The competitor's price">
-          <TheirReading detail={detail} />
+          <TheirReading detail={detail} labels={labels} category={view.category} />
         </Part>
         <Part title="The strategy">
           <StrategyFacts detail={detail} />

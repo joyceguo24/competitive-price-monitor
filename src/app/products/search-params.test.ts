@@ -44,6 +44,16 @@ describe('Products page address', () => {
     expect(parseProductView(raw)).toEqual({ filters: {}, productId: undefined })
   })
 
+  it('reads a category and writes it first, leaving it out when it is the default', () => {
+    expect(parseProductView({ category: 'trash-bags', brand: 'Glad' }).filters).toEqual({ category: 'trash-bags', brand: 'Glad' })
+    expect(parseProductView({ category: ['light-bulbs', 'batteries'] }).filters).toEqual({ category: 'light-bulbs' })
+    expect(parseProductView({ category: 'Light Bulbs' })).toEqual({ filters: {}, productId: undefined })
+    expect(productsHref({ category: 'trash-bags', scope: 'out' }, 3)).toBe('/products?category=trash-bags&scope=out&product=3')
+    expect(productsHref({ category: undefined }, 3)).toBe('/products?product=3')
+    const filters = { category: 'power-tools', query: 'drill', retailerId: 1 }
+    expect(parseProductView(Object.fromEntries(new URLSearchParams(productsHref(filters, 5).split('?')[1])))).toEqual({ filters, productId: 5 })
+  })
+
   it('writes an address that reads back the same', () => {
     const filters = { retailerId: 2, brand: 'Rayovac & Co', priceStatus: 'ok' as const }
     expect(productsHref({})).toBe('/products')

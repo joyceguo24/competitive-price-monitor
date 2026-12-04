@@ -1,13 +1,15 @@
-import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm'
 import { DEFAULTS } from '@/config/defaults'
-import { SCOPE_REASONS, SIZES, type ScopeReason, type Size } from '@/core/normalize/types'
+import { SCOPE_REASONS, SIZES } from '@/core/normalize/types'
 import type { Availability, PriceStatus } from '@/core/prices/price-fact'
+import { isProfileId, type ProfileId } from '@/core/profiles/types'
 import type { Executor } from '../connection'
 import { parseJsonColumn, productAttributesSchema, rawAttributesSchema, readJsonColumn, type StoredProductAttributes } from '../json-columns'
 import { createPriceObservationRepository, type PriceObservation } from '../repositories/price-observations'
 import { createRetailerRepository } from '../repositories/retailers'
 import { createSheetImportRepository } from '../repositories/sheet-imports'
 import { priceObservations, products, retailers } from '../schema'
+import { productInCategory } from './category-scope'
 
 /** What the Products page shows: every collected product with its latest price, and one product in full. */
 
@@ -21,6 +23,8 @@ export const SCOPE_VIEWS = ['in', 'out', 'incomplete', 'all'] as const
 export type ScopeView = (typeof SCOPE_VIEWS)[number]
 
 export type ProductFilters = Readonly<{
+  /** Only the products of this root category: filed under it or a category switched on below it. Counts and brands too. */
+  categoryId?: number
   /** Words to find in a product's title, item number, model or brand, whatever their case. */
   query?: string
   retailerId?: number
@@ -29,13 +33,18 @@ export type ProductFilters = Readonly<{
   scope?: ScopeView
 }>
 
-/** What normalizing said about a product. */
+/**
+ * What normalizing said about a product. A battery's reason and size are
+ * kept only when they are ones batteries know; another profile's are its
+ * own words' keys (`ProductRow.profile` says whose).
+ */
 export type ProductScope = Readonly<{
   inScope: boolean
-  reason: ScopeReason | null
-  /** Size, chemistry, rechargeable and pack count are all known. */
+  reason: string | null
+  /** The three keys matching reads and the pack count are all known. */
   isComplete: boolean
-  size: Size
+  /** The value of the first key: a battery's size, a bag's capacity. `unknown` when not read. */
+  size: string
   packCount: number | null
 }>
 
@@ -58,6 +67,8 @@ export type ProductRow = Readonly<{
   model: string | null
   status: 'active' | 'delisted'
   isSimulated: boolean
+  /** The profile that read the product, which words its size and reason; batteries' until it is read. */
+  profile: ProfileId
   /** Null until the product has been normalized. */
   scope: ProductScope | null
   /** Null when no price has been recorded for the product. */
@@ -65,7 +76,7 @@ export type ProductRow = Readonly<{
 }>
 
 export type ProductList = Readonly<{
-  /** Products collected in total, before any filter. */
+  /** Products collected in total (in the category, when there is one), before any other filter. */
   collected: number
   /** Products matching the filters; `rows` holds at most the page limit of them. */
   matching: number
@@ -119,6 +130,8 @@ const rowColumns = {
   packCount: products.packCount,
   // Guarded: json_extract raises on text that is not JSON, which would take the whole list down with one bad row.
   size: sql<string | null>`case when json_valid(${products.attributes}) then json_extract(${products.attributes}, '$.size.value') end`,
+  // Batteries' records (version 1) name no profile.
+  profile: sql<string | null>`case when json_valid(${products.attributes}) then json_extract(${products.attributes}, '$.profile') end`,
   priceStatus: priceObservations.priceStatus,
   priceCents: priceObservations.priceCents,
   regularPriceCents: priceObservations.regularPriceCents,
@@ -142,6 +155,7 @@ type RawRow = {
   attributesComplete: boolean
   packCount: number | null
   size: string | null
+  profile: string | null
   priceStatus: PriceStatus | null
   priceCents: number | null
   regularPriceCents: number | null
@@ -153,14 +167,16 @@ type RawRow = {
 
 const oneOf = <T extends string>(values: readonly T[], value: string | null): T | null => values.find((candidate) => candidate === value) ?? null
 
-const toScope = (row: RawRow): ProductScope | null =>
+const profileOf = (row: RawRow): ProfileId => (row.profile !== null && isProfileId(row.profile) ? row.profile : 'batteries')
+
+const toScope = (row: RawRow, profile: ProfileId): ProductScope | null =>
   row.inScope === null
     ? null
     : {
         inScope: row.inScope,
-        reason: oneOf(SCOPE_REASONS, row.scopeReason),
+        reason: profile === 'batteries' ? oneOf(SCOPE_REASONS, row.scopeReason) : row.scopeReason,
         isComplete: row.attributesComplete,
-        size: oneOf(SIZES, row.size) ?? 'unknown',
+        size: (profile === 'batteries' ? oneOf(SIZES, row.size) : row.size) ?? 'unknown',
         packCount: row.packCount,
       }
 
@@ -173,7 +189,8 @@ const toRow = (row: RawRow): ProductRow => ({
   model: row.model,
   status: row.status,
   isSimulated: row.isSimulated,
-  scope: toScope(row),
+  profile: profileOf(row),
+  scope: toScope(row, profileOf(row)),
   latest:
     row.priceStatus === null || row.availability === null || row.observedAt === null
       ? null
@@ -226,8 +243,9 @@ function searchCondition(query: string) {
   return and(...words.map(wordCondition))
 }
 
-const conditions = (filters: ProductFilters) =>
+const conditions = (filters: ProductFilters, category: SQL | undefined) =>
   and(
+    category,
     filters.query === undefined ? undefined : searchCondition(filters.query),
     scopeCondition(filters.scope ?? 'in'),
     filters.retailerId === undefined ? undefined : eq(products.retailerId, filters.retailerId),
@@ -236,7 +254,8 @@ const conditions = (filters: ProductFilters) =>
   )
 
 export function loadProductList(executor: Executor, filters: ProductFilters, limit: number): ProductList {
-  const count = (where: ReturnType<typeof conditions>): number =>
+  const category = filters.categoryId === undefined ? undefined : productInCategory(executor, filters.categoryId)
+  const count = (where: SQL | undefined): number =>
     executor
       .select({ total: sql<number>`count(*)` })
       .from(products)
@@ -244,19 +263,19 @@ export function loadProductList(executor: Executor, filters: ProductFilters, lim
       .where(where)
       .get()?.total ?? 0
   const rows = joined(executor)
-    .where(conditions(filters))
+    .where(conditions(filters, category))
     .orderBy(asc(retailers.name), asc(products.brandRaw), asc(products.title), asc(products.id))
     .limit(limit)
     .all()
   const brands = executor
     .selectDistinct({ brand: products.brandRaw })
     .from(products)
-    .where(isNotNull(products.brandRaw))
+    .where(and(isNotNull(products.brandRaw), category))
     .orderBy(asc(products.brandRaw))
     .all()
   return {
-    collected: count(undefined),
-    matching: count(conditions(filters)),
+    collected: count(category),
+    matching: count(conditions(filters, category)),
     rows: rows.map(toRow),
     retailers: createRetailerRepository(executor)
       .findAll()

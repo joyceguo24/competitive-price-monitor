@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { gapHistogram, higherOf, type OverviewRow, SIZE_GROUPS, sizeGroupOf, sizesOf, summarizeBySize } from './overview'
+import {
+  BATTERY_GROUPS,
+  gapHistogram,
+  type GroupedRow,
+  higherOf,
+  type OverviewRow,
+  SIZE_GROUPS,
+  sizeGroupOf,
+  sizesOf,
+  summarizeByGroup,
+  summarizeBySize,
+} from './overview'
 
 const row = (fields: Partial<OverviewRow>): OverviewRow => ({ size: 'AA', packCount: 4, selfPriceCents: 400, competitorEquivPriceCents: 500, gapBps: -2_000, isCounted: true, ...fields })
 
@@ -43,6 +54,29 @@ describe('prices by size', () => {
       row({ size: 'multiple' }),
     ]
     expect(summarizeBySize(rows)).toEqual([])
+  })
+})
+
+describe('prices by another profile\'s groups', () => {
+  const grouped = (group: string | null, packCount: number, ours: number, theirs: number): GroupedRow => ({
+    group,
+    packCount,
+    selfPriceCents: ours,
+    competitorEquivPriceCents: theirs,
+    gapBps: null,
+    isCounted: true,
+  })
+
+  it('summarizes in the order the profile lists its groups, per unit of the pack, and leaves out a row with no group', () => {
+    const rows = [grouped('contractor', 20, 2_000, 2_400), grouped('kitchen', 80, 1_600, 2_000), grouped(null, 1, 100, 100)]
+    expect(summarizeByGroup(rows, ['kitchen', 'wastebasket', 'contractor'])).toEqual([
+      { group: 'kitchen', products: 1, ourCellCents: 20, theirCellCents: 25, indexBps: 8_000 },
+      { group: 'contractor', products: 1, ourCellCents: 100, theirCellCents: 120, indexBps: 8_333 },
+    ])
+  })
+
+  it('names the batteries\' groups as they are keyed', () => {
+    expect(BATTERY_GROUPS.map((group) => group.label)).toEqual([...SIZE_GROUPS])
   })
 })
 

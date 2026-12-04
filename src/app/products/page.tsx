@@ -7,15 +7,17 @@ import { PageHeader } from '@/components/page-header'
 import { Callout } from '@/components/ui/callout'
 import { withSidePanel } from '@/components/ui/panel-layout'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
-import { DEFAULTS } from '@/config/defaults'
-import type { Executor } from '@/db/connection'
-import { loadMatchList } from '@/db/queries/match-list'
-import { loadProductDetail, loadProductList, type ProductFilters, type ProductList } from '@/db/queries/product-list'
+import type { ProductList } from '@/db/queries/product-list'
+import type { CategoryScope } from '../_categories/category-param'
+import { CategorySwitcher } from '../_categories/category-switcher'
 import { readDatabase } from '../_lib/web-data'
+import { pipelineHref } from '../_pipeline/search-params'
+import { labelsFor } from '../_profiles/labels'
+import { loadProductsPage, type ProductsPage } from './load'
 import { ProductDetailPanel } from './product-detail'
 import { ProductFiltersForm } from './product-filters'
 import { ProductTable } from './product-table'
-import { parseProductView, productsHref, type RawSearchParams } from './search-params'
+import { type ProductAddress, parseProductView, productsHref, type RawSearchParams } from './search-params'
 
 export const metadata: Metadata = { title: 'Products' }
 
@@ -25,14 +27,8 @@ function countText(list: ProductList): string {
     : `Showing the first ${list.rows.length} of ${list.matching} matching products. Narrow the filters to see the rest.`
 }
 
-/** How many more products a search finds outside the products listed, such as those set aside as not compared. */
-function elsewhere(tx: Executor, filters: ProductFilters, list: ProductList): number {
-  if (filters.query === undefined || (filters.scope ?? 'in') === 'all') return 0
-  return loadProductList(tx, { ...filters, scope: 'all' }, 0).matching - list.matching
-}
-
 /** Said under the count when a search finds products the chosen list leaves out, with the way to see them. */
-function Elsewhere({ count, filters }: Readonly<{ count: number; filters: ProductFilters }>) {
+function Elsewhere({ count, filters }: Readonly<{ count: number; filters: ProductAddress }>) {
   if (count <= 0) return null
   return (
     <Callout tone="info">
@@ -44,32 +40,23 @@ function Elsewhere({ count, filters }: Readonly<{ count: number; filters: Produc
   )
 }
 
-async function ProductsSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
-  await connection()
-  const view = parseProductView(await searchParams)
-  const { productListLimit, productHistoryLimit, productMatchLimit } = DEFAULTS.dashboard
-  const data = readDatabase((tx) => {
-    const list = loadProductList(tx, view.filters, productListLimit)
-    return {
-      list,
-      elsewhere: elsewhere(tx, view.filters, list),
-      open: view.productId === undefined ? null : loadProductDetail(tx, view.productId, productHistoryLimit),
-      matches: view.productId === undefined ? null : loadMatchList(tx, { view: 'all', productId: view.productId, inForceOnly: true }, productMatchLimit),
-    }
-  })
-  if (data === null) return <SetupNeeded />
-  const { list, open, matches } = data
-  if (list.collected === 0) {
-    return <EmptyState title="No products yet" description="Products appear here once a pipeline run has collected prices from a retailer." step="Collect" />
+/** What the category calls the first key matching reads: "Size" for batteries, "Capacity" for trash bags. */
+const sizeNameOf = (scope: CategoryScope): string => labelsFor(scope.current?.profile ?? 'batteries').slots.size
+
+function Products({ data }: Readonly<{ data: ProductsPage }>) {
+  const { list, open, matches, shown, scope } = data
+  // A product the address opens is shown even when the category has none, which happens when its own category is not on offer.
+  if (list.collected === 0 && open === null) {
+    return <EmptyState title="No products yet" description="Products appear here once a pipeline run has collected prices from a retailer." step="Collect" pipelineHref={pipelineHref(scope.param)} />
   }
   const isOpen = open !== null && matches !== null
   return (
     <div className="flex flex-col gap-4">
-      <ProductFiltersForm filters={view.filters} list={list} />
+      <ProductFiltersForm filters={shown} list={list} />
       <p role="status" className="text-sm font-medium">
         {countText(list)}
       </p>
-      <Elsewhere count={data.elsewhere} filters={view.filters} />
+      <Elsewhere count={data.elsewhere} filters={shown} />
       <div className={withSidePanel(isOpen)}>
         <div className="min-w-0">
           {list.rows.length === 0 ? (
@@ -77,12 +64,25 @@ async function ProductsSection({ searchParams }: Readonly<{ searchParams: Promis
               <p>No product matches these filters.</p>
             </Callout>
           ) : (
-            <ProductTable rows={list.rows} filters={view.filters} openProductId={open?.id} />
+            <ProductTable rows={list.rows} filters={shown} openProductId={open?.id} sizeName={sizeNameOf(scope)} />
           )}
         </div>
-        {isOpen ? <ProductDetailPanel product={open} filters={view.filters} matches={matches} /> : null}
+        {isOpen ? <ProductDetailPanel product={open} filters={shown} matches={matches} /> : null}
       </div>
     </div>
+  )
+}
+
+async function ProductsSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
+  await connection()
+  const view = parseProductView(await searchParams)
+  const data = readDatabase((tx) => loadProductsPage(tx, view))
+  if (data === null) return <SetupNeeded />
+  return (
+    <>
+      <CategorySwitcher scope={data.scope} hrefOf={(category) => productsHref({ category })} />
+      <Products data={data} />
+    </>
   )
 }
 

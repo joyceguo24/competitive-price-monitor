@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { loadCompareOverview, loadPriceSpread, ourRetailerName } from '@/db/queries/compare-overview'
-import { loadComparisonList } from '@/db/queries/comparison-list'
+import { loadCompareOverview, loadPriceSpread, ourRetailerName, productIdsInGroup } from '@/db/queries/compare-overview'
+import { type ComparisonFilters, loadComparisonList } from '@/db/queries/comparison-list'
 import { createRetailerRepository } from '@/db/repositories/retailers'
 import { createPricingBench, type PricingBench } from './pricing-helpers'
 import { createStageHarness, type StageHarness } from './stage-helpers'
@@ -74,6 +74,28 @@ describe('the Compare page overview', () => {
     expect(aa.rows.map((row) => row.product.title)).toEqual(['Energizer MAX AA Batteries (20-Pack)', 'Energizer MAX AA Batteries (4-Pack)'])
     const none = loadComparisonList(harness.database.db, { runId: bench.runId(), view: 'all', sort: 'title', page: 1, sizes: ['D'] }, PAGE_SIZE)
     expect(none.counts.all).toBe(0)
+  })
+
+  it('narrows the table and its counts to products by id, alone or with a size, and to none for an empty list', async () => {
+    const { aa4, coin } = await plant()
+    const list = (filters: Pick<ComparisonFilters, 'sizes' | 'productIds'>) => loadComparisonList(harness.database.db, { runId: bench.runId(), view: 'all', sort: 'title', page: 1, ...filters }, PAGE_SIZE)
+    const both = list({ productIds: [aa4.id, coin.id] })
+    expect(both.counts.all).toBe(2)
+    expect(both.rows.map((row) => row.product.title)).toEqual(['Energizer 2032 Lithium Coin Batteries (2-Pack)', 'Energizer MAX AA Batteries (4-Pack)'])
+    expect(list({ productIds: [aa4.id, coin.id], sizes: ['AA'] }).rows.map((row) => row.product.id)).toEqual([aa4.id])
+    expect(list({ productIds: [] })).toMatchObject({ counts: { all: 0 }, matching: 0, rows: [] })
+  })
+
+  it('finds our products in one of the profile’s groups, from their stored attributes', async () => {
+    const { aa4, aa20, coin } = await plant()
+    const { db } = harness.database
+    expect(productIdsInGroup(db, bench.runId(), 'batteries', 'AA')).toEqual([aa4.id, aa20.id])
+    expect(productIdsInGroup(db, bench.runId(), 'batteries', 'Coin and button')).toEqual([coin.id])
+    expect(productIdsInGroup(db, bench.runId(), 'batteries', 'D')).toEqual([])
+    // Another profile reads only records of its own: a battery's puts nothing in its groups.
+    expect(productIdsInGroup(db, bench.runId(), 'trash_bags', 'AA')).toEqual([])
+    // Only the run's own comparisons are looked at.
+    expect(productIdsInGroup(db, bench.runId() + 1, 'batteries', 'AA')).toEqual([])
   })
 
   it('sets one product beside every product of the competitor it was matched with, each priced for our pack', async () => {

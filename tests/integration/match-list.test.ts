@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadMatchList } from '@/db/queries/match-list'
+import { createCategoryRepository } from '@/db/repositories/categories'
 import type { Match } from '@/db/repositories/matches'
 import type { Product } from '@/db/repositories/products'
 import { priceObservations, snapshots } from '@/db/schema'
@@ -114,6 +115,33 @@ describe('match list', () => {
     const list = load({ view: 'all', productId: otherPack.id })
     expect(list.hasSimulated).toBe(true)
     expect(list.rows).toMatchObject([{ source: { priceCents: 1_098, isSimulated: true }, target: { priceCents: null, isDelisted: true } }])
+  })
+
+  it('keeps to the pairs of one root category, by our product in them, in its counts as in its list', () => {
+    const { sqlite } = harness.database
+    const categories = createCategoryRepository(harness.database.db)
+    const bags = categories.upsertBySlug({ slug: 'trash-bags', name: 'Trash bags', parentSlug: null, matchingProfile: 'trash_bags', priority: 2, isActive: true }, harness.now()).category
+    // Our coin cell is filed under the other root, as a run of it would; their product stays where it is.
+    sqlite.prepare('update products set category_id = ?, is_simulated = 1 where id = ?').run(bags.id, coinOurs.id)
+    const batteries = bench.categoryId
+
+    expect(load({ view: 'queue', categoryId: batteries })).toMatchObject({ counts: { queue: 0, audit: 2, all: 3 }, matching: 0, rows: [], hasSimulated: false })
+    const theirs = load({ view: 'queue', categoryId: bags.id })
+    expect(theirs).toMatchObject({ counts: { queue: 1, audit: 0, all: 1 }, matching: 1, hasSimulated: true })
+    expect(theirs.rows.map((row) => row.source.productId)).toEqual([coinOurs.id])
+    expect(load({ view: 'all', categoryId: batteries }).rows.map((row) => row.source.productId)).toEqual([ours.id, ours.id, ours.id])
+
+    // An address naming one pair or one product shows it whatever the category; the counts stay the category's.
+    const [coinPair] = theirs.rows
+    expect(load({ view: 'all', matchId: coinPair.id, categoryId: batteries })).toMatchObject({ matching: 1, counts: { all: 3 }, rows: [{ id: coinPair.id }] })
+    expect(load({ view: 'all', productId: coinTheirs.id, categoryId: batteries }).rows.map((row) => row.id)).toEqual([coinPair.id])
+
+    // A category switched off below the root takes its products' pairs out of the root's.
+    const aa = categories.upsertBySlug({ slug: 'batteries-aa-test', name: 'AA', parentSlug: 'batteries', matchingProfile: 'batteries', priority: 1, isActive: false }, harness.now()).category
+    sqlite.prepare('update products set category_id = ? where id = ?').run(aa.id, ours.id)
+    expect(load({ view: 'all', categoryId: batteries }).counts.all).toBe(0)
+    categories.setActive(aa.id, true, harness.now())
+    expect(load({ view: 'all', categoryId: batteries }).counts.all).toBe(3)
   })
 
   it('still lists a pair whose stored evidence cannot be read', () => {

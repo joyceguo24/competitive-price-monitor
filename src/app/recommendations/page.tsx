@@ -13,11 +13,16 @@ import { DEFAULTS } from '@/config/defaults'
 import type { Executor } from '@/db/connection'
 import { loadPricingRun, type PricingRun, type StrategyFigures } from '@/db/queries/pricing-run'
 import { loadRecommendationDetail, loadRecommendationList, type RecommendationDetail, type RecommendationList } from '@/db/queries/recommendation-list'
+import { listRootCategories } from '@/db/queries/root-categories'
 import { cn } from '@/lib/utils'
+import { type CategoryScope, scopeAt, scopeOf } from '../_categories/category-param'
+import { CategorySwitcher } from '../_categories/category-switcher'
 import { readDatabase } from '../_lib/web-data'
+import { pipelineHref } from '../_pipeline/search-params'
 import { Pagination } from '../_pricing/pagination'
 import { RunLine } from '../_pricing/run-line'
 import { SimulatedNote, simulatedShareText } from '../_pricing/simulated'
+import { labelsFor } from '../_profiles/labels'
 import { SORT_LABELS } from './labels'
 import { RecommendationDetailPanel } from './recommendation-detail'
 import { RecommendationTable } from './recommendation-table'
@@ -28,20 +33,24 @@ import { StrategySelector } from './strategy-selector'
 export const metadata: Metadata = { title: 'Recommendations' }
 
 type Priced = Readonly<{ run: PricingRun; strategy: StrategyFigures; list: RecommendationList; open: RecommendationDetail | null }>
-type Loaded = Readonly<{ kind: 'no_run' }> | Readonly<{ kind: 'not_priced'; run: PricingRun }> | (Readonly<{ kind: 'priced' }> & Priced)
+type Loaded = Readonly<{ scope: CategoryScope }> &
+  (Readonly<{ kind: 'no_run' }> | Readonly<{ kind: 'not_priced'; run: PricingRun }> | (Readonly<{ kind: 'priced' }> & Priced))
 
+/** The run the address names, whatever its category, or the newest compared run of the category it names (the default one when it names none). */
 function load(tx: Executor, view: RecommendationsView): Loaded {
-  const run = loadPricingRun(tx, view.runId)
-  if (run === null) return { kind: 'no_run' }
+  const asked = scopeOf(listRootCategories(tx), view.category)
+  const run = loadPricingRun(tx, view.runId, asked.current?.id)
+  if (run === null) return { kind: 'no_run', scope: asked }
+  const scope = scopeAt(asked, run.categoryId)
   // The strategy asked for, or the run's first: an address may name one the run was not priced under.
   const strategy = run.strategies.find((figures) => figures.strategy_config_id === view.strategyId) ?? run.strategies[0]
-  if (strategy === undefined) return { kind: 'not_priced', run }
+  if (strategy === undefined) return { kind: 'not_priced', run, scope }
   const strategyConfigId = strategy.strategy_config_id
   const list = loadRecommendationList(tx, { runId: run.id, strategyConfigId, view: view.view, sort: view.sort, page: view.page }, DEFAULTS.dashboard.recommendationPageSize)
   const opened = view.openId === undefined ? null : loadRecommendationDetail(tx, view.openId)
   // A row of another run or strategy is not opened here: the address was typed or is out of date.
   const isShown = opened !== null && opened.recommendation.runId === run.id && opened.recommendation.strategyConfigId === strategyConfigId
-  return { kind: 'priced', run, strategy, list, open: isShown ? opened : null }
+  return { kind: 'priced', run, strategy, list, open: isShown ? opened : null, scope }
 }
 
 function countText(list: RecommendationList): string {
@@ -80,13 +89,22 @@ function Toolbar({ list, view, run, strategy }: Readonly<{ list: RecommendationL
   )
 }
 
-function Recommendations({ run, strategy, list, open, view }: Priced & Readonly<{ view: RecommendationsView }>) {
-  const shown: RecommendationsView = { ...view, runId: view.runId === undefined ? undefined : run.id, strategyId: strategy.strategy_config_id, page: list.page, openId: open?.recommendation.id }
+function Recommendations({ run, strategy, list, open, view, category }: Priced & Readonly<{ view: RecommendationsView; category: string | undefined }>) {
+  const shown: RecommendationsView = {
+    ...view,
+    category,
+    runId: view.runId === undefined ? undefined : run.id,
+    strategyId: strategy.strategy_config_id,
+    page: list.page,
+    openId: open?.recommendation.id,
+  }
+  // The run's category names the unit its notes speak of: a cell for batteries, a bag for trash bags.
+  const labels = labelsFor(run.profile)
   return (
     <div className="flex flex-col gap-6">
       <RunLine run={run} />
       <Simulated run={run} strategy={strategy} />
-      <StrategySelector strategies={run.strategies} currentId={strategy.strategy_config_id} view={shown} />
+      <StrategySelector strategies={run.strategies} currentId={strategy.strategy_config_id} view={shown} unit={labels.unit} />
       <section aria-labelledby="recommended-heading" className="flex flex-col gap-4">
         <h2 id="recommended-heading" className="sr-only">
           Recommended prices under {strategy.name}
@@ -97,33 +115,29 @@ function Recommendations({ run, strategy, list, open, view }: Priced & Readonly<
             {list.rows.length === 0 ? null : <RecommendationTable rows={list.rows} view={shown} openId={open?.recommendation.id} />}
             <Pagination label="Pages of the recommendations" page={list.page} pageCount={list.pageCount} hrefOf={(page) => recommendationsHref({ ...shown, page, openId: undefined })} />
           </div>
-          {open === null ? null : <RecommendationDetailPanel detail={open} view={shown} />}
+          {open === null ? null : <RecommendationDetailPanel detail={open} view={shown} labels={labels} />}
         </div>
       </section>
     </div>
   )
 }
 
-function NotCompared({ runId }: Readonly<{ runId: number | undefined }>) {
+function NotCompared({ runId, category }: Readonly<{ runId: number | undefined; category: string | undefined }>) {
   if (runId === undefined) return null
   return (
     <Callout tone="warning">
       <p>
-        Run {runId} has not been compared. <Link href={recommendationsHref({})}>Show the newest compared run</Link>
+        Run {runId} has not been compared. <Link href={recommendationsHref({ category })}>Show the newest compared run</Link>
       </p>
     </Callout>
   )
 }
 
-async function RecommendationsSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
-  await connection()
-  const view = parseRecommendationsView(await searchParams)
-  const data = readDatabase((tx) => load(tx, view))
-  if (data === null) return <SetupNeeded />
-  if (data.kind === 'priced') return <Recommendations run={data.run} strategy={data.strategy} list={data.list} open={data.open} view={view} />
+/** A run that is not there or not priced: said plainly, with the way back. */
+function NothingPriced({ data, runId }: Readonly<{ data: Exclude<Loaded, { kind: 'priced' }>; runId: number | undefined }>) {
   return (
     <div className="flex flex-col gap-4">
-      {data.kind === 'no_run' ? <NotCompared runId={view.runId} /> : <RunLine run={data.run} />}
+      {data.kind === 'no_run' ? <NotCompared runId={runId} category={data.scope.param} /> : <RunLine run={data.run} />}
       <EmptyState
         title="No recommendations yet"
         description={
@@ -132,8 +146,26 @@ async function RecommendationsSection({ searchParams }: Readonly<{ searchParams:
             : `Run ${data.run.id} has been compared but not priced: recommended prices appear here once it has applied a pricing strategy to the comparisons.`
         }
         step="Recommend"
+        pipelineHref={pipelineHref(data.scope.param)}
       />
     </div>
+  )
+}
+
+async function RecommendationsSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
+  await connection()
+  const view = parseRecommendationsView(await searchParams)
+  const data = readDatabase((tx) => load(tx, view))
+  if (data === null) return <SetupNeeded />
+  return (
+    <>
+      <CategorySwitcher scope={data.scope} hrefOf={(category) => recommendationsHref({ category })} />
+      {data.kind === 'priced' ? (
+        <Recommendations run={data.run} strategy={data.strategy} list={data.list} open={data.open} view={view} category={data.scope.param} />
+      ) : (
+        <NothingPriced data={data} runId={view.runId} />
+      )}
+    </>
   )
 }
 

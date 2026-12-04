@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadComparison, loadComparisonList, loadComparisonsByIds, type ComparisonFilters } from '@/db/queries/comparison-list'
 import { loadPricingRun } from '@/db/queries/pricing-run'
 import { loadRecommendationDetail, loadRecommendationExport, loadRecommendationList, type RecommendationFilters } from '@/db/queries/recommendation-list'
+import { createCategoryRepository } from '@/db/repositories/categories'
 import { createStrategyConfigRepository } from '@/db/repositories/strategy-configs'
 import { startRun } from '@/db/run-control'
 import { comparisons, pipelineRuns, priceRecommendations, strategyConfigs } from '@/db/schema'
@@ -98,6 +99,25 @@ describe('pricing page queries', () => {
       expect(loadPricingRun(harness.database.db)?.id).toBe(compared)
       expect(loadPricingRun(harness.database.db, compared)?.id).toBe(compared)
       expect(loadPricingRun(harness.database.db, later)).toBeNull()
+    })
+
+    it('gives the newest compared run of a root category, and a run asked for by number whatever its category', async () => {
+      await plant()
+      const { db } = harness.database
+      const compared = bench.runId()
+      const bags = createCategoryRepository(db).upsertBySlug({ slug: 'trash-bags', name: 'Trash bags', parentSlug: null, matchingProfile: 'trash_bags', priority: 2, isActive: true }, harness.now()).category
+      const bagsRun = startRun(db, 'trash-bags', harness.now() + 1).id
+      expect(loadPricingRun(db, undefined, bags.id)).toBeNull()
+      // Compared: the other category's run gets figures of the same shape.
+      const kpis = db.select({ kpis: pipelineRuns.kpis }).from(pipelineRuns).where(eq(pipelineRuns.id, compared)).get()?.kpis ?? null
+      db.update(pipelineRuns).set({ kpis }).where(eq(pipelineRuns.id, bagsRun)).run()
+
+      expect(loadPricingRun(db, undefined, bench.categoryId)).toMatchObject({ id: compared, categoryId: bench.categoryId, categoryName: 'Batteries', profile: 'batteries' })
+      expect(loadPricingRun(db, undefined, bags.id)).toMatchObject({ id: bagsRun, categoryId: bags.id, categoryName: 'Trash bags', profile: 'trash_bags' })
+      // With no category named, the newest of any; a run asked for by number is given whatever its category.
+      expect(loadPricingRun(db)?.id).toBe(bagsRun)
+      expect(loadPricingRun(db, compared, bags.id)?.id).toBe(compared)
+      expect(loadPricingRun(db, undefined, 99_999)).toBeNull()
     })
 
     it('gives nothing when the stored figures cannot be read, and names a strategy that is gone as unknown', async () => {

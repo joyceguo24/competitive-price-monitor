@@ -5,9 +5,10 @@ import { z } from 'zod'
 import { DbError } from '@/db/errors'
 import { cancelRun, startRun } from '@/db/run-control'
 import { getWebDatabase } from '@/db/web-connection'
+import { categorySlugSchema } from '../_categories/category-param'
 import type { ActionState } from './types'
 
-const startSchema = z.object({ category: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) })
+const startSchema = z.object({ category: categorySlugSchema })
 const cancelSchema = z.object({ runId: z.coerce.number().int().positive() })
 
 /**

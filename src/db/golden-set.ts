@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { drawSample, GOLDEN_ANSWERS } from '@/core/match/golden'
 import { isMatchable } from '@/core/match/rules'
@@ -7,7 +7,7 @@ import { type Db, type Executor, writeTransaction } from './connection'
 import { DbError } from './errors'
 import { toMatchCandidate } from './match-candidate'
 import type { Product } from './repositories/products'
-import { goldenLabels, goldenSources, products, retailers } from './schema'
+import { categories, goldenLabels, goldenSources, products, retailers } from './schema'
 
 /**
  * The golden set (design doc 7.6): which of our products a person labels, the
@@ -18,12 +18,19 @@ import { goldenLabels, goldenSources, products, retailers } from './schema'
 
 export type GoldenProduct = Readonly<{ product: Product; candidate: MatchCandidate }>
 
+/**
+ * The products of one side, batteries only: the golden set is drawn over the
+ * battery sizes and labelled by brand and size, which say nothing about the
+ * categories added since (4 December 2026). A product with no category yet
+ * (a price sheet's) is a battery: sheets hold nothing else.
+ */
 const productsOf = (executor: Executor, role: 'self' | 'competitor'): readonly GoldenProduct[] =>
   executor
     .select({ product: products })
     .from(products)
     .innerJoin(retailers, eq(retailers.id, products.retailerId))
-    .where(eq(retailers.role, role))
+    .leftJoin(categories, eq(categories.id, products.categoryId))
+    .where(and(eq(retailers.role, role), or(isNull(products.categoryId), eq(categories.matchingProfile, 'batteries'))))
     .orderBy(asc(products.id))
     .all()
     .map(({ product }) => ({ product, candidate: toMatchCandidate(product) }))

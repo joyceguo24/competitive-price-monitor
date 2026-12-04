@@ -44,6 +44,17 @@ export type SheetFields = Readonly<{
 
 export type ProductScope = Readonly<{ retailerId: number; categoryId: number | null }>
 
+/**
+ * The category a product listed again belongs to. It keeps the one that first
+ * collected it, unless that category set it aside: then it moves to the one
+ * listing it now, whose profile may compare it. A tool battery found by the
+ * battery search, which batteries leave out, belongs with power tools once
+ * their search finds it. A product no profile compares may move each time;
+ * nothing is compared for it either way.
+ */
+const categoryOnListing = (existing: Product, scope: ProductScope): number | null =>
+  existing.categoryId === null || (existing.inScope === false && scope.categoryId !== null) ? scope.categoryId : existing.categoryId
+
 const SQLITE_MAX_VARIABLES = 500
 
 /** Splits a list so no single statement binds more values than SQLite accepts. */
@@ -130,7 +141,7 @@ export function createProductRepository(executor: Executor) {
         .set({
           ...mergeListing(existing, fields),
           listingTitle: fields.title,
-          categoryId: existing.categoryId ?? scope.categoryId,
+          categoryId: categoryOnListing(existing, scope),
           // Only a sighting newer than the last one revives a delisted product: the
           // run it was last seen in, parsed again, says nothing new.
           status: seenAt > existing.lastSeenAt ? 'active' : existing.status,

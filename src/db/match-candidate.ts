@@ -1,5 +1,5 @@
 import type { MatchCandidate } from '@/core/match/types'
-import { productAttributesSchema, readJsonColumn } from './json-columns'
+import { productAttributesSchema, profileOfStoredAttributes, readJsonColumn } from './json-columns'
 import type { Product } from './repositories/products'
 
 /**
@@ -11,6 +11,7 @@ export function toMatchCandidate(product: Product): MatchCandidate {
   const stored = product.attributes === null ? null : readJsonColumn(productAttributesSchema, product.attributes)
   return {
     id: product.id,
+    profile: profileOfStoredAttributes(stored),
     brand: product.brandNorm,
     model: product.modelNorm,
     upc: product.upc,

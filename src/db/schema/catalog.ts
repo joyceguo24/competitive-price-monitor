@@ -76,7 +76,8 @@ export const retailerCategories = sqliteTable(
     label: text('label').notNull(),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   },
-  (table) => [uniqueIndex('retailer_categories_retailer_entry_unique').on(table.retailerId, table.entryUrl)],
+  // One entry may serve several categories: Fleet Farm's sitemap lists every category's pages, each picked out by its profile.
+  (table) => [uniqueIndex('retailer_categories_retailer_category_entry_unique').on(table.retailerId, table.categoryId, table.entryUrl)],
 )
 
 export const products = sqliteTable(

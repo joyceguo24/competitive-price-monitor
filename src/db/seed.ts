@@ -1,13 +1,12 @@
 import type { SelfRetailer } from '@/config/env'
 import {
-  BATTERIES_MATCHING_PROFILE,
   COMPETITOR_RETAILER_SLUG,
   HOME_DEPOT_STORE_FOR,
   LOWES_SLUG,
-  SEED_CATEGORIES,
   SEED_RETAILER_CATEGORIES,
   SEED_STRATEGIES,
   type SeedRetailer,
+  seedCategoriesFor,
   seedRetailersFor,
 } from '@/config/seed-data'
 import { type Db, type Executor, writeTransaction } from './connection'
@@ -56,12 +55,14 @@ function retireRemovedRows(tx: Executor, seeded: readonly SeedRetailer[]): reado
   return Array.from({ length: retiredEntries + retiredStrategies }, () => 'updated' as const)
 }
 
-function seedRetailerCategories(tx: Executor, seeded: readonly SeedRetailer[]): readonly Outcome[] {
+function seedRetailerCategories(tx: Executor, seeded: readonly SeedRetailer[], self: SelfRetailer): readonly Outcome[] {
   const retailerRepository = createRetailerRepository(tx)
   const categoryRepository = createCategoryRepository(tx)
   const entryRepository = createRetailerCategoryRepository(tx)
   const slugs: ReadonlySet<string> = new Set(seeded.map((retailer) => retailer.slug))
-  return SEED_RETAILER_CATEGORIES.filter((entry) => slugs.has(entry.retailerSlug)).map((entry) => {
+  // A category that is not seeded for whose prices are ours (Lowe's: batteries alone) gets no entry either.
+  const categorySlugs: ReadonlySet<string> = new Set(seedCategoriesFor(self).map((category) => category.slug))
+  return SEED_RETAILER_CATEGORIES.filter((entry) => slugs.has(entry.retailerSlug) && categorySlugs.has(entry.categorySlug)).map((entry) => {
     const retailer = retailerRepository.findBySlug(entry.retailerSlug)
     const category = categoryRepository.findBySlug(entry.categorySlug)
     if (retailer === null || category === null) {
@@ -159,14 +160,8 @@ export function seedDatabase(db: Db, now: number = Date.now(), options: SeedOpti
           now,
         ).outcome
       }),
-      ...SEED_CATEGORIES.map(
-        (category) =>
-          categoryRepository.upsertBySlug(
-            { ...category, matchingProfile: BATTERIES_MATCHING_PROFILE, isActive: true },
-            now,
-          ).outcome,
-      ),
-      ...seedRetailerCategories(tx, seeded),
+      ...seedCategoriesFor(self).map((category) => categoryRepository.upsertBySlug({ ...category, isActive: true }, now).outcome),
+      ...seedRetailerCategories(tx, seeded, self),
       ...SEED_STRATEGIES.map((strategy) => strategyRepository.ensureVersion(strategy, now).outcome),
       ...retireRemovedRows(tx, seeded),
     ]

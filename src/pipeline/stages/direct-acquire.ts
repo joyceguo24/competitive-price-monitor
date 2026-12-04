@@ -1,6 +1,8 @@
 import type { DirectResponse, DirectSource } from '@/acquire/direct-source'
 import type { ArchiveExtension, SnapshotStore } from '@/acquire/snapshot-store'
 import { SourceError } from '@/acquire/source'
+import { categoryProfile, profileIdOf } from '@/core/profiles/registry'
+import type { ProfileId } from '@/core/profiles/types'
 import { type CatalogPage, catalogPageOf, isBatteryPage } from '@/core/sources/fleetfarm-catalog'
 import { isPathAllowed, parseRobots, type RobotsRules } from '@/core/sources/robots'
 import { type Db, writeTransaction } from '@/db/connection'
@@ -82,8 +84,20 @@ type Work = Readonly<{
   /** The sitemap index, from the retailer's entry for the run's category. */
   entryUrl: string
   host: string
+  /** Which of the sitemap's product pages are the run's category's, by their address: the category profile's test. */
+  pages: PageSelection
   session: Session
 }>
+
+/** The test a sitemap address must pass to be collected, and the words for what it selects in the run's report. */
+type PageSelection = Readonly<{ isWanted: (page: CatalogPage) => boolean; statKey: 'battery_pages' | 'category_pages'; noun: string }>
+
+/** Batteries keep their own test and words; another profile brings its own test (`src/core/profiles`). */
+function pageSelectionOf(profile: ProfileId): PageSelection {
+  if (profile === 'batteries') return { isWanted: isBatteryPage, statKey: 'battery_pages', noun: 'battery page' }
+  const definition = categoryProfile(profile)
+  return { isWanted: definition.isFleetFarmPage, statKey: 'category_pages', noun: `${definition.labels.unit} page` }
+}
 
 type Answer =
   | Readonly<{ kind: 'page'; body: string }>
@@ -279,9 +293,9 @@ function sitemapFilesOf(work: Work, robots: RobotsRules, index: string): Sitemap
   return { files }
 }
 
-/** Battery pages among the addresses, allowed by robots.txt, each item once. */
+/** The run's category's pages among the addresses, allowed by robots.txt, each item once. */
 function batteryPages(work: Work, robots: RobotsRules, locations: readonly string[]): readonly CatalogPage[] {
-  const pages = locations.flatMap((location) => catalogPageOf(location, work.host) ?? []).filter((page) => isBatteryPage(page) && isPathAllowed(robots, page.path))
+  const pages = locations.flatMap((location) => catalogPageOf(location, work.host) ?? []).filter((page) => work.pages.isWanted(page) && isPathAllowed(robots, page.path))
   return [...new Map(pages.map((page) => [page.itemNumber, page])).values()]
 }
 
@@ -383,11 +397,12 @@ function conclude(work: Work, discovery: Discovery): StageResult {
   const read = details.filter((task) => task.status === 'done').length
   const gone = details.filter((task) => task.status === 'failed' && task.outcomeCode === 'not_found').length
   const left = details.filter((task) => task.status === 'pending').length
+  const { noun } = work.pages
   const stats = {
     requests: work.session.requests,
     sitemap_files: discovery.sitemapFiles,
     sitemap_reused: discovery.reusedFromRun === null ? 0 : 1,
-    battery_pages: discovery.pages.length,
+    [work.pages.statKey]: discovery.pages.length,
     product_pages: details.length,
     product_pages_read: read,
     product_pages_gone: gone,
@@ -396,13 +411,13 @@ function conclude(work: Work, discovery: Discovery): StageResult {
   }
   work.deps.log.info('direct_collected', { retailer: work.retailer.slug, ...stats })
   if (discovery.pages.length === 0 && !discovery.isComplete) {
-    return { status: 'failed', stats, errorCode: 'sitemap_unavailable', errorDetail: `${work.retailer.name}'s sitemap could not be read in full, and what was read lists no battery page` }
+    return { status: 'failed', stats, errorCode: 'sitemap_unavailable', errorDetail: `${work.retailer.name}'s sitemap could not be read in full, and what was read lists no ${noun}` }
   }
-  if (discovery.pages.length === 0) return { status: 'failed', stats, errorCode: 'no_products_found', errorDetail: `${work.retailer.name}'s sitemap lists no battery page` }
+  if (discovery.pages.length === 0) return { status: 'failed', stats, errorCode: 'no_products_found', errorDetail: `${work.retailer.name}'s sitemap lists no ${noun}` }
   if (read === 0) return { status: 'failed', stats, errorCode: 'nothing_collected', errorDetail: `No product page of ${work.retailer.name} could be read` }
   const ranFor = `${Math.floor((work.deps.now() - work.session.startedAt) / MINUTE_MS)} minutes`
   if (work.session.outOfTime) return { status: 'partial', stats, errorCode: 'out_of_time', errorDetail: `Stopped after ${ranFor}; ${left} product page(s) are left for a later run` }
-  if (!discovery.isComplete) return { status: 'partial', stats, errorCode: 'sitemap_incomplete', errorDetail: `Only part of the sitemap could be read, so some battery pages may be missing` }
+  if (!discovery.isComplete) return { status: 'partial', stats, errorCode: 'sitemap_incomplete', errorDetail: `Only part of the sitemap could be read, so some ${noun}s may be missing` }
   if (left > 0 || stats.product_pages_failed > 0) {
     return { status: 'partial', stats, errorCode: 'requests_failed', errorDetail: `${stats.product_pages_failed + left} of ${details.length} product page(s) could not be read; they are asked for again in a later run` }
   }
@@ -435,6 +450,7 @@ export function createDirectAcquireStage(deps: DirectAcquireDeps): StageHandler 
     const entryUrl = entryUrlOf(deps.db, retailer.id, run.categoryId)
     if (entryUrl === null) return failed('nothing_to_collect', 'This retailer has no active entry for the category')
     const host = new URL(entryUrl).hostname
+    const pages = pageSelectionOf(profileIdOf(createCategoryRepository(deps.db).findById(run.categoryId)?.matchingProfile ?? null))
     const provider = deps.connect(retailer)
     const session: Session = {
       // An earlier job may have asked moments ago: the pace holds across jobs.
@@ -446,6 +462,6 @@ export function createDirectAcquireStage(deps: DirectAcquireDeps): StageHandler 
       paceMs: provider.minDelayMs,
       robots: null,
     }
-    return collect({ deps, context, retailer, provider, runId: run.id, entryUrl, host, session })
+    return collect({ deps, context, retailer, provider, runId: run.id, entryUrl, host, pages, session })
   }
 }

@@ -7,14 +7,16 @@ import { PageHeader } from '@/components/page-header'
 import { Callout } from '@/components/ui/callout'
 import { cardClass } from '@/components/ui/card'
 import { LoadingNote, SetupNeeded } from '@/components/setup-needed'
-import { DEFAULTS } from '@/config/defaults'
-import { loadMatchList, type MatchFilters, type MatchList } from '@/db/queries/match-list'
+import type { MatchList } from '@/db/queries/match-list'
 import { cn } from '@/lib/utils'
+import { CategorySwitcher } from '../_categories/category-switcher'
 import { readDatabase } from '../_lib/web-data'
+import { pipelineHref } from '../_pipeline/search-params'
 import { SimulatedNote } from '../_pricing/simulated'
+import { loadMatchesPage } from './load'
 import { MatchCard } from './match-card'
 import { MatchTabs } from './match-tabs'
-import { matchesHref, parseMatchFilters, type RawSearchParams } from './search-params'
+import { DEFAULT_VIEW, type MatchAddress, matchesHref, parseMatchFilters, type RawSearchParams } from './search-params'
 
 export const metadata: Metadata = { title: 'Matches' }
 
@@ -29,12 +31,12 @@ function countText(list: MatchList): string {
   return list.matching === list.rows.length ? `${list.matching} ${noun}` : `Showing the first ${list.rows.length} of ${list.matching} ${noun}. Deciding a pair brings the next one up.`
 }
 
-function Narrowed({ filters }: Readonly<{ filters: MatchFilters }>) {
+function Narrowed({ filters }: Readonly<{ filters: MatchAddress }>) {
   if (filters.matchId === undefined && filters.productId === undefined) return null
   return (
     <Callout tone="info">
       <p>
-        Showing only {filters.matchId === undefined ? 'the pairs of one product' : 'one pair'}. <Link href={matchesHref({ view: filters.view })}>Show the whole list</Link>
+        Showing only {filters.matchId === undefined ? 'the pairs of one product' : 'one pair'}. <Link href={matchesHref({ view: filters.view, category: filters.category })}>Show the whole list</Link>
       </p>
     </Callout>
   )
@@ -49,20 +51,17 @@ function AllDone() {
   )
 }
 
-async function MatchesSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
-  await connection()
-  const filters = parseMatchFilters(await searchParams)
-  const list = readDatabase((tx) => loadMatchList(tx, filters, DEFAULTS.dashboard.matchListLimit))
-  if (list === null) return <SetupNeeded />
-  if (list.counts.all === 0) {
-    return <EmptyState title="No matches yet" description="Matches appear here once a run has paired our products with the competitor's." step="Match" />
+function MatchesList({ list, filters }: Readonly<{ list: MatchList; filters: MatchAddress }>) {
+  // A pair the address names is shown even when the category has none, which happens when its own category is not on offer.
+  if (list.counts.all === 0 && list.matching === 0) {
+    return <EmptyState title="No matches yet" description="Matches appear here once a run has paired our products with the competitor's." step="Match" pipelineHref={pipelineHref(filters.category)} />
   }
   return (
     <div className="flex flex-col gap-4">
       {list.hasSimulated ? (
         <SimulatedNote>Some of our products here are made-up development rows, marked Simulated. Matches with them show how matching behaves and say nothing about real prices.</SimulatedNote>
       ) : null}
-      <MatchTabs current={filters.view} counts={list.counts} />
+      <MatchTabs current={filters.view} counts={list.counts} category={filters.category} />
       <Narrowed filters={filters} />
       <p role="status" className="text-sm font-medium">
         {list.matching === 0 ? EMPTY_LIST_TEXT[filters.view] : countText(list)}
@@ -70,9 +69,22 @@ async function MatchesSection({ searchParams }: Readonly<{ searchParams: Promise
       {list.matching === 0 && filters.view !== 'all' ? <AllDone /> : null}
       {list.rows.map((match) => (
         // Keyed by the pair alone: a refused decision reloads the list, and the reason must still be on the card afterwards.
-        <MatchCard key={match.id} match={match} />
+        <MatchCard key={match.id} match={match} category={filters.category} />
       ))}
     </div>
+  )
+}
+
+async function MatchesSection({ searchParams }: Readonly<{ searchParams: Promise<RawSearchParams> }>) {
+  await connection()
+  const address = parseMatchFilters(await searchParams)
+  const data = readDatabase((tx) => loadMatchesPage(tx, address))
+  if (data === null) return <SetupNeeded />
+  return (
+    <>
+      <CategorySwitcher scope={data.scope} hrefOf={(category) => matchesHref({ view: DEFAULT_VIEW, category })} />
+      <MatchesList list={data.list} filters={data.shown} />
+    </>
   )
 }
 

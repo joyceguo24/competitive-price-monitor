@@ -291,6 +291,15 @@ describe('collecting a retailer’s own pages (decision 21)', () => {
     expect(result).toMatchObject({ status: 'succeeded', stats: { battery_pages: 8, product_pages: 3 } })
   })
 
+  it("picks another category's pages from the same sitemap by its profile, and says in its words when there are none", async () => {
+    const site = siteWith(clock)
+    const result = await collect(site, startRun(database.db, 'trash-bags', clock.now).id)
+    // The saved sitemap lists batteries, lights, a fence energizer, a charger, a car battery and a shirt: no trash bag.
+    expect(site.requests()).toEqual([ROBOTS, ...SITEMAP])
+    expect(result).toMatchObject({ status: 'failed', errorCode: 'no_products_found', stats: { category_pages: 0, product_pages: 0 } })
+    expect(result.status === 'failed' ? result.errorDetail : '').toBe("Fleet Farm's sitemap lists no bag page")
+  })
+
   it('reports only figures the run page has a name for', async () => {
     const runId = newRun()
     const reported = [await collect(siteWith(clock), runId), await extract(runId)].flatMap((result) => Object.keys(result.stats ?? {}))

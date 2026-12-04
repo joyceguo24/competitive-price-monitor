@@ -1,6 +1,6 @@
 # Pricing Intelligence
 
-A local tool that compares our battery prices with The Home Depot's and recommends price changes. Single user, runs on one laptop.
+A local tool that compares our prices with The Home Depot's and recommends price changes: batteries, and since 4 December 2026 trash bags, light bulbs and power tools. Single user, runs on one laptop.
 
 "Our" prices are **Fleet Farm's**, read from its own product pages (decision 21 of `REQUIREMENTS.md`, 3 December 2026), compared with Home Depot store 4928 in East Appleton, Wisconsin. Until then they were Lowe's, typed into price sheets; that mode remains (`SELF_RETAILER=lowes`), and the database of that time, which held a made-up Lowe's sheet, is kept in `data/archive/`.
 
@@ -9,6 +9,18 @@ A local tool that compares our battery prices with The Home Depot's and recommen
 - What the feasibility spike found: [`docs/spike/P0.0-findings.md`](docs/spike/P0.0-findings.md)
 
 ## Status
+
+**4 December 2026, evening: three more categories, ready to collect.** The owner asked for "all three, trash bags, light bulbs, and power tools", chosen from what Fleet Farm's sitemap and Home Depot both carry. Each is a root category with a profile of its own (see "Categories" below). Nothing has been collected for them yet: a first run of each reads Fleet Farm's pages and spends Home Depot data API calls, and waits for the owner's word.
+
+| Category | Fleet Farm pages its filter picks from the sitemap | Home Depot searches, capped | Same item by |
+|---|---|---|---|
+| Trash bags | 101 (Glad, Hefty, Iron Hold, Ruffies, Fleet Farm's own…) | "trash bags", 8 pages and 5 product calls a run | barcode, model number, or one line of one capacity, type, closure and count |
+| Light bulbs | 429 (GE 327, Satco 71…) | "led light bulbs", 8 pages and 5 product calls | barcode, model number, or one line of one shape, brightness, colour and count |
+| Power tools | 521 (Milwaukee 281, DeWalt 240) | "milwaukee m18" and "dewalt 20v max", 6 pages each and 3 product calls | barcode or model number only: one line holds many tools |
+
+- **What to expect.** On names rebuilt from the sitemap, 44 of the 101 bags and 76 of the 420 bulbs in scope have all three keys: most bag names state no closure, and most of Fleet Farm's GE bulb names give the LED's own watts rather than the "60 W equivalent". Those products pair only by barcode or model number until a later version reads more. Power tools pair by model number, which Home Depot's search gives for every product.
+- **The data API.** 88 of the free plan's 250 calls a month are used in December. A first run of all three costs at most 41 calls (28 search pages and 13 product calls at the caps); batteries take 44 a run. Run weekly, the four categories would need about 360 calls a month: more than the free plan, so either run the new ones less often or move to a paid plan, which the $0 data budget in `REQUIREMENTS.md` rules out today. Two runs started within an hour of each other share the plan's 50 calls an hour.
+- **Fleet Farm.** Each run reads at most 250 product pages, one every 5 seconds, so a light bulb or power tool run reads the rest in its next run. The sitemap is read once a week for all four categories.
 
 **4 December 2026: the second run on real prices, the normalizer's gaps filled, and the pairs reviewed.** Run 2 was started from the command line at 09:51 and took 18 minutes:
 
@@ -234,6 +246,29 @@ After prices are collected, each product gets a typed record: size, chemistry, w
 On the Products page, "Products to list" switches between compared products (the default), products not compared (with the reason on each row), and compared products missing an attribute. The search box finds a product by its title, item number, model or brand; every word must be found. Opening a product shows each attribute, where it was read, and any source that disagreed.
 
 The rules and dictionaries are in `src/core/normalize/`: brands and lines in `brands.ts`, model prefixes in `model-decode.ts`, scope rules in `scope.ts`. After changing one, bump `NORMALIZER_VERSION` in `version.ts` and run `npm run pipeline:renormalize -- <run number>`. Every collected title and its expected result is in `tests/fixtures/normalize/golden.tsv`; a change that moves any row fails the tests until the row is corrected.
+
+## Categories
+
+Each root category names a **profile** (`categories.matching_profile`), which says how its products are picked from Fleet Farm's sitemap, read, matched, grouped and named. Batteries are read as described above (`src/core/normalize/`). The categories added on 4 December 2026 each have a folder of their own in `src/core/profiles/`, whose `index.ts` puts the pieces together, and they are seeded only when Fleet Farm's prices are ours.
+
+Every profile writes the same attribute record, so matching, comparing and pricing work alike for all of them. Matching reads three keys, kept under the names batteries gave them; each profile says what they hold:
+
+| Profile | `size` | `chemistry` | `rechargeable` | Priced per |
+|---|---|---|---|---|
+| `batteries` | cell size (AA) | chemistry (alkaline) | rechargeable or not | cell |
+| `trash_bags` | capacity (`13_gal`) | bag type (kitchen, contractor, lawn and leaf…) | closure (drawstring, flap tie…) | bag |
+| `light_bulbs` | shape and base (`a19_e26`) | brightness, as the watts it replaces (`60w`) | light colour (`2700k`) | bulb |
+| `power_tools` | tool (hammer drill, impact driver, battery…) | voltage class (`18_20v`: M18 and 20V MAX) | kit or bare tool; a battery's amp-hours; a charger's ports | item |
+
+| Rule | What happens |
+|---|---|
+| Same item | A barcode or a brand and model number make the same item in every category. Batteries, bags and bulbs also pair as the same item when one brand's line, all three keys and the pack count agree. A power tool line holds many tools, so there the attributes make a similar product at most. |
+| Identifier against attributes | A battery paired by its barcode or model number goes to a person when a size, chemistry or pack count is unknown or differs. In the other categories a title says less, so only a key read differently on the two sides, or a pack count missing or different, sends the pair to a person. |
+| A product another category set aside | It moves to the category whose search lists it now. A tool battery that the battery search found, and that batteries leave out, belongs with power tools once their search finds it. |
+| Versions | Each profile has its own normalizer version (`version` in its `index.ts`). Raising one reads that category's products again on its next run; the batteries' records are never rewritten by another profile. |
+| Golden set | Batteries only. |
+
+The pages show one category at a time: a "Category" choice under each page's heading, and `?category=<slug>` in the address. With one category, as in Lowe's mode, nothing changes. Adding a category means a profile folder (a page filter for Fleet Farm's sitemap, a normalizer, labels and groups), its entry in `src/core/profiles/registry.ts` and `PROFILE_IDS`, the root category and its Home Depot searches in `src/config/seed-data.ts`, and caps in `DEFAULTS.serpApi.categoryLimits`.
 
 ## Matching products
 

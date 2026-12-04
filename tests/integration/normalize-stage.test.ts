@@ -10,7 +10,9 @@ import type { Retailer } from '@/db/repositories/retailers'
 import { products } from '@/db/schema'
 import { createLogger } from '@/lib/logger'
 import { StageInterrupt } from '@/pipeline/stage'
-import { createNormalizeStage, type NormalizeDeps } from '@/pipeline/stages/normalize'
+import type { CategoryNormalized } from '@/core/profiles/types'
+import { startRun } from '@/db/run-control'
+import { createNormalizeStage, type NormalizeDeps, type Normalizer } from '@/pipeline/stages/normalize'
 import { createStageHarness, type StageHarness } from './stage-helpers'
 
 const SPEC = { 'Battery Size': 'AA', 'Number in Package': '36', 'Cell Type': 'Alkaline' }
@@ -248,5 +250,73 @@ describe('normalize stage', () => {
   it('fails a job that names no retailer', async () => {
     const job = { ...harness.startJob('normalize'), retailerId: null }
     expect(await createNormalizeStage(deps())(harness.context(job))).toMatchObject({ status: 'failed', errorCode: 'bad_job' })
+  })
+
+  describe('a category of another profile', () => {
+    /** A stand-in for the trash bag reader: every product a 13 gallon kitchen drawstring bag, 80 to the box, unless its title says "can". */
+    const bagNormalizer: Normalizer = {
+      version: 3,
+      brandHasLines: () => false,
+      normalize: (input): CategoryNormalized => {
+        const isCan = input.title.includes('Can')
+        const key = (value: string) => ({ value, source: 'title' as const, conflict: null })
+        return {
+          attributes: {
+            schema_version: 2,
+            profile: 'trash_bags',
+            size: key('13_gal'),
+            chemistry: key('kitchen'),
+            rechargeable: key('drawstring'),
+            pack_count: { value: 80, source: 'title', conflict: null },
+            brand: { value: 'glad', source: 'structured_data', is_known: true },
+            product_line: { value: 'forceflex', source: 'title' },
+            performance_tier: 'standard',
+            capacity_mah: { value: null, source: 'none' },
+            is_multi_size: false,
+            attribute_conflict: false,
+            details: { scent: 'unscented' },
+          },
+          brandNorm: 'glad',
+          modelNorm: null,
+          packCount: 80,
+          inScope: !isCan,
+          scopeReason: isCan ? 'trash_can' : null,
+          attributesComplete: true,
+        }
+      },
+    }
+
+    const bagsCategory = () =>
+      createCategoryRepository(harness.database.db).upsertBySlug({ slug: 'trash-bags', name: 'Trash bags', parentSlug: null, matchingProfile: 'trash_bags', priority: 2, isActive: true }, harness.now())
+        .category
+
+    it("reads the category's products with its profile's reader, writes a version 2 record, and leaves the batteries alone", async () => {
+      const battery = plant('100001', 'MAX AA Batteries (36-Pack), Double A Alkaline Batteries')
+      categoryId = bagsCategory().id
+      const bags = plant('200001', 'ForceFlex Tall Kitchen Drawstring Trash Bags, 13 Gallon (80-Count)', 'Glad')
+      const can = plant('200002', '13 Gal. Step Trash Can', 'Glad')
+      const job = harness.jobOf(startRun(harness.database.db, 'trash-bags', harness.now()).id, 'normalize')
+
+      const result = await createNormalizeStage(deps({ categoryNormalizer: () => bagNormalizer }))(harness.context(job))
+
+      expect(result).toMatchObject({ status: 'succeeded', stats: { products: 2, in_scope: 1, out_of_scope: 1, out_trash_can: 1 } })
+      expect(stored(bags.id)).toMatchObject({ attributesVersion: 3, attributesComplete: true, brandNorm: 'glad', packCount: 80, inScope: true })
+      expect(attributesOf(bags.id)).toMatchObject({ schema_version: 2, profile: 'trash_bags', size: { value: '13_gal' }, details: { scent: 'unscented' } })
+      expect(stored(can.id)).toMatchObject({ inScope: false, scopeReason: 'trash_can' })
+      expect(stored(battery.id).attributes).toBeNull()
+      expect(logged.find((line) => line.event === 'normalize_done')).toMatchObject({ profile: 'trash_bags', version: 3 })
+    })
+
+    it("names the profile's keys when too few products can be matched", async () => {
+      categoryId = bagsCategory().id
+      plant('200001', 'Mystery bags', 'Glad')
+      const job = harness.jobOf(startRun(harness.database.db, 'trash-bags', harness.now()).id, 'normalize')
+      const incomplete: Normalizer = { ...bagNormalizer, normalize: (input) => ({ ...bagNormalizer.normalize(input), attributesComplete: false }) }
+
+      const result = await createNormalizeStage(deps({ categoryNormalizer: () => incomplete }))(harness.context(job))
+
+      expect(result).toMatchObject({ status: 'partial', errorCode: 'attributes_incomplete' })
+      expect(result.status === 'partial' ? result.errorDetail : '').toContain('lack a capacity, bag type, closure or pack count')
+    })
   })
 })

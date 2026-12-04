@@ -100,9 +100,20 @@ describe('seedDatabase', () => {
     expect(retailerRepository.findBySlug('lowes')?.storeId).toBeNull()
   })
 
+  it('seeds batteries alone when the hand-entered Lowe\'s sheets are ours', () => {
+    seedDatabase(database.db, FIXED_NOW)
+    const roots = createCategoryRepository(database.db)
+      .findAll()
+      .filter((category) => category.parentId === null)
+    expect(roots.map((root) => root.slug)).toEqual(['batteries'])
+    const homeDepot = createRetailerRepository(database.db).findBySlug('homedepot')?.id ?? 0
+    expect(createRetailerCategoryRepository(database.db).findByRetailer(homeDepot)).toHaveLength(1)
+  })
+
   describe('with Fleet Farm as ours (decision 21)', () => {
     it('loads Fleet Farm, read from its own site, and the Home Depot store in its market', () => {
-      expect(seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 14, updated: 0, unchanged: 0 })
+      // The 14 rows a Lowe's database has, and three more categories with one sitemap entry and four searches between them.
+      expect(seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 24, updated: 0, unchanged: 0 })
       const retailers = createRetailerRepository(database.db)
       expect(retailers.findAll().map((retailer) => retailer.slug)).toEqual(['fleetfarm', 'homedepot'])
       expect(retailers.findBySlug('fleetfarm')).toMatchObject({
@@ -115,9 +126,34 @@ describe('seedDatabase', () => {
       })
       expect(retailers.findBySlug('homedepot')).toMatchObject({ storeId: '4928', storeZip: '54915' })
       const entries = createRetailerCategoryRepository(database.db).findByRetailer(retailers.findBySlug('fleetfarm')?.id ?? 0)
-      expect(entries.map((entry) => entry.entryUrl)).toEqual(['https://www.fleetfarm.com/sitemap.xml'])
-      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
+      // One sitemap serves every category: each profile picks its own pages from it.
+      expect(entries.map((entry) => entry.entryUrl)).toEqual(Array.from({ length: 4 }, () => 'https://www.fleetfarm.com/sitemap.xml'))
+      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toEqual({ inserted: 0, updated: 0, unchanged: 24 })
     })
+
+    it('adds trash bags, light bulbs and power tools, each read by its own profile and found by its own searches', () => {
+      seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })
+      const categories = createCategoryRepository(database.db)
+      const roots = categories.findAll().filter((category) => category.parentId === null)
+      expect(roots.map((root) => [root.slug, root.matchingProfile, root.priority])).toEqual([
+        ['batteries', 'batteries', 1],
+        ['trash-bags', 'trash_bags', 2],
+        ['light-bulbs', 'light_bulbs', 3],
+        ['power-tools', 'power_tools', 4],
+      ])
+      const homeDepot = createRetailerRepository(database.db).findBySlug('homedepot')?.id ?? 0
+      const searchesOf = (slug: string): readonly string[] => {
+        const id = categories.findBySlug(slug)?.id
+        return createRetailerCategoryRepository(database.db)
+          .findByRetailer(homeDepot)
+          .filter((entry) => entry.categoryId === id)
+          .map((entry) => decodeURIComponent(entry.entryUrl.replace('serpapi:home_depot?q=', '')))
+      }
+      expect(searchesOf('trash-bags')).toEqual(['trash bags'])
+      expect(searchesOf('light-bulbs')).toEqual(['led light bulbs'])
+      expect(searchesOf('power-tools')).toEqual(['milwaukee m18', 'dewalt 20v max'])
+    })
+
 
     it('refuses to pin another Home Depot store over prices on file for the first one', () => {
       seedDatabase(database.db, FIXED_NOW, { selfRetailer: 'fleetfarm' })
@@ -134,7 +170,7 @@ describe('seedDatabase', () => {
       expect(() => seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm', homeDepotStore: { id: '6891', zip: '10451' } })).toThrow(/holds The Home Depot prices for store 4928/)
       expect(createRetailerRepository(database.db).findBySlug('homedepot')?.storeId).toBe('4928')
       // The same store again is no change, and is fine.
-      expect(seedDatabase(database.db, FIXED_NOW + 2, { selfRetailer: 'fleetfarm' })).toMatchObject({ unchanged: 14 })
+      expect(seedDatabase(database.db, FIXED_NOW + 2, { selfRetailer: 'fleetfarm' })).toMatchObject({ unchanged: 24 })
     })
 
     it('pins another Home Depot store when one is given', () => {
@@ -144,7 +180,8 @@ describe('seedDatabase', () => {
 
     it('switches off a retailer that was ours and holds no product', () => {
       seedDatabase(database.db, FIXED_NOW)
-      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toMatchObject({ inserted: 2 })
+      // Fleet Farm and its batteries entry, and the three categories it adds with their seven entries.
+      expect(seedDatabase(database.db, FIXED_NOW + 1, { selfRetailer: 'fleetfarm' })).toMatchObject({ inserted: 12 })
       const retailers = createRetailerRepository(database.db)
       expect(retailers.findBySlug('lowes')?.isActive).toBe(false)
       expect(retailers.findBySlug('fleetfarm')?.isActive).toBe(true)

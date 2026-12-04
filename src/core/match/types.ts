@@ -1,4 +1,5 @@
-import type { Chemistry, PerformanceTier, Rechargeable, Size } from '../normalize/types'
+import type { PerformanceTier } from '../normalize/types'
+import type { ProfileId } from '../profiles/types'
 
 /**
  * The matching engine's vocabulary (design doc 7). A match pairs one of our
@@ -9,6 +10,8 @@ import type { Chemistry, PerformanceTier, Rechargeable, Size } from '../normaliz
 /**
  * Bump when a rule, a confidence or the blocking changes: every pair is then proposed afresh.
  * 2: a product whose brand is not known is no longer offered as a comparable of "another brand".
+ * Not bumped on 4 December 2026, when the rules learned the other profiles: for batteries nothing
+ * changed, and no other profile had a pair yet.
  */
 export const MATCH_ALGORITHM_VERSION = 2
 
@@ -26,11 +29,15 @@ export const REVIEW_TYPES = ['exact', 'equivalent', 'comparable'] as const
 export const RULE_REVIEW_REASONS = ['normalization_conflict', 'attribute_conflict', 'assumed_pack_count'] as const
 export type RuleReviewReason = (typeof RULE_REVIEW_REASONS)[number]
 
-/** The normalized attributes matching reads. Null on a candidate that was never normalized. */
+/**
+ * The normalized attributes matching reads. Null on a candidate that was never normalized. The three keys
+ * hold a battery's size, chemistry and whether it recharges, or another profile's own three keys under the
+ * same names (`src/core/profiles/types.ts`); `unknown` is a value nothing pairs on.
+ */
 export type MatchAttributes = Readonly<{
-  size: Size
-  chemistry: Chemistry
-  rechargeable: Rechargeable
+  size: string
+  chemistry: string
+  rechargeable: string
   packCount: number | null
   /** The pack count is the "1" assumed when no source stated one. */
   isPackAssumed: boolean
@@ -42,6 +49,8 @@ export type MatchAttributes = Readonly<{
 
 export type MatchCandidate = Readonly<{
   id: number
+  /** The profile that read the product (`src/core/profiles`). Absent means batteries, the profile every product had before there were others. */
+  profile?: ProfileId
   /** The normalized brand key, or null when unknown. */
   brand: string | null
   /** The normalized model number, or null. */
@@ -62,9 +71,9 @@ export type EvidenceSide = Readonly<{
   model: string | null
   upc: string | null
   in_scope: boolean
-  size: Size
-  chemistry: Chemistry
-  rechargeable: Rechargeable
+  size: string
+  chemistry: string
+  rechargeable: string
   pack_count: number | null
   pack_assumed: boolean
   product_line: string | null

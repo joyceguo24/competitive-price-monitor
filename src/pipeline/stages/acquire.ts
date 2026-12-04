@@ -1,6 +1,8 @@
 import type { SnapshotStore } from '@/acquire/snapshot-store'
 import { SourceError, type SourceResponse } from '@/acquire/source'
 import { checkStore } from '@/core/prices/price-fact'
+import { profileIdOf } from '@/core/profiles/registry'
+import type { CategoryProfileId } from '@/core/profiles/types'
 import { availableCalls, startOfUtcMonth } from '@/core/sources/call-budget'
 import { detailRequest, listingRequest, offsetOf, type StorePin, withOffset } from '@/core/sources/serpapi-request'
 import { type Db, writeTransaction } from '@/db/connection'
@@ -39,7 +41,11 @@ export type AcquireLimits = Readonly<{
   maxFailedDetailCallsInRow: number
   /** A job that has run this long makes no further call, so it ends by itself inside the worker's hard limit. */
   softJobLimitMs: number
+  /** Tighter caps for a category of another profile than batteries (`DEFAULTS.serpApi.categoryLimits`). */
+  categoryLimits?: Readonly<Partial<Record<CategoryProfileId, CategoryLimits>>>
 }>
+
+export type CategoryLimits = Readonly<{ maxPagesPerQuery: number; maxDetailCallsPerRun: number }>
 
 export type AcquireDeps = Readonly<{
   db: Db
@@ -86,6 +92,8 @@ type Work = Readonly<{
   store: StorePin & Readonly<{ storeId: string }>
   /** Page size and page cap. The retailer may ask for fewer pages than the default, never more. */
   paging: PagingLimits
+  /** Product calls this run may make: the run's category may cap them below the retailer's limit. */
+  maxDetailCallsPerRun: number
   runId: number
   session: Session
 }>
@@ -392,7 +400,7 @@ function planDetails(work: Work): void {
     return isWanted ? [{ externalId, known: product }] : []
   })
   const candidates = orderDetailCandidates(wanted)
-  const allowed = Math.max(0, Math.min(deps.limits.maxDetailCallsPerRun - planned.size, session.callsLeft))
+  const allowed = Math.max(0, Math.min(work.maxDetailCallsPerRun - planned.size, session.callsLeft))
   // A job that used up its time on the search plans none: every product call waits for a later run.
   const room = isOutOfTime(work) ? 0 : allowed
   if (room < Math.min(allowed, candidates.length)) noteOutOfTime(work, 'detail')
@@ -520,7 +528,8 @@ async function collect(work: Work, rootCategoryId: number): Promise<StageResult>
   work.session.callsLeft = allowance
   const pendingNow = tasksOf(work).filter((task) => task.status === 'pending').length
   const listingDone = tasksOf(work).filter((task) => task.kind === 'listing' && task.status === 'done').length
-  const estimate = Math.max(pendingNow, searches * work.deps.limits.estimatedPagesPerQuery - listingDone)
+  const pagesPerSearch = Math.min(work.deps.limits.estimatedPagesPerQuery, work.paging.maxPagesPerQuery)
+  const estimate = Math.max(pendingNow, searches * pagesPerSearch - listingDone)
   if (pendingNow > 0 && allowance < estimate) {
     const errorDetail = `About ${estimate} call(s) are needed and ${allowance} are left`
     return { status: 'blocked', errorCode: 'budget_exhausted', errorDetail }
@@ -558,10 +567,13 @@ export function createAcquireStage(deps: AcquireDeps): StageHandler {
       outOfTime: null,
     }
     const store = { storeId: retailer.storeId, zip: retailer.storeZip }
+    const profile = profileIdOf(createCategoryRepository(deps.db).findById(run.categoryId)?.matchingProfile ?? null)
+    const caps = profile === 'batteries' ? undefined : deps.limits.categoryLimits?.[profile]
     const paging = {
       pageSize: deps.limits.pageSize,
-      maxPagesPerQuery: Math.min(deps.limits.maxPagesPerQuery, retailer.pacing?.max_pages_per_query ?? deps.limits.maxPagesPerQuery),
+      maxPagesPerQuery: Math.min(deps.limits.maxPagesPerQuery, retailer.pacing?.max_pages_per_query ?? deps.limits.maxPagesPerQuery, caps?.maxPagesPerQuery ?? deps.limits.maxPagesPerQuery),
     }
-    return collect({ deps, context, retailer, provider, store, paging, runId: run.id, session }, run.categoryId)
+    const maxDetailCallsPerRun = Math.min(deps.limits.maxDetailCallsPerRun, caps?.maxDetailCallsPerRun ?? deps.limits.maxDetailCallsPerRun)
+    return collect({ deps, context, retailer, provider, store, paging, maxDetailCallsPerRun, runId: run.id, session }, run.categoryId)
   }
 }

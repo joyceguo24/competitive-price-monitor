@@ -6,7 +6,7 @@ import { tableClass } from '@/components/ui/data-table'
 import { PanelSection } from '@/components/ui/panel-layout'
 import { SidePanel } from '@/components/ui/side-panel'
 import type { MatchList } from '@/db/queries/match-list'
-import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
+import type { ProductDetail } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
@@ -14,7 +14,7 @@ import { PriceTrend } from './price-trend'
 import { ProductAttributesTable } from './product-attributes'
 import { productFacts } from './product-facts'
 import { ProductMatches } from './product-matches'
-import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
+import { PRODUCT_DETAIL_ID, type ProductAddress, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
 
@@ -94,7 +94,7 @@ function Outbound({ product }: Readonly<{ product: ProductDetail }>) {
   )
 }
 
-type DetailProps = Readonly<{ product: ProductDetail; filters: ProductFilters; matches: MatchList }>
+type DetailProps = Readonly<{ product: ProductDetail; filters: ProductAddress; matches: MatchList }>
 
 /** One product in full, in a panel beside the list: its facts, what normalizing read, its prices and its matches. */
 export function ProductDetailPanel({ product, filters, matches }: DetailProps) {
@@ -123,7 +123,7 @@ export function ProductDetailPanel({ product, filters, matches }: DetailProps) {
           </div>
         </PanelSection>
         <PanelSection title="Matches">
-          <ProductMatches productId={product.id} matches={matches} />
+          <ProductMatches productId={product.id} matches={matches} category={filters.category} />
         </PanelSection>
         <div className="border-t pt-4">
           <Outbound product={product} />

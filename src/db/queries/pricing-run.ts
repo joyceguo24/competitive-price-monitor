@@ -1,5 +1,7 @@
-import { and, desc, eq, isNotNull } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, type SQL } from 'drizzle-orm'
 import { strategyParamsSchema, type StrategyParams } from '@/core/pricing/strategy-params'
+import { profileIdOf } from '@/core/profiles/registry'
+import type { ProfileId } from '@/core/profiles/types'
 import type { RunStatus } from '@/core/runs/stepper'
 import type { Executor } from '../connection'
 import { readJsonColumn } from '../json-columns'
@@ -25,7 +27,10 @@ export type StrategyFigures = StoredStrategyKpis &
 
 export type PricingRun = Readonly<{
   id: number
+  /** The run's root category, and the profile that names its groups and its unit. */
+  categoryId: number
   categoryName: string
+  profile: ProfileId
   status: RunStatus
   finishedAt: number | null
   /** The moment the prices were judged fresh against. */
@@ -40,16 +45,24 @@ export type PricingRun = Readonly<{
 
 const UNKNOWN = 'Unknown'
 
+/** The run asked for, whatever its category; else the newest of the category; else the newest of any. */
+const runCondition = (runId: number | undefined, categoryId: number | undefined): SQL | undefined => {
+  if (runId !== undefined) return eq(pipelineRuns.id, runId)
+  return categoryId === undefined ? undefined : eq(pipelineRuns.categoryId, categoryId)
+}
+
 /**
- * The run asked for, or the newest run that has been compared. Null when
- * there is none, or when its figures are not in a shape this code can read.
+ * The run asked for, or the newest run of a root category that has been
+ * compared (of any category when none is given). A run asked for by number is
+ * given whatever its category. Null when there is none, or when its figures
+ * are not in a shape this code can read.
  */
-export function loadPricingRun(executor: Executor, runId?: number): PricingRun | null {
+export function loadPricingRun(executor: Executor, runId?: number, categoryId?: number): PricingRun | null {
   const row = executor
-    .select({ run: pipelineRuns, categoryName: categories.name })
+    .select({ run: pipelineRuns, categoryName: categories.name, matchingProfile: categories.matchingProfile })
     .from(pipelineRuns)
     .innerJoin(categories, eq(categories.id, pipelineRuns.categoryId))
-    .where(and(isNotNull(pipelineRuns.kpis), runId === undefined ? undefined : eq(pipelineRuns.id, runId)))
+    .where(and(isNotNull(pipelineRuns.kpis), runCondition(runId, categoryId)))
     .orderBy(desc(pipelineRuns.id))
     .limit(1)
     .get()
@@ -59,7 +72,9 @@ export function loadPricingRun(executor: Executor, runId?: number): PricingRun |
   const strategies = new Map(executor.select().from(strategyConfigs).all().map((strategy) => [strategy.id, strategy]))
   return {
     id: row.run.id,
+    categoryId: row.run.categoryId,
     categoryName: row.categoryName,
+    profile: profileIdOf(row.matchingProfile),
     status: row.run.status,
     finishedAt: row.run.finishedAt,
     asOf: kpis.as_of,

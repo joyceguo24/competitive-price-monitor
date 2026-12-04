@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { compareHref, parseCompareView } from './search-params'
+import { BATTERY_GROUPS } from '@/core/compare/overview'
+import { compareHref, groupKeyOf, parseCompareView } from './search-params'
 
 describe('compare page address', () => {
   it('starts on every row, dearest first, on the first page of the newest compared run', () => {
@@ -28,9 +29,35 @@ describe('compare page address', () => {
   it('reads a size group and a row to draw, and drops ones that do not validate', () => {
     expect(parseCompareView({ size: 'AA', row: '12' })).toMatchObject({ size: 'AA', rowId: 12 })
     expect(parseCompareView({ size: 'Coin and button' })).toMatchObject({ size: 'Coin and button' })
-    const dropped = parseCompareView({ size: 'XL', row: '-1' })
+    const dropped = parseCompareView({ size: 'x'.repeat(65), row: '-1' })
     expect('size' in dropped).toBe(false)
     expect('rowId' in dropped).toBe(false)
+    expect('size' in parseCompareView({ size: '' })).toBe(false)
     expect(compareHref({ view: 'compared', size: 'Coin and button', rowId: 7 })).toBe('/compare?view=compared&size=Coin+and+button&row=7')
+  })
+
+  it('keeps a group only when it is one of the run’s profile’s, whatever the address says', () => {
+    const batteries = BATTERY_GROUPS
+    const bags = [
+      { key: 'kitchen', label: 'Kitchen' },
+      { key: 'contractor', label: 'Contractor' },
+    ]
+    expect(groupKeyOf(batteries, 'Coin and button')).toBe('Coin and button')
+    expect(groupKeyOf(batteries, 'XL')).toBeUndefined()
+    expect(groupKeyOf(batteries, 'kitchen')).toBeUndefined()
+    expect(groupKeyOf(bags, 'kitchen')).toBe('kitchen')
+    // A key is matched as it is written: a label is not a key.
+    expect(groupKeyOf(bags, 'Kitchen')).toBeUndefined()
+    expect(groupKeyOf(bags, undefined)).toBeUndefined()
+  })
+
+  it('reads a category and writes it first, leaving it out when it is the default', () => {
+    expect(parseCompareView({ category: 'trash-bags', size: 'kitchen' })).toMatchObject({ category: 'trash-bags', size: 'kitchen' })
+    expect('category' in parseCompareView({ category: 'Trash Bags' })).toBe(false)
+    expect('category' in parseCompareView({})).toBe(false)
+    const view = { category: 'light-bulbs', runId: 4, view: 'cheaper', sort: 'gap_desc', page: 1, size: 'a19' } as const
+    expect(compareHref(view)).toBe('/compare?category=light-bulbs&run=4&view=cheaper&size=a19')
+    expect(parseCompareView(Object.fromEntries(new URL(compareHref(view), 'http://localhost').searchParams))).toEqual(view)
+    expect(compareHref({ category: undefined, view: 'cheaper' })).toBe('/compare?view=cheaper')
   })
 })

@@ -8,25 +8,31 @@ import { shadePair } from './heat'
 import { compareHref, type CompareView } from './search-params'
 
 /**
- * Prices by battery size (after the "category-level price variance" and
- * "average price by category" panels of the reference screens): each size's
- * average price per cell, ours beside the competitor's, as a matrix and as
- * bars. A size leads to the table narrowed to it.
+ * Prices by group, a battery size or another profile's group (after the
+ * "category-level price variance" and "average price by category" panels of
+ * the reference screens): each group's average price per unit (a cell, a
+ * bag), ours beside the competitor's, as a matrix and as bars. A group leads
+ * to the table narrowed to it.
  */
 
 type Names = Readonly<{ ours: string; theirs: string }>
 
+/** The words of the overview: the profile's unit, what a group is called, and each group's name by its key. */
+export type OverviewWords = Readonly<{ unit: string; noun: string; heading: string; labelOf: (key: string) => string }>
+
 const cellText = (cents: number): string => moneyText(cents)
 
-/** The matrix: one row a size, the higher price of each pair in deep blue. */
-export function SizeMatrix({ sizes, names, view }: Readonly<{ sizes: readonly SizeSummary[]; names: Names; view: CompareView }>) {
+type MatrixProps = Readonly<{ sizes: readonly SizeSummary[]; names: Names; view: CompareView; words: OverviewWords }>
+
+/** The matrix: one row a group, the higher price of each pair in deep blue. */
+export function SizeMatrix({ sizes, names, view, words }: MatrixProps) {
   return (
     <TableFrame>
       <table className={tableClass}>
-        <caption className="px-4 pt-3.5 pb-3 text-left text-[0.9375rem] font-semibold">Price per cell, by size</caption>
+        <caption className="px-4 pt-3.5 pb-3 text-left text-[0.9375rem] font-semibold">{`Price per ${words.unit}, by ${words.noun}`}</caption>
         <thead className={theadClass}>
           <tr>
-            <Th scope="col">Size</Th>
+            <Th scope="col">{words.heading}</Th>
             <Th scope="col" className="text-right">
               {names.ours}
             </Th>
@@ -49,7 +55,7 @@ export function SizeMatrix({ sizes, names, view }: Readonly<{ sizes: readonly Si
               <tr key={size.group} className={rowClass} aria-current={isCurrent || undefined}>
                 <RowHeader>
                   <Link href={compareHref({ ...view, size: isCurrent ? undefined : size.group, page: 1, rowId: undefined })} className="font-medium underline-offset-4 hover:underline">
-                    {size.group}
+                    {words.labelOf(size.group)}
                   </Link>
                 </RowHeader>
                 <Td className={cn(numericClass, shade.left)}>{cellText(size.ourCellCents)}</Td>
@@ -67,11 +73,11 @@ export function SizeMatrix({ sizes, names, view }: Readonly<{ sizes: readonly Si
 
 const widthOf = (cents: number, most: number): string => `${Math.max(2, Math.round((cents / most) * 100))}%`
 
-/** One size's two bars: ours in blue, theirs in grey, each with its price beside it. */
-function SizeBars({ size, most, names }: Readonly<{ size: SizeSummary; most: number; names: Names }>) {
+/** One group's two bars: ours in blue, theirs in grey, each with its price beside it. */
+function SizeBars({ size, most, names, label }: Readonly<{ size: SizeSummary; most: number; names: Names; label: string }>) {
   return (
     <li className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-2">
-      <span className="row-span-2 text-sm font-semibold">{size.group}</span>
+      <span className="row-span-2 text-sm font-semibold">{label}</span>
       <span className="flex items-center gap-2">
         <span className="h-3 bg-us" style={{ width: widthOf(size.ourCellCents, most) }} />
         <span className="shrink-0 text-xs tabular-nums">
@@ -90,14 +96,14 @@ function SizeBars({ size, most, names }: Readonly<{ size: SizeSummary; most: num
   )
 }
 
-/** The bars: the average price per cell of each size, ours above theirs. */
-export function SizeBarChart({ sizes, names }: Readonly<{ sizes: readonly SizeSummary[]; names: Names }>) {
+/** The bars: the average price per unit of each group, ours above theirs. */
+export function SizeBarChart({ sizes, names, words }: Readonly<{ sizes: readonly SizeSummary[]; names: Names; words: OverviewWords }>) {
   const most = Math.max(1, ...sizes.flatMap((size) => [size.ourCellCents, size.theirCellCents]))
   return (
     <Card as="section" aria-labelledby="size-bars-heading">
       <CardHeader
         titleId="size-bars-heading"
-        title="Average price per cell"
+        title={`Average price per ${words.unit}`}
         description={
           <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span className="inline-flex items-center gap-1.5">
@@ -114,7 +120,7 @@ export function SizeBarChart({ sizes, names }: Readonly<{ sizes: readonly SizeSu
       <CardContent className="py-2">
         <ul className="divide-y divide-border/60">
           {sizes.map((size) => (
-            <SizeBars key={size.group} size={size} most={most} names={names} />
+            <SizeBars key={size.group} size={size} most={most} names={names} label={words.labelOf(size.group)} />
           ))}
         </ul>
       </CardContent>

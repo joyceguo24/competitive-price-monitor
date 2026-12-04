@@ -2,6 +2,7 @@ import { DEFAULTS } from '@/config/defaults'
 import { MATCH_RULES } from '@/core/match/types'
 import { verdictSchema } from '@/core/match/verdict'
 import { ATTRIBUTE_SOURCES, CHEMISTRIES, PERFORMANCE_TIERS, RECHARGEABLE_VALUES, SIZES } from '@/core/normalize/types'
+import { CATEGORY_PROFILE_IDS, type ProfileId } from '@/core/profiles/types'
 import { z } from 'zod'
 import { DbError } from './errors'
 import { MATCH_STATUSES, MATCH_TYPES } from './schema/enums'
@@ -77,8 +78,8 @@ const attributeOf = <T extends z.ZodType>(value: T) =>
 
 const packCountSchema = z.number().int().positive().nullable()
 
-/** A product's normalized attribute record (`products.attributes`, design doc 6.1). The vocabularies live in `src/core/normalize`. */
-export const productAttributesSchema = z.object({
+/** A battery's normalized attribute record (`products.attributes`, design doc 6.1). The vocabularies live in `src/core/normalize`. */
+const batteryAttributesSchema = z.object({
   schema_version: z.literal(1),
   size: attributeOf(z.enum(SIZES)),
   chemistry: attributeOf(z.enum(CHEMISTRIES)),
@@ -101,16 +102,57 @@ export const productAttributesSchema = z.object({
   is_multi_size: z.boolean(),
   attribute_conflict: z.boolean(),
 })
+
+/** One of a profile's key values: from its vocabulary (`src/core/profiles/<profile>`), or `unknown`. */
+const slotValueSchema = z.string().min(1).max(64)
+
+/**
+ * The attribute record of a product of any other profile (`src/core/profiles/types.ts`): the same keys as a
+ * battery's, whose three matching keys take the profile's own vocabulary, with the profile named and the
+ * facts shown beside them.
+ */
+const categoryAttributesSchema = z.object({
+  schema_version: z.literal(2),
+  profile: z.enum(CATEGORY_PROFILE_IDS),
+  size: attributeOf(slotValueSchema),
+  chemistry: attributeOf(slotValueSchema),
+  rechargeable: attributeOf(slotValueSchema),
+  pack_count: attributeOf(packCountSchema),
+  brand: z.object({
+    value: z.string().min(1).nullable(),
+    source: attributeSourceSchema,
+    is_known: z.boolean(),
+  }),
+  product_line: z.object({
+    value: z.string().min(1).nullable(),
+    source: attributeSourceSchema,
+  }),
+  performance_tier: z.enum(PERFORMANCE_TIERS),
+  capacity_mah: z.object({ value: z.null(), source: z.literal('none') }),
+  is_multi_size: z.boolean(),
+  attribute_conflict: z.boolean(),
+  details: z.record(z.string().min(1).max(64), z.string().max(200)),
+})
+
+/** A product's normalized attribute record: a battery's (version 1, unchanged since batteries were the only category) or another profile's (version 2). */
+export const productAttributesSchema = z.discriminatedUnion('schema_version', [batteryAttributesSchema, categoryAttributesSchema])
 export type StoredProductAttributes = z.infer<typeof productAttributesSchema>
+export type StoredBatteryAttributes = z.infer<typeof batteryAttributesSchema>
+export type StoredCategoryAttributes = z.infer<typeof categoryAttributesSchema>
+
+/** The profile a stored record was written by: version 1 records are batteries', the only kind before profiles. */
+export const profileOfStoredAttributes = (attributes: StoredProductAttributes | null): ProfileId =>
+  attributes !== null && attributes.schema_version === 2 ? attributes.profile : 'batteries'
 
 const evidenceSideSchema = z.strictObject({
   brand: z.string().min(1).nullable(),
   model: z.string().min(1).nullable(),
   upc: z.string().min(1).nullable(),
   in_scope: z.boolean(),
-  size: z.enum(SIZES),
-  chemistry: z.enum(CHEMISTRIES),
-  rechargeable: z.enum(RECHARGEABLE_VALUES),
+  // A battery's values, or another profile's: see `src/core/profiles/types.ts`.
+  size: slotValueSchema,
+  chemistry: slotValueSchema,
+  rechargeable: slotValueSchema,
   pack_count: packCountSchema,
   pack_assumed: z.boolean(),
   product_line: z.string().min(1).nullable(),

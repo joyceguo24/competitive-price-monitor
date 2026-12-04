@@ -2,11 +2,12 @@ import Link from 'next/link'
 import { Badge, StatusDot, type BadgeTone } from '@/components/ui/badge'
 import { numericClass, RowHeader, rowClass, TableFrame, tableClass, Td, Th, theadClass } from '@/components/ui/data-table'
 import type { Availability } from '@/core/prices/price-fact'
-import type { ProductFilters, ProductRow } from '@/db/queries/product-list'
+import type { ProductRow } from '@/db/queries/product-list'
 import { formatDateTime } from '@/lib/format'
 import { SimulatedBadge } from '../_pricing/simulated'
-import { AVAILABILITY_LABELS, moneyText, priceText, SCOPE_REASON_LABELS, sizeText } from './labels'
-import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
+import { labelsFor } from '../_profiles/labels'
+import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
+import { PRODUCT_DETAIL_ID, type ProductAddress, productsHref } from './search-params'
 
 export const AVAILABILITY_TONES: Readonly<Record<Availability, BadgeTone>> = { in_stock: 'success', limited: 'warning', out_of_stock: 'danger', unknown: 'neutral' }
 
@@ -32,7 +33,7 @@ function ScopeBadge({ row }: Readonly<{ row: ProductRow }>) {
   if (!scope.inScope) {
     return (
       <Badge tone="neutral" size="sm" className="whitespace-normal">
-        Not compared: {scope.reason === null ? 'no reason recorded' : SCOPE_REASON_LABELS[scope.reason]}
+        Not compared: {scope.reason === null ? 'no reason recorded' : labelsFor(row.profile).scopeReason(scope.reason)}
       </Badge>
     )
   }
@@ -43,14 +44,15 @@ function ScopeBadge({ row }: Readonly<{ row: ProductRow }>) {
   )
 }
 
-/** "AA × 36" for a compared product; empty until normalized, or when the size is not one that is compared. */
+/** "AA × 36", "13 gal × 40" for a compared product, in the words of its profile; empty until normalized, or when the product is not compared. */
 function sizeAndCount(row: ProductRow): string {
   const { scope } = row
   if (scope === null || !scope.inScope) return ''
-  return scope.packCount === null ? sizeText(scope.size) : `${sizeText(scope.size)} × ${scope.packCount}`
+  const size = labelsFor(row.profile).value('size', scope.size)
+  return scope.packCount === null ? size : `${size} × ${scope.packCount}`
 }
 
-function ProductCell({ row, filters }: Readonly<{ row: ProductRow; filters: ProductFilters }>) {
+function ProductCell({ row, filters }: Readonly<{ row: ProductRow; filters: ProductAddress }>) {
   const hasBadges = row.isSimulated || row.status === 'delisted' || (row.scope !== null && (!row.scope.inScope || !row.scope.isComplete))
   return (
     <RowHeader className="min-w-64">
@@ -77,9 +79,15 @@ function ProductCell({ row, filters }: Readonly<{ row: ProductRow; filters: Prod
   )
 }
 
-type TableProps = Readonly<{ rows: readonly ProductRow[]; filters: ProductFilters; openProductId: number | undefined }>
+type TableProps = Readonly<{
+  rows: readonly ProductRow[]
+  filters: ProductAddress
+  openProductId: number | undefined
+  /** What the category calls the first key: "Size" for batteries. */
+  sizeName: string
+}>
 
-export function ProductTable({ rows, filters, openProductId }: TableProps) {
+export function ProductTable({ rows, filters, openProductId, sizeName }: TableProps) {
   return (
     <TableFrame scrollable>
       <table className={tableClass}>
@@ -89,7 +97,7 @@ export function ProductTable({ rows, filters, openProductId }: TableProps) {
             <Th scope="col">Product</Th>
             <Th scope="col">Retailer</Th>
             <Th scope="col">Brand</Th>
-            <Th scope="col">Size and count</Th>
+            <Th scope="col">{`${sizeName} and count`}</Th>
             <Th scope="col" className="text-right">
               Latest price
             </Th>

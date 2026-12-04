@@ -13,7 +13,8 @@ import { shadePair } from './heat'
 import { COMPARISON_FLAG_LABELS, exclusionText, packText, POSITION_LABELS } from './labels'
 import { PRICE_SPREAD_ID } from './price-spread'
 
-const productHref = (productId: number): string => `${productsHref({}, productId)}#${PRODUCT_DETAIL_ID}`
+/** A product's panel on the Products page, in the category shown here. */
+const productHref = (productId: number, category: string | undefined): string => `${productsHref({ category }, productId)}#${PRODUCT_DETAIL_ID}`
 const TITLE = 'line-clamp-2 font-medium text-foreground underline-offset-4 hover:underline'
 const META = 'mt-0.5 block text-xs text-muted-foreground'
 
@@ -24,10 +25,13 @@ const POSITIONS: Readonly<Record<ComparisonRow['position'], Readonly<{ tone: Bad
   not_comparable: { tone: 'neutral', icon: Minus, gap: 'text-muted-foreground' },
 }
 
-function OurProduct({ row, spreadHref }: Readonly<{ row: ComparisonRow; spreadHref: string | null }>) {
+/** The category's slug for the links to other pages; undefined for the default category. */
+type InCategory = Readonly<{ category: string | undefined }>
+
+function OurProduct({ row, spreadHref, category }: Readonly<{ row: ComparisonRow; spreadHref: string | null }> & InCategory) {
   return (
     <RowHeader className="min-w-56">
-      <Link href={productHref(row.product.id)} className={TITLE} title={row.product.title}>
+      <Link href={productHref(row.product.id, category)} className={TITLE} title={row.product.title}>
         {row.product.title}
       </Link>
       {row.product.isSimulated ? <SimulatedBadge className="ml-0 mt-1" /> : null}
@@ -45,20 +49,20 @@ function OurProduct({ row, spreadHref }: Readonly<{ row: ComparisonRow; spreadHr
   )
 }
 
-function TheirProduct({ row }: Readonly<{ row: ComparisonRow }>) {
+function TheirProduct({ row, category }: Readonly<{ row: ComparisonRow }> & InCategory) {
   if (row.match === null) return <Td className="text-muted-foreground">None</Td>
   return (
     <Td className="min-w-56">
       {row.target === null ? (
         <span className="text-muted-foreground">The matched product is no longer on file</span>
       ) : (
-        <Link href={productHref(row.target.id)} className={cn(TITLE, 'font-normal')} title={row.target.title}>
+        <Link href={productHref(row.target.id, category)} className={cn(TITLE, 'font-normal')} title={row.target.title}>
           {row.target.title}
         </Link>
       )}
       <span className={META}>
         {row.target === null ? '' : `${packText(row.target.packCount)} · `}
-        <Link href={matchesHref({ view: 'all', matchId: row.match.id })} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={matchesHref({ view: 'all', matchId: row.match.id, category })} className="font-medium text-primary underline-offset-4 hover:underline">
           {row.match.type === null ? 'Match' : MATCH_TYPE_LABELS[row.match.type]}
         </Link>
       </span>
@@ -122,14 +126,17 @@ type TableProps = Readonly<{
   currentId?: number
   /** Where a row's price spread is drawn; left out, rows offer none. */
   spreadHrefOf?: (row: ComparisonRow) => string
-}>
+  /** The profile's units in a pack: "cells", "bags". */
+  units: string
+}> &
+  InCategory
 
 /**
  * Every product of the run, our price beside the competitor's for our pack
  * size. In a counted row the higher of those two prices is shaded deep blue
  * and the lower pale blue, as in the reference screens' price matrix.
  */
-export function ComparisonTable({ rows, currentId, spreadHrefOf }: TableProps) {
+export function ComparisonTable({ rows, currentId, spreadHrefOf, units, category }: TableProps) {
   return (
     <TableFrame scrollable>
       <table className={tableClass}>
@@ -144,7 +151,7 @@ export function ComparisonTable({ rows, currentId, spreadHrefOf }: TableProps) {
             <Th scope="col" className="text-right">
               Their price
             </Th>
-            <Th scope="col" className="text-right" title="The competitor's price worked out for the number of cells in our pack">
+            <Th scope="col" className="text-right" title={`The competitor's price worked out for the number of ${units} in our pack`}>
               Theirs for our pack
             </Th>
             <Th scope="col" className="text-right">
@@ -159,8 +166,8 @@ export function ComparisonTable({ rows, currentId, spreadHrefOf }: TableProps) {
             const hasSpread = spreadHrefOf !== undefined && row.match !== null
             return (
               <tr key={row.id} className={cn(rowClass, 'aria-[current=true]:outline-2 aria-[current=true]:-outline-offset-2 aria-[current=true]:outline-us')} aria-current={row.id === currentId || undefined}>
-                <OurProduct row={row} spreadHref={hasSpread ? `${spreadHrefOf(row)}#${PRICE_SPREAD_ID}` : null} />
-                <TheirProduct row={row} />
+                <OurProduct row={row} spreadHref={hasSpread ? `${spreadHrefOf(row)}#${PRICE_SPREAD_ID}` : null} category={category} />
+                <TheirProduct row={row} category={category} />
                 <Td className={cn(numericClass, shade.left)}>{row.selfPriceCents === null ? '' : moneyText(row.selfPriceCents)}</Td>
                 <TheirPrice row={row} />
                 <Td className={cn(numericClass, 'font-medium', shade.right)}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</Td>

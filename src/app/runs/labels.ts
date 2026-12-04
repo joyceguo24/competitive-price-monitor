@@ -1,5 +1,7 @@
+import { CATEGORY_PROFILE_IDS } from '@/core/profiles/types'
 import type { JobStatus } from '@/core/runs/stepper'
 import { percentText } from '../_pricing/format'
+import { labelsFor } from '../_profiles/labels'
 
 export const JOB_STATUS_LABELS: Readonly<Record<JobStatus, string>> = {
   queued: 'Waiting',
@@ -46,6 +48,7 @@ const STAT_LABELS: Readonly<Record<string, string>> = {
   sitemap_files: 'Sitemap files',
   sitemap_reused: 'Sitemap reused from an earlier run (1 = yes)',
   battery_pages: 'Battery pages in the sitemap',
+  category_pages: 'Pages of the category in the sitemap',
   product_pages: 'Product pages planned',
   product_pages_read: 'Product pages read',
   product_pages_gone: 'Product pages no longer there',
@@ -139,7 +142,21 @@ const STAT_LABELS: Readonly<Record<string, string>> = {
 /** True when a figure has a name of its own. A name every object inherits, such as `toString`, is not one. */
 export const isNamedStat = (key: string): boolean => Object.hasOwn(STAT_LABELS, key)
 
-export const statLabel = (key: string): string => (isNamedStat(key) ? STAT_LABELS[key] : key.replaceAll('_', ' '))
+const OUT_OF_SCOPE = 'out_'
+
+/**
+ * Why another profile set products aside, from the stat's key (`out_<reason>`): the run's report counts them
+ * by reason, and each profile words its own reasons. A reason no profile words keeps its key's words.
+ */
+function scopeStatLabel(reason: string): string {
+  const worded = CATEGORY_PROFILE_IDS.map((profile) => labelsFor(profile).scopeReason(reason)).find((label) => label !== reason)
+  return worded ?? reason.replaceAll('_', ' ')
+}
+
+export function statLabel(key: string): string {
+  if (isNamedStat(key)) return STAT_LABELS[key]
+  return key.startsWith(OUT_OF_SCOPE) ? scopeStatLabel(key.slice(OUT_OF_SCOPE.length)) : key.replaceAll('_', ' ')
+}
 
 /** Figures stored in parts of ten thousand. They are shown as a percentage. */
 const SHARE_STATS: ReadonlySet<string> = new Set(['parse_yield_bps'])

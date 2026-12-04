@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createReplaySource } from '@/acquire/replay-source'
 import { SourceError } from '@/acquire/source'
 import { parseRequestSpec } from '@/core/sources/serpapi-request'
+import { createCategoryRepository } from '@/db/repositories/categories'
 import { createFetchTaskRepository } from '@/db/repositories/fetch-tasks'
 import { createRetailerCategoryRepository } from '@/db/repositories/retailer-categories'
+import { startRun } from '@/db/run-control'
 import { createSnapshotRepository } from '@/db/repositories/snapshots'
 import { createAcquireStage } from '@/pipeline/stages/acquire'
 import { StageInterrupt } from '@/pipeline/stage'
@@ -566,5 +568,23 @@ describe('acquire stage', () => {
     const result = await createAcquireStage(harness.acquireDeps(source, { limits }))(harness.context(job))
     expect(result).toMatchObject({ status: 'succeeded', stats: { calls: 2, products_seen: 23 } })
     expect(source.requests()[1]).toBe('serpapi:home_depot_product?delivery_zip=10451&product_id=100232088&store_id=6891')
+  })
+
+  it("keeps a category of another profile to its own tighter caps on pages and product calls, and estimates by them", async () => {
+    const db = harness.database.db
+    const tools = createCategoryRepository(db).upsertBySlug(
+      { slug: 'power-tools', name: 'Power tools', parentSlug: null, matchingProfile: 'power_tools', priority: 4, isActive: true },
+      harness.now(),
+    ).category
+    createRetailerCategoryRepository(db).upsert({ retailerId: harness.homeDepot.id, categoryId: tools.id, entryUrl: 'serpapi:home_depot?q=milwaukee%20m18', label: 'Search: milwaukee m18', isActive: true })
+    const source = catalogSource(productIds(120))
+    const job = harness.jobOf(startRun(db, 'power-tools', harness.now()).id, 'acquire')
+    const limits = { estimatedPagesPerQuery: 20, monthlyBudget: 6, categoryLimits: { power_tools: { maxPagesPerQuery: 2, maxDetailCallsPerRun: 1 } } }
+
+    const result = await createAcquireStage(harness.acquireDeps(source, { limits }))(harness.context(job))
+
+    // Two of the five pages and one product call; the estimate is two pages, not twenty, so six calls left are enough to start.
+    expect(result).toMatchObject({ status: 'succeeded', stats: { listing_pages: 2, product_calls: 1, products_seen: 48 } })
+    expect(source.requests().map((url) => parseRequestSpec(url).params.q ?? '')).toEqual(['milwaukee m18', 'milwaukee m18', ''])
   })
 })

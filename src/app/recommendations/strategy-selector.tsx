@@ -44,11 +44,13 @@ function StrategyTitle({ figures, isCurrent }: Readonly<{ figures: StrategyFigur
   )
 }
 
-function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: StrategyFigures; view: RecommendationsView; isCurrent: boolean }>) {
+type CardProps = Readonly<{ figures: StrategyFigures; view: RecommendationsView; isCurrent: boolean; unit: string }>
+
+function StrategyCard({ figures, view, isCurrent, unit }: CardProps) {
   return (
     <li>
       <Link
-        href={recommendationsHref({ runId: view.runId, strategyId: figures.strategy_config_id, view: view.view, sort: view.sort })}
+        href={recommendationsHref({ category: view.category, runId: view.runId, strategyId: figures.strategy_config_id, view: view.view, sort: view.sort })}
         aria-current={isCurrent ? 'true' : undefined}
         className={cn(cardClass, 'flex h-full flex-col gap-3 p-4 text-sm transition-colors', isCurrent ? 'border-us shadow-[inset_0_3px_0_var(--us)]' : 'hover:border-foreground/40 hover:bg-muted/50')}
       >
@@ -67,7 +69,7 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
             From raises {signedMoneyText(figures.increase_cents)}, from cuts {signedMoneyText(figures.decrease_cents)}
           </span>
         </span>
-        {strategyNotes(figures).map((note) => (
+        {strategyNotes(figures, unit).map((note) => (
           <span key={note} className="border-l-2 border-rule pl-2 text-xs text-muted-foreground">
             {note}
           </span>
@@ -77,10 +79,16 @@ function StrategyCard({ figures, view, isCurrent }: Readonly<{ figures: Strategy
   )
 }
 
-type SelectorProps = Readonly<{ strategies: readonly StrategyFigures[]; currentId: number; view: RecommendationsView }>
+type SelectorProps = Readonly<{
+  strategies: readonly StrategyFigures[]
+  currentId: number
+  view: RecommendationsView
+  /** One unit of a pack in the run's category, which the notes speak of: "cell". */
+  unit: string
+}>
 
 /** The strategies a run was priced under, as links: each is its own address. */
-export function StrategySelector({ strategies, currentId, view }: SelectorProps) {
+export function StrategySelector({ strategies, currentId, view, unit }: SelectorProps) {
   return (
     <section aria-labelledby="recommendations-strategy-heading" className="flex flex-col gap-3">
       <h2 id="recommendations-strategy-heading" className="text-lg font-semibold">
@@ -88,7 +96,7 @@ export function StrategySelector({ strategies, currentId, view }: SelectorProps)
       </h2>
       <ul className="grid gap-3 md:grid-cols-2">
         {strategies.map((figures) => (
-          <StrategyCard key={figures.strategy_config_id} figures={figures} view={view} isCurrent={figures.strategy_config_id === currentId} />
+          <StrategyCard key={figures.strategy_config_id} figures={figures} view={view} isCurrent={figures.strategy_config_id === currentId} unit={unit} />
         ))}
       </ul>
       <p className="max-w-3xl text-xs text-pretty text-muted-foreground">

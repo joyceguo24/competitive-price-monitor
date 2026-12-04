@@ -16,9 +16,16 @@ import { packText } from './labels'
 
 export const PRICE_SPREAD_ID = 'price-spread'
 
-const productHref = (productId: number): string => `${productsHref({}, productId)}#${PRODUCT_DETAIL_ID}`
+const productHref = (productId: number, category: string | undefined): string => `${productsHref({ category }, productId)}#${PRODUCT_DETAIL_ID}`
 
-export function PriceSpreadPanel({ spread, closeHref }: Readonly<{ spread: PriceSpread; closeHref: string }>) {
+type SpreadProps = Readonly<{
+  spread: PriceSpread
+  closeHref: string
+  /** The category's slug for the links to the Products page; undefined for the default category. */
+  category: string | undefined
+}>
+
+export function PriceSpreadPanel({ spread, closeHref, category }: SpreadProps) {
   const theirs = spread.entries.filter((entry) => !entry.isOurs)
   const average = theirs.length === 0 ? null : Math.round(theirs.reduce((sum, entry) => sum + entry.forOurPackCents, 0) / theirs.length)
   const most = Math.max(1, ...spread.entries.map((entry) => entry.forOurPackCents))
@@ -43,7 +50,7 @@ export function PriceSpreadPanel({ spread, closeHref }: Readonly<{ spread: Price
           {spread.entries.map((entry) => (
             <li key={entry.productId} className="grid grid-cols-[11.5rem_minmax(0,1fr)_3.5rem] items-center gap-x-2">
               <span className="min-w-0">
-                <Link href={productHref(entry.productId)} className={cn('line-clamp-1 text-xs underline-offset-4 hover:underline', entry.isOurs ? 'font-semibold' : 'text-foreground')} title={entry.title}>
+                <Link href={productHref(entry.productId, category)} className={cn('line-clamp-1 text-xs underline-offset-4 hover:underline', entry.isOurs ? 'font-semibold' : 'text-foreground')} title={entry.title}>
                   {entry.title}
                 </Link>
                 <span className="block truncate text-[0.6875rem] text-muted-foreground">

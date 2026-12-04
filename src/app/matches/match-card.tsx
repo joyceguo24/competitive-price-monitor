@@ -8,8 +8,12 @@ import type { MatchRow, MatchSide } from '@/db/queries/match-list'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { SimulatedBadge } from '../_pricing/simulated'
-import { CHEMISTRY_LABELS, moneyText, packCountText, RECHARGEABLE_LABELS, sizeText, TIER_LABELS } from '../products/labels'
-import { BASIS_FIELD_LABELS, confidenceBadgeText, confidenceText, MATCH_TYPE_LABELS, packRatioText, reviewReasonText, RULE_TEXT, statusText } from './labels'
+import type { SlotName } from '@/core/profiles/types'
+import { withArticle } from '../_profiles/articles'
+import { labelsFor, perPackText } from '../_profiles/labels'
+import { moneyText, packCountText, TIER_LABELS } from '../products/labels'
+import { PRODUCT_DETAIL_ID, productsHref } from '../products/search-params'
+import { basisChangeText, confidenceBadgeText, confidenceText, MATCH_TYPE_LABELS, packRatioText, reviewReasonText, ruleText, statusText } from './labels'
 import { ReviewForm } from './review-form'
 import { MATCH_STATUS_TONES, matchTypeTone } from './tones'
 
@@ -22,18 +26,21 @@ const attribute = (name: string, ours: string, theirs: string): AttributeRow => 
 function priceText(side: MatchSide): string {
   if (side.priceCents === null) return 'No price shown'
   const count = side.values.pack_count
-  const perCell = count === null || count <= 1 ? '' : ` (${moneyText(divideRounded(side.priceCents, count, 'half_away_from_zero'))} a cell)`
-  return `${moneyText(side.priceCents)}${perCell}`
+  const unit = labelsFor(side.profile).unit
+  const perUnit = count === null || count <= 1 ? '' : ` (${moneyText(divideRounded(side.priceCents, count, 'half_away_from_zero'))} ${withArticle(unit)})`
+  return `${moneyText(side.priceCents)}${perUnit}`
 }
 
 function rowsOf({ source, target }: Pick<MatchRow, 'source' | 'target'>): readonly AttributeRow[] {
   const [ours, theirs] = [source.values, target.values]
+  const labels = labelsFor(source.profile)
+  const slot = (name: SlotName): AttributeRow => attribute(labels.slots[name], labels.value(name, ours[name]), labels.value(name, theirs[name]))
   return [
     attribute('Brand', ours.brand ?? UNKNOWN, theirs.brand ?? UNKNOWN),
-    attribute('Size', sizeText(ours.size), sizeText(theirs.size)),
-    attribute('Chemistry', CHEMISTRY_LABELS[ours.chemistry], CHEMISTRY_LABELS[theirs.chemistry]),
-    attribute('Rechargeable', RECHARGEABLE_LABELS[ours.rechargeable], RECHARGEABLE_LABELS[theirs.rechargeable]),
-    attribute('Cells per pack', packCountText(ours.pack_count), packCountText(theirs.pack_count)),
+    slot('size'),
+    slot('chemistry'),
+    slot('rechargeable'),
+    attribute(perPackText(labels), packCountText(ours.pack_count), packCountText(theirs.pack_count)),
     attribute('Product line', ours.product_line ?? UNKNOWN, theirs.product_line ?? UNKNOWN),
     attribute('Tier', TIER_LABELS[ours.tier], TIER_LABELS[theirs.tier]),
     attribute('Model', ours.model ?? UNKNOWN, theirs.model ?? UNKNOWN),
@@ -42,13 +49,16 @@ function rowsOf({ source, target }: Pick<MatchRow, 'source' | 'target'>): readon
   ]
 }
 
-function SideHeading({ side }: Readonly<{ side: MatchSide }>) {
+/** The category's slug for the links to the Products page; undefined for the default category. */
+type InCategory = Readonly<{ category: string | undefined }>
+
+function SideHeading({ side, category }: Readonly<{ side: MatchSide }> & InCategory) {
   return (
     <th scope="col" className="px-2 py-2 align-top font-normal break-words">
       <span className="block text-xs text-muted-foreground">
         {side.retailerName}, item {side.externalId}
       </span>
-      <Link href={`/products?product=${side.productId}#product-detail`} className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline">
+      <Link href={`${productsHref({ category }, side.productId)}#${PRODUCT_DETAIL_ID}`} className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline">
         {side.title}
       </Link>
       {side.isSimulated || side.isDelisted ? (
@@ -65,7 +75,7 @@ function SideHeading({ side }: Readonly<{ side: MatchSide }>) {
   )
 }
 
-function Comparison({ match }: Readonly<{ match: MatchRow }>) {
+function Comparison({ match, category }: Readonly<{ match: MatchRow }> & InCategory) {
   return (
     <table className="w-full table-fixed text-left text-sm">
       <caption className="sr-only">Our product beside the competitor&apos;s, attribute by attribute</caption>
@@ -78,8 +88,8 @@ function Comparison({ match }: Readonly<{ match: MatchRow }>) {
       <thead>
         <tr>
           <td />
-          <SideHeading side={match.source} />
-          <SideHeading side={match.target} />
+          <SideHeading side={match.source} category={category} />
+          <SideHeading side={match.target} category={category} />
           <td />
         </tr>
       </thead>
@@ -108,8 +118,6 @@ function Comparison({ match }: Readonly<{ match: MatchRow }>) {
   )
 }
 
-const valueText = (value: string | number | null): string => (value === null ? 'unknown' : String(value))
-
 /** For a decided pair that a later run flagged: what changed since the decision. */
 function ChangesSince({ match }: Readonly<{ match: MatchRow }>) {
   if (!match.needsRecheck) return null
@@ -119,11 +127,14 @@ function ChangesSince({ match }: Readonly<{ match: MatchRow }>) {
         <p>The values have since gone back to what they were. Decide again to clear this.</p>
       ) : (
         <ul className="mt-1 list-disc pl-5">
-          {match.changes.map((change) => (
-            <li key={`${change.side}-${change.field}`}>
-              {change.side === 'source' ? match.source.retailerName : match.target.retailerName}: {BASIS_FIELD_LABELS[change.field]} was {valueText(change.was)}, now {valueText(change.now)}
-            </li>
-          ))}
+          {match.changes.map((change) => {
+            const [was, now] = [basisChangeText(change.field, change.was, match.source.profile), basisChangeText(change.field, change.now, match.source.profile)]
+            return (
+              <li key={`${change.side}-${change.field}`}>
+                {change.side === 'source' ? match.source.retailerName : match.target.retailerName}: {was.name} was {was.value}, now {now.value}
+              </li>
+            )
+          })}
         </ul>
       )}
     </Callout>
@@ -144,9 +155,9 @@ function Evidence({ match }: Readonly<{ match: MatchRow }>) {
   return (
     <div className="flex flex-col gap-1.5 border-l-[3px] border-rule bg-muted px-3.5 py-2.5 text-sm">
       <Line label="Why paired">
-        {match.rule === null ? 'The stored evidence for this pair cannot be read.' : RULE_TEXT[match.rule]} {packRatioText(match.packRatioBps)}
+        {match.rule === null ? 'The stored evidence for this pair cannot be read.' : ruleText(match.rule, match.source.profile)} {packRatioText(match.packRatioBps, labelsFor(match.source.profile).units)}
       </Line>
-      {match.reviewReason === null ? null : <Line label="Why it needs a person">{reviewReasonText(match.reviewReason)}</Line>}
+      {match.reviewReason === null ? null : <Line label="Why it needs a person">{reviewReasonText(match.reviewReason, match.source.profile)}</Line>}
       {verdict === null ? null : (
         <div>
           <Line label="The adjudicator said">
@@ -171,7 +182,7 @@ function Evidence({ match }: Readonly<{ match: MatchRow }>) {
   )
 }
 
-export function MatchCard({ match }: Readonly<{ match: MatchRow }>) {
+export function MatchCard({ match, category }: Readonly<{ match: MatchRow }> & InCategory) {
   const headingId = `match-${match.id}-heading`
   const pairName = `${match.source.title} and ${match.target.title}`
   const sure = confidenceBadgeText(match)
@@ -188,7 +199,7 @@ export function MatchCard({ match }: Readonly<{ match: MatchRow }>) {
       </h2>
       <div className="flex flex-col gap-4 px-4 py-4">
         <ChangesSince match={match} />
-        <Comparison match={match} />
+        <Comparison match={match} category={category} />
         <Evidence match={match} />
       </div>
       <div className="border-t bg-muted/30 px-4 py-3">

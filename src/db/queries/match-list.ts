@@ -3,9 +3,11 @@ import { basisKeyOf, decisionBasisOf, type DecisionBasis } from '@/core/match/ou
 import { evidenceOf } from '@/core/match/rules'
 import type { EvidenceSide, MatchRule } from '@/core/match/types'
 import type { Verdict } from '@/core/match/verdict'
+import type { ProfileId } from '@/core/profiles/types'
 import type { Executor } from '../connection'
 import { matchEvidenceSchema, readJsonColumn } from '../json-columns'
 import { toMatchCandidate } from '../match-candidate'
+import { pairInCategory } from './category-scope'
 import type { Match } from '../repositories/matches'
 import type { Product } from '../repositories/products'
 import { matches, priceObservations, products, retailers } from '../schema'
@@ -20,8 +22,12 @@ import { matches, priceObservations, products, retailers } from '../schema'
 export const MATCH_VIEWS = ['queue', 'audit', 'all'] as const
 export type MatchView = (typeof MATCH_VIEWS)[number]
 
-/** `inForceOnly` leaves out pairs that no longer stand (superseded): for showing what a product is paired with now. */
-export type MatchFilters = Readonly<{ view: MatchView; matchId?: number; productId?: number; inForceOnly?: boolean }>
+/**
+ * `inForceOnly` leaves out pairs that no longer stand (superseded): for showing what a product is paired with now.
+ * `categoryId` keeps to the pairs whose product of ours belongs to that root category, in the counts as in the list.
+ * A list narrowed to one pair or one product shows it whatever its category: the address names it outright.
+ */
+export type MatchFilters = Readonly<{ view: MatchView; matchId?: number; productId?: number; inForceOnly?: boolean; categoryId?: number }>
 
 export type MatchSide = Readonly<{
   productId: number
@@ -31,6 +37,8 @@ export type MatchSide = Readonly<{
   url: string
   isSimulated: boolean
   isDelisted: boolean
+  /** The profile that read the product, which says what its three keys mean. */
+  profile: ProfileId
   /** The attributes as they are now, which may differ from what the stored evidence recorded. */
   values: EvidenceSide
   /** The newest price, when one is shown. */
@@ -113,17 +121,21 @@ function loadProducts(executor: Executor, ids: readonly number[]): ReadonlyMap<n
   return new Map(rows.map((row) => [row.product.id, { product: row.product, retailerName: row.retailerName, priceCents: row.priceStatus === 'ok' ? row.priceCents : null }]))
 }
 
-const toSide = ({ product, retailerName, priceCents }: ProductInfo): MatchSide => ({
-  productId: product.id,
-  title: product.title,
-  retailerName,
-  externalId: product.externalId,
-  url: product.url,
-  isSimulated: product.isSimulated,
-  isDelisted: product.status === 'delisted',
-  values: evidenceOf(toMatchCandidate(product)),
-  priceCents,
-})
+function toSide({ product, retailerName, priceCents }: ProductInfo): MatchSide {
+  const candidate = toMatchCandidate(product)
+  return {
+    productId: product.id,
+    title: product.title,
+    retailerName,
+    externalId: product.externalId,
+    url: product.url,
+    isSimulated: product.isSimulated,
+    isDelisted: product.status === 'delisted',
+    profile: candidate.profile ?? 'batteries',
+    values: evidenceOf(candidate),
+    priceCents,
+  }
+}
 
 function changesOf(side: BasisChange['side'], was: DecisionBasis, now: DecisionBasis): readonly BasisChange[] {
   const fields = ['brand', 'size', 'chemistry', 'pack_count', 'product_line'] as const
@@ -158,7 +170,9 @@ function toRow(match: Match, source: MatchSide, target: MatchSide): MatchRow {
 }
 
 export function loadMatchList(executor: Executor, filters: MatchFilters, limit: number): MatchList {
-  const condition = conditionsOf(filters)
+  const category = filters.categoryId === undefined ? undefined : pairInCategory(executor, filters.categoryId)
+  const isNarrowed = filters.matchId !== undefined || filters.productId !== undefined
+  const condition = and(conditionsOf(filters), isNarrowed ? undefined : category)
   const found = executor
     .select()
     .from(matches)
@@ -176,11 +190,15 @@ export function loadMatchList(executor: Executor, filters: MatchFilters, limit: 
     .select({ id: matches.id })
     .from(matches)
     .innerJoin(products, or(eq(products.id, matches.sourceProductId), eq(products.id, matches.targetProductId)))
-    .where(eq(products.isSimulated, true))
+    .where(and(eq(products.isSimulated, true), category))
     .limit(1)
     .get()
   return {
-    counts: { queue: countWhere(executor, VIEW_CONDITIONS.queue), audit: countWhere(executor, VIEW_CONDITIONS.audit), all: countWhere(executor, undefined) },
+    counts: {
+      queue: countWhere(executor, and(VIEW_CONDITIONS.queue, category)),
+      audit: countWhere(executor, and(VIEW_CONDITIONS.audit, category)),
+      all: countWhere(executor, category),
+    },
     matching: countWhere(executor, condition),
     rows,
     hasSimulated: simulated !== undefined,
