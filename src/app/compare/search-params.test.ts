@@ -24,4 +24,13 @@ describe('compare page address', () => {
     const query = Object.fromEntries(new URL(compareHref(view), 'http://localhost').searchParams)
     expect(parseCompareView(query)).toEqual(view)
   })
+
+  it('reads a size group and a row to draw, and drops ones that do not validate', () => {
+    expect(parseCompareView({ size: 'AA', row: '12' })).toMatchObject({ size: 'AA', rowId: 12 })
+    expect(parseCompareView({ size: 'Coin and button' })).toMatchObject({ size: 'Coin and button' })
+    const dropped = parseCompareView({ size: 'XL', row: '-1' })
+    expect('size' in dropped).toBe(false)
+    expect('rowId' in dropped).toBe(false)
+    expect(compareHref({ view: 'compared', size: 'Coin and button', rowId: 7 })).toBe('/compare?view=compared&size=Coin+and+button&row=7')
+  })
 })

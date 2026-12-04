@@ -31,7 +31,7 @@ function SortableHead({ label, sort, view, isSimulated = false, isNumeric = fals
       <Link
         href={recommendationsHref({ ...view, sort, page: 1, openId: undefined })}
         scroll={false}
-        className={cn('inline-flex items-center gap-1 rounded-sm transition-colors hover:text-foreground', isCurrent && 'font-semibold text-foreground')}
+        className={cn('inline-flex items-center gap-1 rounded-sm text-navy-foreground/85 transition-colors hover:text-navy-foreground', isCurrent && 'font-bold text-navy-foreground underline underline-offset-4')}
       >
         {label}
         <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', !isCurrent && 'opacity-50')} />
@@ -41,12 +41,34 @@ function SortableHead({ label, sort, view, isSimulated = false, isNumeric = fals
   )
 }
 
+/**
+ * The direction of a change, as on the reference screens: a green arrow up for
+ * a rise, a red arrow down for a cut, a yellow bar for a hold. The words of the
+ * Action column say the same, so the mark is not read out.
+ */
+const DIRECTION: Readonly<Record<RecommendationRow['action'], Readonly<{ icon: typeof ArrowDown; className: string }>>> = {
+  increase: { icon: ArrowUp, className: 'text-success' },
+  decrease: { icon: ArrowDown, className: 'text-danger' },
+  hold: { icon: Minus, className: 'text-warm' },
+}
+
+/** Our current price, tinted by what the strategy does to it: green for a rise, blue for a cut, grey for a hold. */
+const CURRENT_TINT: Readonly<Record<RecommendationRow['action'], string>> = {
+  increase: 'bg-success-bg text-success-text',
+  decrease: 'bg-us-soft text-us-soft-foreground',
+  hold: 'bg-muted/70',
+}
+
 function Recommended({ row }: Readonly<{ row: RecommendationRow }>) {
   if (row.recommendedPriceCents === null) return <Td className={numericClass} />
   const change = row.currentPriceCents === null ? null : row.recommendedPriceCents - row.currentPriceCents
+  const { icon: Icon, className } = DIRECTION[row.action]
   return (
     <Td className={cn(numericClass, 'font-semibold')}>
-      {moneyText(row.recommendedPriceCents)}
+      <span className="inline-flex items-center gap-1.5">
+        <Icon aria-hidden="true" strokeWidth={3} className={cn('size-4', className)} />
+        {moneyText(row.recommendedPriceCents)}
+      </span>
       {change === null || change === 0 ? null : <span className="block text-xs font-normal text-muted-foreground">{signedMoneyText(change)}</span>}
     </Td>
   )
@@ -151,7 +173,7 @@ export function RecommendationTable({ rows, view, openId }: TableProps) {
           {rows.map((row) => (
             <tr key={row.id} className={rowClass} aria-current={row.id === openId ? 'true' : undefined}>
               <ProductCell row={row} view={view} />
-              <Td className={numericClass}>{row.currentPriceCents === null ? '' : moneyText(row.currentPriceCents)}</Td>
+              <Td className={cn(numericClass, row.currentPriceCents === null ? '' : CURRENT_TINT[row.action])}>{row.currentPriceCents === null ? '' : moneyText(row.currentPriceCents)}</Td>
               <Td className={numericClass}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</Td>
               <Recommended row={row} />
               <Action row={row} />

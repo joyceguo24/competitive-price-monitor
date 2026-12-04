@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Equal, Minus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartBarBig, Equal, Minus } from 'lucide-react'
 import Link from 'next/link'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { numericClass, RowHeader, rowClass, TableFrame, tableClass, Td, Th, theadClass } from '@/components/ui/data-table'
@@ -9,7 +9,9 @@ import { SimulatedBadge } from '../_pricing/simulated'
 import { MATCH_TYPE_LABELS } from '../matches/labels'
 import { matchesHref } from '../matches/search-params'
 import { PRODUCT_DETAIL_ID, productsHref } from '../products/search-params'
+import { shadePair } from './heat'
 import { COMPARISON_FLAG_LABELS, exclusionText, packText, POSITION_LABELS } from './labels'
+import { PRICE_SPREAD_ID } from './price-spread'
 
 const productHref = (productId: number): string => `${productsHref({}, productId)}#${PRODUCT_DETAIL_ID}`
 const TITLE = 'line-clamp-2 font-medium text-foreground underline-offset-4 hover:underline'
@@ -22,7 +24,7 @@ const POSITIONS: Readonly<Record<ComparisonRow['position'], Readonly<{ tone: Bad
   not_comparable: { tone: 'neutral', icon: Minus, gap: 'text-muted-foreground' },
 }
 
-function OurProduct({ row }: Readonly<{ row: ComparisonRow }>) {
+function OurProduct({ row, spreadHref }: Readonly<{ row: ComparisonRow; spreadHref: string | null }>) {
   return (
     <RowHeader className="min-w-56">
       <Link href={productHref(row.product.id)} className={TITLE} title={row.product.title}>
@@ -31,6 +33,13 @@ function OurProduct({ row }: Readonly<{ row: ComparisonRow }>) {
       {row.product.isSimulated ? <SimulatedBadge className="ml-0 mt-1" /> : null}
       <span className={META}>
         Item {row.product.externalId} · {packText(row.product.packCount)}
+        {spreadHref === null ? null : (
+          <Link href={spreadHref} className="ml-2 inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
+            <ChartBarBig aria-hidden="true" className="size-3.5" />
+            Price spread
+            <span className="sr-only"> of {row.product.title}</span>
+          </Link>
+        )}
       </span>
     </RowHeader>
   )
@@ -107,7 +116,20 @@ function Standing({ row }: Readonly<{ row: ComparisonRow }>) {
   )
 }
 
-export function ComparisonTable({ rows }: Readonly<{ rows: readonly ComparisonRow[] }>) {
+type TableProps = Readonly<{
+  rows: readonly ComparisonRow[]
+  /** The comparison whose price spread is open, outlined in the table. */
+  currentId?: number
+  /** Where a row's price spread is drawn; left out, rows offer none. */
+  spreadHrefOf?: (row: ComparisonRow) => string
+}>
+
+/**
+ * Every product of the run, our price beside the competitor's for our pack
+ * size. In a counted row the higher of those two prices is shaded deep blue
+ * and the lower pale blue, as in the reference screens' price matrix.
+ */
+export function ComparisonTable({ rows, currentId, spreadHrefOf }: TableProps) {
   return (
     <TableFrame scrollable>
       <table className={tableClass}>
@@ -132,17 +154,21 @@ export function ComparisonTable({ rows }: Readonly<{ rows: readonly ComparisonRo
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className={rowClass}>
-              <OurProduct row={row} />
-              <TheirProduct row={row} />
-              <Td className={numericClass}>{row.selfPriceCents === null ? '' : moneyText(row.selfPriceCents)}</Td>
-              <TheirPrice row={row} />
-              <Td className={cn(numericClass, 'font-medium')}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</Td>
-              <Gap row={row} />
-              <Standing row={row} />
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const shade = row.exclusionReason === null ? shadePair(row.selfPriceCents, row.competitorEquivPriceCents) : shadePair(null, null)
+            const hasSpread = spreadHrefOf !== undefined && row.match !== null
+            return (
+              <tr key={row.id} className={cn(rowClass, 'aria-[current=true]:outline-2 aria-[current=true]:-outline-offset-2 aria-[current=true]:outline-us')} aria-current={row.id === currentId || undefined}>
+                <OurProduct row={row} spreadHref={hasSpread ? `${spreadHrefOf(row)}#${PRICE_SPREAD_ID}` : null} />
+                <TheirProduct row={row} />
+                <Td className={cn(numericClass, shade.left)}>{row.selfPriceCents === null ? '' : moneyText(row.selfPriceCents)}</Td>
+                <TheirPrice row={row} />
+                <Td className={cn(numericClass, 'font-medium', shade.right)}>{row.competitorEquivPriceCents === null ? '' : moneyText(row.competitorEquivPriceCents)}</Td>
+                <Gap row={row} />
+                <Standing row={row} />
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </TableFrame>

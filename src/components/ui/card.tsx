@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /** The surface every panel of the dashboard sits on. */
-export const cardClass = 'rounded-xl border bg-card text-card-foreground shadow-xs'
+export const cardClass = 'rounded-xl border border-border/70 bg-card text-card-foreground shadow-card'
 
 type Surface = 'div' | 'section' | 'article'
 

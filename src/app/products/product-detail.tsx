@@ -10,12 +10,19 @@ import type { ProductDetail, ProductFilters } from '@/db/queries/product-list'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { SimulatedBadge } from '../_pricing/simulated'
 import { AVAILABILITY_LABELS, moneyText, priceText } from './labels'
+import { PriceTrend } from './price-trend'
 import { ProductAttributesTable } from './product-attributes'
 import { productFacts } from './product-facts'
 import { ProductMatches } from './product-matches'
 import { PRODUCT_DETAIL_ID, productsHref } from './search-params'
 
 const PAGE_KIND_LABELS = { listing: 'Search result', detail: 'Product call' } as const
+
+/** Where a reading came from: a price sheet, the retailer's own product page, or the data API's search or product call. */
+const sourceOf = (product: ProductDetail, pageKind: keyof typeof PAGE_KIND_LABELS): string => {
+  if (product.isHandEntered) return 'Price sheet'
+  return product.isFromOwnSite ? 'Product page' : PAGE_KIND_LABELS[pageKind]
+}
 
 function Facts({ product }: Readonly<{ product: ProductDetail }>) {
   return (
@@ -62,7 +69,7 @@ function History({ product }: Readonly<{ product: ProductDetail }>) {
               </td>
               <td className={`${CELL} text-right tabular-nums`}>{row.regularPriceCents === null ? '' : moneyText(row.regularPriceCents)}</td>
               <td className={CELL}>{AVAILABILITY_LABELS[row.availability]}</td>
-              <td className="py-2 align-top text-muted-foreground">{product.isHandEntered ? 'Price sheet' : PAGE_KIND_LABELS[row.pageKind]}</td>
+              <td className="py-2 align-top text-muted-foreground">{sourceOf(product, row.pageKind)}</td>
             </tr>
           ))}
         </tbody>
@@ -110,7 +117,10 @@ export function ProductDetailPanel({ product, filters, matches }: DetailProps) {
           <ProductAttributesTable product={product} />
         </PanelSection>
         <PanelSection title="Price observations, newest first">
-          <History product={product} />
+          <div className="flex flex-col gap-3">
+            <PriceTrend product={product} />
+            <History product={product} />
+          </div>
         </PanelSection>
         <PanelSection title="Matches">
           <ProductMatches productId={product.id} matches={matches} />

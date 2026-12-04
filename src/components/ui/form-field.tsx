@@ -13,10 +13,10 @@ type FieldProps = Readonly<{ label: ReactNode; children: ReactNode; className?: 
 /** A label wrapped around its control, so a click on the words reaches the control and the two are one target. */
 export function Field({ label, children, className, hint }: FieldProps) {
   return (
-    <label className={cn('flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground', className)}>
+    <label className={cn('flex min-w-0 flex-col gap-1.5 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase', className)}>
       {label}
       {children}
-      {hint === undefined ? null : <span className="font-normal">{hint}</span>}
+      {hint === undefined ? null : <span className="font-normal tracking-normal normal-case">{hint}</span>}
     </label>
   )
 }

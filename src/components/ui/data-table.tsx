@@ -18,7 +18,7 @@ export function TableFrame({ children, className, scrollable = false }: FramePro
   return (
     <div
       className={cn(
-        'overflow-x-auto overscroll-x-contain rounded-xl border bg-card shadow-xs',
+        'overflow-x-auto overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-card',
         // No scroll containment downwards: at the end of the table the page carries on scrolling to the pages below it.
         scrollable && 'md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto',
         className,
@@ -31,13 +31,13 @@ export function TableFrame({ children, className, scrollable = false }: FramePro
 
 export const tableClass = 'w-full border-collapse text-left text-sm'
 
-/** Column headings stick to the top of a scrolling frame. */
-export const theadClass = 'sticky top-0 z-10 bg-card/95 text-xs text-muted-foreground backdrop-blur-sm [&_th]:shadow-[inset_0_-1px_0_var(--border)]'
+/** Column headings stick to the top of a scrolling frame: white capitals on navy. */
+export const theadClass = 'sticky top-0 z-10 bg-navy text-[0.6875rem] tracking-wider text-navy-foreground uppercase'
 
 const EDGE = 'first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5'
 
 export function Th({ className, ...props }: ComponentProps<'th'>) {
-  return <th className={cn('h-10 px-3 align-bottom pb-2.5 font-medium whitespace-nowrap', EDGE, className)} {...props} />
+  return <th className={cn('h-10 px-3 align-middle font-semibold whitespace-nowrap', EDGE, className)} {...props} />
 }
 
 export function Td({ className, ...props }: ComponentProps<'td'>) {

@@ -45,7 +45,7 @@ function NavList({ pathname, onNavigate }: NavListProps) {
                       'group/nav relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors',
                       // The current page is marked by weight and a bar as well as by colour.
                       isActive
-                        ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary'
+                        ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-xs before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-navy'
                         : 'font-medium text-sidebar-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >

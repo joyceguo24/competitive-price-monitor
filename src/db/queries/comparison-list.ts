@@ -25,7 +25,8 @@ export type ComparisonView = (typeof COMPARISON_VIEWS)[number]
 export const COMPARISON_SORTS = ['gap_desc', 'gap_asc', 'title'] as const
 export type ComparisonSort = (typeof COMPARISON_SORTS)[number]
 
-export type ComparisonFilters = Readonly<{ runId: number; view: ComparisonView; sort: ComparisonSort; page: number }>
+/** `sizes`: only our products of these normalized sizes; left out, every size. */
+export type ComparisonFilters = Readonly<{ runId: number; view: ComparisonView; sort: ComparisonSort; page: number; sizes?: readonly string[] }>
 
 export type ComparedProduct = Readonly<{ id: number; title: string; externalId: string; url: string; packCount: number | null; isSimulated: boolean }>
 
@@ -174,14 +175,20 @@ function toRow(row: JoinedRow, selfMode: string): ComparisonRow {
 
 /** How our own prices arrive: a hand-entered sheet carries dates, a data API carries moments. */
 function selfModeOf(executor: Executor): string {
-  return executor.select({ mode: retailers.acquireMode }).from(retailers).where(eq(retailers.role, 'self')).get()?.mode ?? 'import'
+  return executor.select({ mode: retailers.acquireMode }).from(retailers).where(and(eq(retailers.role, 'self'), eq(retailers.isActive, true))).orderBy(asc(retailers.id)).get()?.mode ?? 'import'
 }
 
-function countsOf(executor: Executor, runId: number): Readonly<Record<ComparisonView, number>> {
+/** Our product's normalized size, read from its attributes. Guarded: json_extract raises on text that is not JSON. */
+const productSize = sql<string | null>`case when json_valid(${products.attributes}) then json_extract(${products.attributes}, '$.size.value') end`
+
+const sizeCondition = (sizes: readonly string[] | undefined): SQL | undefined => (sizes === undefined ? undefined : inArray(productSize, [...sizes]))
+
+function countsOf(executor: Executor, runId: number, sizes: readonly string[] | undefined): Readonly<Record<ComparisonView, number>> {
   const groups = executor
     .select({ position: comparisons.position, exclusionReason: comparisons.exclusionReason, count: sql<number>`count(*)` })
     .from(comparisons)
-    .where(eq(comparisons.pipelineRunId, runId))
+    .innerJoin(products, eq(products.id, comparisons.sourceProductId))
+    .where(and(eq(comparisons.pipelineRunId, runId), sizeCondition(sizes)))
     .groupBy(comparisons.position, comparisons.exclusionReason)
     .all()
   const total = (test: (group: (typeof groups)[number]) => boolean): number => groups.filter(test).reduce((sum, group) => sum + group.count, 0)
@@ -198,11 +205,11 @@ function countsOf(executor: Executor, runId: number): Readonly<Record<Comparison
 }
 
 export function loadComparisonList(executor: Executor, filters: ComparisonFilters, pageSize: number): ComparisonList {
-  const counts = countsOf(executor, filters.runId)
+  const counts = countsOf(executor, filters.runId, filters.sizes)
   const matching = counts[filters.view]
   const pageCount = Math.max(1, Math.ceil(matching / pageSize))
   const page = Math.min(Math.max(1, filters.page), pageCount)
-  const condition = and(eq(comparisons.pipelineRunId, filters.runId), VIEW_CONDITIONS[filters.view])
+  const condition = and(eq(comparisons.pipelineRunId, filters.runId), VIEW_CONDITIONS[filters.view], sizeCondition(filters.sizes))
   const selfMode = selfModeOf(executor)
   const rows = selectJoined(executor, condition, SORT_ORDER[filters.sort], pageSize, (page - 1) * pageSize).map((row) => toRow(row, selfMode))
   return { counts, matching, page, pageCount, rows }
