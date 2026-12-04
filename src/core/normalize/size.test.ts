@@ -158,6 +158,11 @@ describe('sizes Fleet Farm names (normalizer version 6)', () => {
     expect(findSizes(title).sizes).toEqual(sizes)
   })
 
+  it('reads 21/23 as a size only standing alone, not inside a date or a run of fractions', () => {
+    expect(findSizes('Wireless Doorbell Kit, Lithium Battery Included, 11/21/23 Edition').sizes).toEqual([])
+    expect(findSizes('21/23/25 Alkaline Battery Assortment').sizes).toEqual([])
+  })
+
   it('reads a watch-cell number only on a silver oxide, button or watch cell', () => {
     expect(findSizes('377 Piece Socket Set').sizes).toEqual([])
     expect(findSizes('Model 392 Flashlight').sizes).toEqual([])

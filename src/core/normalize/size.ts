@@ -81,8 +81,8 @@ const SIZE_RULES: readonly SizeRule[] = [
   rule(String.raw`(?<![a-z0-9.-])(?:357|303)(?![a-z0-9.-])`, 'SR44', /silver oxide|button/),
   rule(String.raw`${START}sr(621|626|521|1130|41)(?:sw|w)?${END}`, (match) => iecWatchCell(match[1] ?? '')),
   rule(String.raw`(?<![a-z0-9.-])(${WATCH_NUMBERS})(?![a-z0-9.-])`, (match) => watchCell(match[1] ?? ''), /silver oxide|button|watch/),
-  // MN21 is Duracell's 23A, sold as "MN 21/23" too.
-  rule(String.raw`${START}(?:a23|23a|mn\s?21(?:/23)?|21/23)${END}`, '23A'),
+  // MN21 is Duracell's 23A, sold as "MN 21/23" too. A bare 21/23 counts only standing alone, not in 11/21/23.
+  rule(String.raw`${START}(?:a23|23a|mn\s?21(?:/23)?|(?<!/)21/23(?!/))${END}`, '23A'),
   rule(String.raw`${START}9[- ]?v(?:olts?)?${END}`, '9V'),
   rule(String.raw`${START}(?:size\s+)?(?:${HEARING_AID_NUMBERS})${END}`, 'other', /hearing aid|zinc[- ]air/),
   rule(String.raw`${START}double[- ]a${PLURAL}${END}`, 'AA'),
