@@ -10,6 +10,37 @@ A local tool that compares our battery prices with The Home Depot's and recommen
 
 ## Status
 
+**4 December 2026: the second run on real prices, the normalizer's gaps filled, and the pairs reviewed.** Run 2 was started from the command line at 09:51 and took 18 minutes:
+
+- **Fleet Farm:** 151 requests (robots.txt and the 150 product pages; the sitemap read on 3 December was used again), one every 5 seconds, none refused, none failed. None of its 127 prices moved since 3 December.
+- **Home Depot:** 44 SerpApi calls (19 search pages, 25 product calls), all answered for store 4928: 449 products, 151 of them batteries we compare. 9 prices moved since 3 December (6 up, 3 down), 3 of them on batteries we compare. 102 of the 151 still wait for their product call, at 25 a run.
+- **Normalizer version 6** reads the names Fleet Farm's titles use: CR1216; the silver oxide watch cells 364, 377, 379, 389 and 392 (as SR621, SR626, SR521, SR1130 and SR41); DL123A (a CR123A); MN 21/23 (a 23A); a C, D or N with a maker or a voltage before "batteries"; Energizer models E96, E90 and L522; Duracell Rechargeable as a NiMH line; and four more brands. 138 of Fleet Farm's 140 batteries now have every attribute (123 before). The two left are pages with no product data whose titles name no chemistry: nothing is guessed. Fleet Farm's 150 titles are in the golden file.
+- **Matching:** 624 pairs. 131 waited for a person: 96 the rules could not settle (the adjudicator is not connected, so it spent nothing) and 35 with an assumed pack count. One pair the review would have approved as the same item was settled by the run: a product call gave Home Depot's barcode, and it is Fleet Farm's.
+
+**The review is Claude's, at the owner's request** ("review the pairs"). Each of the 130 decided pairs carries a note saying so, with the reason; any of them can be decided again on the Matches page. 1 pair waits for a person.
+
+- **Approved, 83:** 2 as the same item, 68 as the same line in another pack size or under another model number, 13 as comparable products of another brand (their assumed single cell checked first).
+- **Same item only where an identifier proves it.** Home Depot gives some Duracell coin cells' barcodes as their model number, less the check digit, and two of them are Fleet Farm's barcodes. Two packs of one line under different model numbers are approved as another pack size, never as the same item: an approved same-item pair counts as certain and can move a price.
+- **Rayovac:** every pack either retailer titles High Energy carries a model of the 813, 814, 815, 824 or A1604 series, and every Fusion model ends `FUS`. Fleet Farm's plainly titled Rayovac packs carry High Energy models, so they are paired with Home Depot's High Energy packs and not with Fusion (11 rejected). Three Fleet Farm pages with no product data are taken as High Energy too: Fleet Farm lists no Fusion.
+- **Energizer coin cells:** Home Depot sells the plain 2032, 2025 and 2016 packs (`…BP…`) beside ones with Ultimate Child Shield (`…VBP…`, $1 to $2 dearer, as found on 26 November). Fleet Farm's are the plain ones: 11 rejected.
+- **Pack counts read wrongly, 22 rejected until they read right.** 4 Fleet Farm pages (Energizer MAX C, D and 9V, Ultimate Lithium AAA) sell several pack sizes under one title at a price range and were read as single cells (19 pairs). Fleet Farm's Duracell DL123A is a 2-pack read as one cell: its barcode is Duracell's DL123AB2PK (3 pairs). A pair rejected for this comes back for review on its own once the pack count changes.
+- **Not shown to be the same line, 3 rejected:** Fleet Farm's ACDelco 12-packs (98xxx models, no line named) and Home Depot's ACDelco packs (AC models).
+- **Waiting:** Fleet Farm's Energizer 2450 1-pack against Home Depot's 2-pack `E302293600`, a new listing whose model number does not say whether it is the plain or the shielded cell. Its product call, due in a later run, will say.
+
+Run 2 was then compared again without a call (`npm run pipeline:recompare -- 2`). Costs are still simulated.
+
+| Run 2 | As collected | After the review |
+|---|---|---|
+| Compared with Home Depot | 44 of 140 (31%), 30 the same item | 63 of 140 (45%), 32 the same item |
+| Cheaper / dearer | 25 / 19 | 40 / 22, and 1 level |
+| Price index | 92.6; 88.1 on the same item | 90.4; 88.0 on the same item |
+| Match | 9 cuts, 18 rises, 113 holds: +$278.89 a week | 9 cuts, 20 rises, 111 holds: +$326.71 a week |
+| Beat by 5% | 9 cuts, 16 rises, 115 holds: +$153.50 a week | 9 cuts, 18 rises, 113 holds: +$195.02 a week |
+
+The 2 more rises under each strategy rest on the 2 pairs approved as the same item.
+
+What the review suggests for the code, not done yet: read a pack count from a maker's model number where the title gives none (`E93BP-2`, `DL1232PK`), and give a page priced as a range no single pack count; read Home Depot's Duracell model numbers as barcodes, so rule R1 finds the same item; read Rayovac's line from its model series. Each would settle pairs a person now decides. Exit criterion 3 (a person's audit of the matches) stays open: these decisions are Claude's.
+
 **3–4 December 2026: Fleet Farm in Lowe's seat (decision 21), and the first run on real prices on both sides.** A fresh database (`data/pricing.db`) holds Fleet Farm as ours and Home Depot store 4928 (East Appleton, WI). Its run 1, started from the command line on the evening of 3 December, took 22 minutes:
 
 - **Fleet Farm:** 182 requests (robots.txt, the sitemap's index and 30 files, 150 product pages), one every 6 seconds, none refused, none failed. 150 products: 127 with a price, 4 sold in several variants at a price range, 19 whose pages carry no product data (not sold online). 140 are batteries we compare; 123 of them have every attribute, so the normalize step ends "Done, with gaps" (watch-battery codes, a size such as N or AAAA beside a brand, and rechargeable cells whose chemistry the name does not state stay incomplete: nothing is guessed).
@@ -18,7 +49,7 @@ A local tool that compares our battery prices with The Home Depot's and recommen
 - **Compared:** 42 of our 140 products are compared with Home Depot (30%), 28 with the same item. We are cheaper on 23 and dearer on 19. The price index is **93.2**, and **88.4 on the same-item rows alone**: Fleet Farm's online prices sit below Home Depot's in-store prices in Appleton.
 - **Recommended** (costs still simulated): under Match, 9 cuts, 17 rises and 114 holds, for a simulated weekly margin of +$272.99; under Beat by 5%, 9 cuts, 15 rises and 116 holds, +$152.50. 67 holds under each rest on a match that is not the same item.
 
-Exit criterion 3 (a person's audit of the matches) is still open: 129 pairs wait for review, and the golden set has not been drawn in this database. The rest of this section describes the database of 22 November to 3 December, with made-up Lowe's prices, now kept in `data/archive/`.
+Exit criterion 3 (a person's audit of the matches) is still open: 129 pairs waited for review after run 1 (reviewed after run 2, above), and the golden set has not been drawn in this database. The rest of this section describes the database of 22 November to 3 December, with made-up Lowe's prices, now kept in `data/archive/`.
 
 Build steps P0.1 (foundation), P0.2 (dashboard and job runner), P0.3 (collecting Home Depot prices), P0.4 (importing the Lowe's price sheet), P0.5 (normalizing products), P0.6 (matching products), P0.7 (costs, comparing prices, recommending changes) and P0.8 (a second run, and hardening) are built: that is every step of Phase 0. The dashboard has all seven pages, a pipeline run can be started, watched and cancelled, the Products page lists what was collected from both retailers, and each run has a page that shows what its jobs did. The first real Home Depot run (24 November 2026) made 45 calls, all answered for store 6891, and wrote 455 products and 480 price observations.
 
