@@ -2,6 +2,7 @@
   "name": "pricing-agent",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "tsx scripts/dev.ts",
     "dev:web": "next dev --hostname 127.0.0.1",
