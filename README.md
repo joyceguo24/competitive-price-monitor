@@ -62,11 +62,96 @@ Only a same-item match moves a price. A Claude-based **adjudicator** for R5 pair
 
 ## Screenshots
 
-| Pipeline | Matches |
-|---|---|
-| ![The Pipeline page: run status, latest results and the five steps](docs/images/pipeline.png) | ![The Matches page: two products side by side, with the attributes that differ marked](docs/images/matches.png) |
-| **Recommendations** | **Compare** |
-| ![The Recommendations page: cuts, rises and holds under each strategy](docs/images/recommendations.png) | ![The Compare page](docs/images/compare.png) |
+All screenshots show real prices collected on 4 December 2026. Costs and weekly sales are simulated and marked as such on every page.
+
+### Pipeline and categories
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/pipeline.png" alt="The Pipeline page" width="100%">
+      <br><sub><b>Pipeline.</b> Start a run, follow its five steps, and see the latest price index, win rate, price changes and pairs waiting for review.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/categories.png" alt="The Categories page" width="100%">
+      <br><sub><b>Categories.</b> Who is compared with whom, where each retailer's prices come from, and which categories each run collects, in order.</sub>
+    </td>
+  </tr>
+</table>
+
+### Products
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/products.png" alt="The Products page" width="100%">
+      <br><sub><b>Product catalogue.</b> Every product from both retailers, searchable by title, item, model or brand, with its latest price and stock.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/product-detail.png" alt="A product opened beside the list" width="100%">
+      <br><sub><b>Product detail.</b> Each normalized attribute (size, chemistry, pack count…), with where it was read from and any source that disagreed.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/images/product-history.png" alt="A product's price history and matches" width="70%">
+    </td>
+    <td width="50%" valign="top">
+      <sub><b>Price history and matches.</b> Further down the same panel: every price reading with its source, and each Home Depot product it was paired with, by what kind of match and whether a rule or a person accepted it.</sub>
+    </td>
+  </tr>
+</table>
+
+### Matches
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/matches.png" alt="A pair waiting for review" width="100%">
+      <br><sub><b>Review queue.</b> A pair the rules could not settle, side by side, with the attributes that differ marked and the reason it needs a person.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/matches-settled.png" alt="A pair accepted by rule" width="100%">
+      <br><sub><b>Settled without a person.</b> A same-item pair accepted by rule (brand and model number agree), shown so a person can check how often the rules are right.</sub>
+    </td>
+  </tr>
+</table>
+
+### Compare
+
+<img src="docs/images/compare-by-size.png" alt="Price per cell by size, as a matrix and as bars" width="100%">
+<sub><b>Price per cell, by size.</b> Fleet Farm against The Home Depot for each battery size, priced for our pack sizes: cheaper across every size, by the most on coin cells and specialty sizes.</sub>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/compare-items.png" alt="Item-level price comparison, dearest first" width="100%">
+      <br><sub><b>Item by item.</b> Each of our products beside its match, the competitor's price scaled to our pack, the gap, and whether it counts. Comparable products of another brand are shown but never counted.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/compare-cheaper.png" alt="Products where we are cheaper" width="100%">
+      <br><sub><b>Where we are cheaper.</b> The same table filtered by standing. Tabs split the list into compared, cheaper, at parity, dearer, shown only and not compared.</sub>
+    </td>
+  </tr>
+</table>
+
+### Recommendations
+
+<img src="docs/images/recommendations.png" alt="Recommendations under the Match and Beat by 5% strategies" width="100%">
+<sub><b>Strategies side by side.</b> Cuts, rises and holds under <i>Match</i> and <i>Beat by 5%</i>, the simulated weekly margin if every change is made, and why prices hold.</sub>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/recommendations-changes.png" alt="Recommended price changes, largest weekly effect first" width="100%">
+      <br><sub><b>Every change, explained.</b> Current and recommended price, the competitor's price for our pack, margin before and after, and each constraint that shaped the number (the 15% cap on a move, price endings).</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/recommendations-cuts.png" alt="Recommended price cuts" width="100%">
+      <br><sub><b>Cuts only.</b> The nine products where Fleet Farm is dearer on the same item. Every row can be downloaded as a CSV file.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Quick start
 
