@@ -2,13 +2,9 @@
  "search_metadata": {
   "id": "6b058a206a5e3afb7ee98b85",
   "status": "Success",
-  "json_endpoint": "https://serpapi.com/searches/KaxxUm3tdq9CGp6UMZmASPlOE8OqKfVpjmxdCzX87qA/6b058a206a5e3afb7ee98b85.json",
-  "markdown_endpoint": "https://serpapi.com/searches/KaxxUm3tdq9CGp6UMZmASPlOE8OqKfVpjmxdCzX87qA/6b058a206a5e3afb7ee98b85.md",
   "created_at": "2026-11-24 12:59:12 UTC",
   "processed_at": "2026-11-24 12:59:12 UTC",
   "home_depot_product_url": "https://www.homedepot.com/p/100232088",
-  "raw_html_file": "https://serpapi.com/searches/KaxxUm3tdq9CGp6UMZmASPlOE8OqKfVpjmxdCzX87qA/6b058a206a5e3afb7ee98b85.html",
-  "prettify_html_file": "https://serpapi.com/searches/KaxxUm3tdq9CGp6UMZmASPlOE8OqKfVpjmxdCzX87qA/6b058a206a5e3afb7ee98b85.prettify",
   "total_time_taken": 0.75
  },
  "search_parameters": {
