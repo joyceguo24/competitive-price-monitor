@@ -1,0 +1,217 @@
+{
+ "search_metadata": {
+  "status": "Success"
+ },
+ "search_parameters": {
+  "engine": "home_depot",
+  "q": "batteries",
+  "nao": "0",
+  "ps": 24,
+  "store_id": "6891",
+  "delivery_zip": "10451"
+ },
+ "search_information": {
+  "results_state": "Results for exact spelling",
+  "total_results": 3,
+  "store_id": "6891",
+  "store_name": "Bronx Terminal"
+ },
+ "products": [
+  {
+   "position": 1,
+   "product_id": "100232088",
+   "title": "MAX AA Batteries (36-Pack), Double A Alkaline Batteries",
+   "thumbnails": [
+    [
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_65.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_100.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_145.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_300.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_400.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_600.jpg",
+     "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_1000.jpg"
+    ],
+    [
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_65.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_100.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_145.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_300.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_400.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_600.jpg",
+     "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e4_1000.jpg"
+    ]
+   ],
+   "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-36-Pack-Double-A-Alkaline-Batteries-E91SBP36H/100232088",
+   "serpapi_link": "https://serpapi.com/search.json?delivery_zip=04401&engine=home_depot_product&product_id=100232088&store_id=2414",
+   "model_number": "E91SBP36H",
+   "brand": "Energizer",
+   "collection": "https://www.homedepot.com/collection/Cleaning/Energizer-Max-Collection/Family-321455987?omsid=100232088",
+   "variants": [
+    {
+     "title": "36",
+     "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-36-Pack-Double-A-Alkaline-Batteries-E91SBP36H/100232088",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/80/80b2c645-3bf9-4d8f-b154-763089ce11b1_35.jpg"
+    },
+    {
+     "title": "4",
+     "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-4-Pack-Double-A-Alkaline-Batteries-E91BP-4/205867376",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/ec/ec2d8f51-e787-406b-b7d7-a3d06b9dc1d0_35.jpg"
+    },
+    {
+     "title": "108",
+     "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-36-Pack-Double-A-Alkaline-Batteries-3-Pack-108-Count-for-Household-Use-E91SBP36H/338473092",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/85/8561bdfb-5b1e-4eff-9404-2ce6e9fcbb4f_35.jpg"
+    },
+    {
+     "title": "16",
+     "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-16-Pack-Double-A-Alkaline-Batteries-E91LP-16/308682311",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/00/00e90001-cc72-488d-a8f7-2428426c3132_35.jpg"
+    },
+    {
+     "title": "8",
+     "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-8-Pack-Double-A-Alkaline-Batteries-E91MP-8/206520631",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/20/2073b17d-3999-4d20-828c-eb7728d97f05_35.jpg"
+    }
+   ],
+   "favorite": 4143,
+   "rating": 4.7533,
+   "reviews": 16070,
+   "price": 15.87,
+   "price_was": 21.87,
+   "price_saving": 6.0,
+   "percentage_off": 27.0,
+   "price_badge": "Special-Buy",
+   "badges": [
+    "bestseller",
+    "exclusive"
+   ],
+   "delivery": {
+    "free": true,
+    "free_delivery_threshold": false
+   },
+   "pickup": {
+    "quantity": 853,
+    "store_name": "Bronx Terminal",
+    "distance": 0
+   }
+  },
+  {
+   "position": 2,
+   "product_id": "308040296",
+   "title": "Coppertop Power Boost AA Alkaline Batteries for Household Devices (24-Pack), Double A Batteries",
+   "thumbnails": [
+    [
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_65.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_100.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_145.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_300.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_400.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_600.jpg",
+     "https://images.thdstatic.com/productImages/e0536768-bccf-4787-a03a-050d3114c5a6/svn/duracell-aa-batteries-004133300057-64_1000.jpg"
+    ],
+    [
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_65.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_100.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_145.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_300.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_400.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_600.jpg",
+     "https://images.thdstatic.com/productImages/3f534d6a-c5e6-4779-8efc-b7cb056de3a3/svn/duracell-aa-batteries-004133300057-e4_1000.jpg"
+    ]
+   ],
+   "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-24-Pack-Double-A-Batteries-004133300057/308040296",
+   "serpapi_link": "https://serpapi.com/search.json?delivery_zip=04401&engine=home_depot_product&product_id=308040296&store_id=2414",
+   "model_number": "004133300057",
+   "brand": "Duracell",
+   "collection": "https://www.homedepot.com/collection/Hardware/Coppertop-Collection/Family-315987093?omsid=308040296",
+   "variants": [
+    {
+     "title": "24",
+     "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-24-Pack-Double-A-Batteries-004133300057/308040296",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/1f/1f1b3a9a-8bc2-4e1e-85d4-7b9ff684efcf_35.jpg"
+    },
+    {
+     "title": "48",
+     "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-48-Pack-Double-A-Batteries-004133304309/317140689",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/06/06111478-79b4-403b-929a-fd6378277e9d_35.jpg"
+    },
+    {
+     "title": "10",
+     "link": "https://www.homedepot.com/p/Duracell-Coppertop-Alkaline-AA-Batteries-10-Pack-Double-A-Batteries-004133304964/100351421",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/77/77edd04f-c9cd-4786-a4fd-45596f33f9e7_35.jpg"
+    },
+    {
+     "title": "6",
+     "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-6-Pack-Double-A-Batteries-004133303661/100351420",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/8d/8d9beee7-7b42-49d5-8779-8b74fbc8195f_35.jpg"
+    },
+    {
+     "title": "96",
+     "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-96-Pack-Double-A-Batteries-5018784/330506165",
+     "thumbnail": "https://images.thdstatic.com/catalog/swatchImages/35/3a/3a84d2f8-e53a-4def-a312-92e9fee8e184_35.jpg"
+    }
+   ],
+   "favorite": 267,
+   "rating": 4.7554,
+   "reviews": 10398,
+   "price": 21.87,
+   "delivery": {
+    "free": true,
+    "free_delivery_threshold": false
+   },
+   "pickup": {
+    "quantity": 250,
+    "store_name": "Bronx Terminal",
+    "distance": 0
+   }
+  },
+  {
+   "position": 3,
+   "product_id": "320744454",
+   "title": "AA Alkaline Battery (60-Pack)",
+   "thumbnails": [
+    [
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_65.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_100.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_145.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_300.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_400.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_600.jpg",
+     "https://images.thdstatic.com/productImages/e35ac834-fb4a-4ff9-a752-5379f73f39e8/svn/hdx-aa-batteries-7151-60qp-64_1000.jpg"
+    ],
+    [
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_65.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_100.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_145.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_300.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_400.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_600.jpg",
+     "https://images.thdstatic.com/productImages/b669d2db-b895-4af3-9990-9321691e6eae/svn/hdx-aa-batteries-7151-60qp-e4_1000.jpg"
+    ]
+   ],
+   "link": "https://www.homedepot.com/p/HDX-AA-Alkaline-Battery-60-Pack-7151-60QP/320744454",
+   "serpapi_link": "https://serpapi.com/search.json?delivery_zip=04401&engine=home_depot_product&product_id=320744454&store_id=2414",
+   "model_number": "7151-60QP",
+   "brand": "HDX",
+   "collection": "https://www.homedepot.com",
+   "rating": 4.5671,
+   "reviews": 1624,
+   "price": 19.87,
+   "unit": "case",
+   "badges": [
+    "exclusive"
+   ],
+   "delivery": {
+    "schedule_delivery": true
+   },
+   "pickup": {
+    "quantity": 311,
+    "store_name": "Bronx Terminal",
+    "distance": 0
+   }
+  }
+ ],
+ "pagination": {
+  "current": 1
+ }
+}

@@ -91,6 +91,8 @@ export const comparisons = sqliteTable(
     gapBps: integer('gap_bps'),
     position: text('position', { enum: COMPARISON_POSITIONS }).notNull(),
     exclusionReason: text('exclusion_reason'),
+    /** JSON: the flags, the competitor's stock and regular price, the outlier check. Null on rows written before P0.7. */
+    details: text('details'),
   },
   (table) => [
     uniqueIndex('comparisons_run_product_competitor_unique').on(
@@ -129,7 +131,7 @@ export const priceRecommendations = sqliteTable(
     pipelineRunId: integer('pipeline_run_id')
       .notNull()
       .references(() => pipelineRuns.id),
-    /** Null for a floor correction, which needs no competitor. */
+    /** The product's comparison row of the run, which names both observations and the match. Null only when the run compared nothing for the product. */
     comparisonId: integer('comparison_id').references(() => comparisons.id),
     productId: integer('product_id')
       .notNull()

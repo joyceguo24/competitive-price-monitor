@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notInArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { type StrategyParams, strategyParamsSchema } from '@/core/pricing/strategy-params'
 import type { Executor } from '../connection'
@@ -45,6 +45,18 @@ export function createStrategyConfigRepository(executor: Executor) {
         .orderBy(asc(strategyConfigs.id))
         .all()
         .map(toStrategyConfig),
+
+    /** These strategies, retired ones included: a run keeps the versions it was started with. */
+    findByIds: (ids: readonly number[]): readonly StrategyConfig[] =>
+      ids.length === 0
+        ? []
+        : executor
+            .select()
+            .from(strategyConfigs)
+            .where(inArray(strategyConfigs.id, [...ids]))
+            .orderBy(asc(strategyConfigs.id))
+            .all()
+            .map(toStrategyConfig),
 
     /** Retires every active default strategy whose name is not in the given list. Returns how many changed. */
     retireDefaultsExcept: (names: readonly string[]): number =>

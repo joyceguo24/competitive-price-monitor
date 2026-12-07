@@ -46,10 +46,13 @@ export const priceObservations = sqliteTable(
     supersededAt: integer('superseded_at'),
   },
   (table) => [
-    uniqueIndex('price_observations_snapshot_product_version_unique').on(
+    // The time is part of the key because one price sheet can hold several dates for an item.
+    // A data-API response still speaks once per product: the repository's `record` sees to that.
+    uniqueIndex('price_observations_snapshot_product_version_observed_unique').on(
       table.snapshotId,
       table.productId,
       table.extractorVersion,
+      table.observedAt,
     ),
     index('price_observations_product_observed_idx').on(table.productId, sql`${table.observedAt} desc`),
     enumCheck('price_observations_page_kind_check', table.pageKind, SNAPSHOT_KINDS),
@@ -84,7 +87,7 @@ export const llmCalls = sqliteTable(
     outputTokens: integer('output_tokens'),
     costMicrousd: integer('cost_microusd'),
     latencyMs: integer('latency_ms'),
-    /** Values are fixed when the adjudicator is built (design doc 8). */
+    /** One of `LLM_CALL_STATUSES`. Checked by the repository on the way in and out; the column itself carries no constraint. */
     status: text('status').notNull(),
     pipelineRunId: integer('pipeline_run_id').references(() => pipelineRuns.id),
     createdAt: integer('created_at').notNull(),

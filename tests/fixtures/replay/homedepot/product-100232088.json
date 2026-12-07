@@ -1,0 +1,231 @@
+{
+ "search_metadata": {
+  "id": "6b058a206a5e3afb7ee98b85",
+  "status": "Success",
+  "created_at": "2026-11-24 12:59:12 UTC",
+  "processed_at": "2026-11-24 12:59:12 UTC",
+  "home_depot_product_url": "https://www.homedepot.com/p/100232088",
+  "total_time_taken": 0.75
+ },
+ "search_parameters": {
+  "product_id": "100232088",
+  "store_id": "6891",
+  "delivery_zip": "10451",
+  "engine": "home_depot_product"
+ },
+ "search_information": {
+  "taxonomy": [
+   {
+    "title": "Electrical",
+    "link": "https://www.homedepot.com/b/Electrical/N-5yc1vZarcd"
+   },
+   {
+    "title": "Batteries",
+    "link": "https://www.homedepot.com/b/Electrical-Batteries/N-5yc1vZc28m"
+   },
+   {
+    "title": "AA Batteries",
+    "link": "https://www.homedepot.com/b/Electrical-Batteries-AA-Batteries/N-5yc1vZcbv2"
+   }
+  ]
+ },
+ "product_results": {
+  "product_id": "100232088",
+  "title": "MAX AA Batteries (36-Pack), Double A Alkaline Batteries",
+  "description": "Power the devices you love with Energizer MAX Alkaline AA Batteries. These Energizer batteries fuel the technology that helps you live, work and play, whether you need remote batteries, clock batteries, or backup batteries for your child's favorite toys and games. Energizer's #1 longest-lasting MAX, these double A batteries keep your favorite devices running longer with Enhanced Energy\u2122 - a more efficient cell design results in a longer lasting battery. With a shelf life of up to 15 years in storage, these long lasting batteries are ready to keep your devices operating when you need them most. Depend on the power of Energizer MAX AA Batteries to power your everyday electronics.",
+  "link": "https://www.homedepot.com/p/Energizer-MAX-AA-Batteries-36-Pack-Double-A-Alkaline-Batteries-E91SBP36H/100232088",
+  "upc": "039800068194",
+  "model_number": "E91SBP36H",
+  "store_sku_number": "553471",
+  "favorite": 4143,
+  "rating": 4.7533,
+  "reviews": 16070,
+  "price": 15.87,
+  "promotion": {
+   "type": "Special-Buy",
+   "save": 6.0,
+   "percentage": 27.0,
+   "original": 21.87
+  },
+  "price_per_unit": 0.44,
+  "unit": "battery",
+  "package_quantity": 36.0,
+  "highlights": [
+   "Long-lasting power for your everyday devices",
+   "Guaranteed to hold power on the shelf for 15 years",
+   "Power Seal technology prevents potential damage from leakage"
+  ],
+  "brand": {
+   "name": "Energizer",
+   "link": "https://www.homedepot.com/b/Electrical-Batteries-AA-Batteries/Energizer/N-5yc1vZcbv2Zik"
+  },
+  "images": [
+   [
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_65.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_100.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_145.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_300.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_400.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_600.jpg",
+    "https://images.thdstatic.com/productImages/2b77f4e2-1264-42d3-ad4a-fa5a47e4a26a/svn/energizer-aa-batteries-e91sbp36h-64_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_65.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_100.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_145.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_300.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_400.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_600.jpg",
+    "https://images.thdstatic.com/productImages/bb007aa3-5638-4485-bd0c-621b623b9ca7/svn/energizer-aa-batteries-e91sbp36h-e1_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_65.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_100.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_145.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_300.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_400.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_600.jpg",
+    "https://images.thdstatic.com/productImages/fba5eade-9235-47ac-b7bd-ec6ecac722a5/svn/energizer-aa-batteries-e91sbp36h-4f_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_65.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_100.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_145.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_300.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_400.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_600.jpg",
+    "https://images.thdstatic.com/productImages/8fab3bca-a903-4d4a-b81e-f79589ecb60e/svn/energizer-aa-batteries-e91sbp36h-1f_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_65.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_100.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_145.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_300.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_400.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_600.jpg",
+    "https://images.thdstatic.com/productImages/c253c677-3ccf-4967-8332-c772fd76f232/svn/energizer-aa-batteries-e91sbp36h-44_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_65.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_100.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_145.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_300.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_400.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_600.jpg",
+    "https://images.thdstatic.com/productImages/66c73ccf-84de-4825-bcd3-8a062b2cfd62/svn/energizer-aa-batteries-e91sbp36h-fa_1000.jpg"
+   ],
+   [
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_65.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_100.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_145.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_300.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_400.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_600.jpg",
+    "https://images.thdstatic.com/productImages/11e110b6-64de-4adc-8dd1-80fc34761103/svn/energizer-aa-batteries-e91sbp36h-d4_1000.jpg"
+   ]
+  ],
+  "bullets": [
+   "36 pack of Energizer MAX AA Alkaline Batteries, Double A Batteries",
+   "Energizer's #1 longest-lasting MAX AA batteries - up to 100% longer lasting vs. standard minimum average duration",
+   "The power you depend on for your AA devices, from toys and flashlights to everyday items like remotes",
+   "These Energizer AA batteries hold power for up to 15 years in storage",
+   "Energizer MAX AA batteries are designed to protect your devices against damaging leaks for up to two years after fully used",
+   "Feel confident knowing you have the long-lasting power and protection you expect from Energizer with this AA battery pack",
+   "<a href=\"https://www.homedepot.com/c/ab/types-of-batteries/9ba683603be9fa5395fab90ca66daf9\" target=\"_blank\" style=\"color:#F96302;\">Check out the HD Battery Type Guide! </a>"
+  ],
+  "info_and_guides": [
+   {
+    "title": "SDS",
+    "link": "https://images.thdstatic.com/catalog/pdfImages/34/346cbc4e-784d-4226-9e99-13a407540bfe.pdf"
+   },
+   {
+    "title": "Replacement Part List",
+    "link": "https://images.thdstatic.com/catalog/pdfImages/93/939bad9d-740a-4737-990f-9f5424ef76ad.pdf"
+   },
+   {
+    "title": "Specification",
+    "link": "https://images.thdstatic.com/catalog/pdfImages/23/23715fc6-eeb8-4efc-911a-4635bf573404.pdf"
+   }
+  ],
+  "specifications": [
+   {
+    "key": "Details",
+    "value": [
+     {
+      "name": "Battery Capacity (mAh)",
+      "value": "2779.0"
+     },
+     {
+      "name": "Battery Power Type",
+      "value": "Alkaline"
+     },
+     {
+      "name": "Battery Size",
+      "value": "AA"
+     },
+     {
+      "name": "Cell Type",
+      "value": "Alkaline"
+     },
+     {
+      "name": "Features",
+      "value": "10+ Year Shelf Life"
+     },
+     {
+      "name": "Number in Package",
+      "value": "36"
+     },
+     {
+      "name": "Returnable",
+      "value": "90-Day"
+     },
+     {
+      "name": "Use Type",
+      "value": "Clocks,Consumer Electronics,Flashlight,Household Use,Toy"
+     },
+     {
+      "name": "Voltage",
+      "value": "1.5 volt"
+     }
+    ]
+   }
+  ],
+  "minimum_order_quantity": 0,
+  "availability_type": "Available",
+  "fulfillment": {
+   "countity": 858,
+   "quantity": 858,
+   "store": "Bronx Terminal",
+   "options": [
+    {
+     "type": "Ship to Home",
+     "title": "Get it by",
+     "arrival_time": [
+      "Nov 24",
+      "Nov 24"
+     ],
+     "bottom": "Free delivery",
+     "quantity": 2009
+    },
+    {
+     "type": "Schedule delivery",
+     "title": "As soon as",
+     "arrival_time": [
+      "Tue, Nov 24"
+     ],
+     "bottom": "2.99",
+     "quantity": 2009
+    },
+    {
+     "type": "Store Pickup",
+     "title": "Pickup",
+     "arrival_time": [
+      "Today"
+     ],
+     "bottom": "FREE",
+     "quantity": 858
+    }
+   ]
+  }
+ }
+}

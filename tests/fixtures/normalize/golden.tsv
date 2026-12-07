@@ -1,0 +1,689 @@
+retailer	brand_raw	model_raw	title	scope	size	pack_count	pack_count_source	chemistry	rechargeable	product_line
+homedepot		CHBLA6V12V	6V/12V Combo Lead Acid Battery Charger	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-115	2.4-Volt NIMH 80 mAh Custom Packs Battery 7AAAHR2A	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-118	7.2-Volt NICAD 400 mAh Emergency Lighting Battery RP7300110	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-133	3.6-Volt NICAD 800 mAh Emergency Lighting Battery 026-150	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-134	8.4V NIMH 750mAh Emergency Lighting Battery MT2500	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-159	2.4-Volt NICAD 700 mAh Emergency Lighting Battery BP2-A	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-188	4.8V NIMH 1650mAh Meter Battery SE15-26	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-223	7.2V NIMH 2100mAh Custom Packs Battery 2GIG-BATT1	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-228-22	7.2V NIMH 2200mAh Emergency Lighting Battery RCHB-SHA	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-232	3.6V NIMH 1650mAh Custom Packs Battery IGT 40404100W	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-234	14.4V NICAD 2100mAh Emergency Lighting Battery BT542786	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-235	3.6-Volt NICAD 800 mAh Emergency Lighting Battery LPX70RWH	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-243	1.2-Volt NICAD 1500 mAh Emergency Lighting Battery ELB-0320	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-249	3.6-Volt NICAD 800 mAh Emergency Lighting Battery 420735-00	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-264	1.2-Volt NICAD 1500 mAh Emergency Lighting Battery ELB-1P201NB	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-270	3.6V NICAD 2500mAh Emergency Lighting Battery RCX142	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-280	9.6V NICAD 800mAh Time Clock Battery AJR-111000	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-294	2.4V NIMH 2300mAh Remote Control Battery BT1032	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-297	2.4V NIMH 2100mAh Custom Packs Battery SA00314	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-304	7.2V NIMH 1600mAh Fire Alarm Communicator Battery DSC 17-145A	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-306	9.6V NICAD 800mAh Emergency Lighting Battery BBAT0043A	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-307	6V NIMH 1600mAh Custom Packs Battery 5HR-AAC	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-334	12V NIMH 400mAh Security System Battery NPB-BATTERY/U	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-344	3-Volt Alkaline 2500 mAh Door Lock Battery T83323	device_pack	unknown	1	assumed_single	alkaline	no	
+homedepot		CUSTOM-348	4.8-Volt NICAD 350 mAh Emergency Lighting Battery AAA300	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-36	6-Volt Alkaline 2200 mAh Meter Battery 300-756	device_pack	other	1	assumed_single	alkaline	no	
+homedepot		CUSTOM-415	6V NICAD 800mAh Custom Packs Battery 45VX6VB	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-420	8.4V NIMH 2300mAh Custom Packs Battery AA-EZBATT	device_pack	AA	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-439	4.8-Volt NICAD 350 mAh Emergency Lighting Battery 48H465	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-468	1.2-Volt NIMH 1600 mAh Emergency Lighting Battery 3GV28041AB	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-470	4.8V NICAD 2400mAh Emergency Lighting Battery EL-1022	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-472	7.2V NIMH 1800mAh Medical Battery 6AA	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-473	7.2-Volt NIMH 750 mAh Medical Battery G4000	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-475	7.2V NIMH 3800mAh Fire Alarm Communicator Battery 6PHH4/3A3600-S-D22	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-476	9.6V NICAD 1000mAh Emergency Lighting Battery ELB-B008	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-480	9.6V NIMH 3600mAh Emergency Lighting Battery E5503-07E-001	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-489	3.6-Volt NICAD 2100 mAh Emergency Lighting Battery ELB-B002	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-490	4.8V NICAD 1200mAh Emergency Lighting Battery 026-193	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-509	12V NIMH 1600mAh Emergency Lighting Battery 500000014	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-514	7.2V NICAD 1000mAh Emergency Lighting Battery 026-211	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-519	4.8V NIMH 14000mAh Emergency Lighting Battery 2795-00003	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-521	6V NIMH 2700mAh Fire Alarm Communicator Battery Xti	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-523	1.2-Volt NIMH 1500 mAh Emergency Lighting Battery 93050476	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-524	7.2V NIMH 2300mAh Fire Alarm Communicator Battery ZW-BAT21A	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-535	3.6-Volt NICAD 1000 mAh Emergency Lighting Battery KRH15/51	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-547	6-Volt Alkaline 2400 mAh Bathroom Automation Battery DRY1409	device_pack	other	1	assumed_single	alkaline	no	
+homedepot		CUSTOM-563	3.6V NIMH 750mAh Emergency Lighting Battery MS-BAT1020-0	device_pack	unknown	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-575	3.6-Volt NICAD 1000 mAh Emergency Lighting Battery B2-0030	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-587	6V NICAD 1500mAh Emergency Lighting Battery ELB615N	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-597	2.4-Volt NIMH 750 mAh Emergency Lighting Battery STH-80004	device_pack	other	1	assumed_single	nimh	yes	
+homedepot		CUSTOM-77	7.2-Volt NICAD 400 mAh Emergency Lighting Battery 7300110	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		CUSTOM-79	6-Volt NICAD 800 mAh Emergency Lighting Battery 705105	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		E304553900	2016 Batteries (2 Pack), 3V Lithium Coin Batteries	in_scope	CR2016	2	title	lithium_primary	no	
+homedepot		G0719U-BAT-851-001-10001	7-Volt 3400mAh Rechargeable Battery	size_outside_vocabulary	other	1	assumed_single	unknown	yes	
+homedepot		G0720U-BAT-852-001-10001	7-Volt 2600mAh Battery for Gloves and Base Layers	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot		MAX3440515	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR TR16 A3-DST + CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot		MAX3440617	8.4V NiMH 1600mAh Replaces DE AK47 Krinkov CQB Automatic Rifle + Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot		USBAA4	AA USB Rechargeable Lithium Batteries (4-Pack)	in_scope	AA	4	title	li_ion	yes	
+homedepot	ACDelco	AC077	AAA Super Alkaline Battery, 10-Years Shelf Life with Recloseable Packaging (300-Packs)	in_scope	AAA	300	title	alkaline	no	super-alkaline
+homedepot	ACDelco	AC251	Super Alkaline AA Battery (24-Pack)	in_scope	AA	24	title	alkaline	no	super-alkaline
+homedepot	ACDelco	AC265	Super Alkaline 9-Volt Battery (12-Pack)	in_scope	9V	12	title	alkaline	no	super-alkaline
+homedepot	ACDelco	AC815	60 of AA Alkaline Batteries With Reclosable Box	in_scope	AA	60	title	alkaline	no	
+homedepot	ACDelco	AC822	9-Volt Super Alkaline Battery, 7-Years Shelf Life with Reclosable Packaging (24-Packs)	in_scope	9V	24	title	alkaline	no	super-alkaline
+homedepot	ACTIONHEAT	AH-5V-3000	5 Volt 3000mAh Rechargeable Power Bank Kit	charger	other	1	assumed_single	unknown	yes	
+homedepot	ACTIONHEAT	AH-5V-6000	5-Volt 6000 mAh Rechargeable Power Bank Kit	charger	other	1	assumed_single	unknown	yes	
+homedepot	Alpine Corporation	SLA390	2/3 AAA Ni-CD Replacement Solar Rechargeable Batteries for Solar Powered Garden Lights, Set of 4	device_pack	other	4	title	unknown	yes	
+homedepot	Coast	ZX1000	ZX1000 ZITHION-X Micro-USB Rechargeable Battery for the XP11R Flashlight	device_pack	unknown	1	assumed_single	li_ion	yes	zithion-x
+homedepot	Coast	ZX1010	ZX1010 ZITHION-X Micro-USB Rechargeable Battery for EAL26 Lantern	device_pack	unknown	1	assumed_single	li_ion	yes	zithion-x
+homedepot	Coast	ZX110	ZX110 ZITHION-X Micro-USB Rechargeable Battery for G20 Flashlight	device_pack	unknown	1	assumed_single	li_ion	yes	zithion-x
+homedepot	Coast	ZX210	ZX210 ZITHION-X Micro-USB Rechargeable Battery for HX5 Flashlight	device_pack	unknown	1	assumed_single	li_ion	yes	zithion-x
+homedepot	Coast	ZX350	Lithium Polymer Rechargeable Battery Pack for FL60R, FL75R and FL85R LED Headlamps	device_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	Coast	ZX650	ZX650 ZITHION-X Micro-USB Rechargeable Battery for PS700 Flashlight	device_pack	unknown	1	assumed_single	li_ion	yes	zithion-x
+homedepot	Coast	ZXAA	Zithion-X AA USB-C Rechargeable Lithium-Ion Batteries (4-Pack)	in_scope	AA	4	title	li_ion	yes	zithion-x
+homedepot	Coast	ZXAAA	Zithion-X AAA USB-C Rechargeable Lithium-Ion Batteries (4-Pack)	in_scope	AAA	4	title	li_ion	yes	zithion-x
+homedepot	Dorcy	41-1632	Master Cell Long-Lasting C-Cell Alkaline Manganese Battery (2-Pack)	in_scope	C	2	title	alkaline	no	
+homedepot	Duracell	004133300057	Coppertop Power Boost AA Alkaline Batteries for Household Devices (24-Pack), Double A Batteries	in_scope	AA	24	title	alkaline	no	coppertop
+homedepot	Duracell	004133300232	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (24-Pack), Triple A Batteries	in_scope	AAA	24	title	alkaline	no	coppertop
+homedepot	Duracell	004133303361	Coppertop D Alkaline Batteries for Household Devices (12-Pack)	in_scope	D	12	title	alkaline	no	coppertop
+homedepot	Duracell	004133303361	Coppertop D Alkaline Batteries for Household Devices (4-Pack)	in_scope	D	4	title	alkaline	no	coppertop
+homedepot	Duracell	004133303533	CR2032 3-Volt Lithium Coin Battery with Child Safety Features for Apple AirTag and Key Fobs (6-Pack)	in_scope	CR2032	6	title	lithium_primary	no	
+homedepot	Duracell	004133303534	CR2032 3V Lithium Battery, 2 Count Pack, Bitter Coating Helps Discourage Swallowing	in_scope	CR2032	2	title	lithium_primary	no	
+homedepot	Duracell	004133303535	CR2025 3-Volt Lithium Coin Battery with Child Safety Features for Key Fobs (2-Pack)	in_scope	CR2025	2	title	lithium_primary	no	
+homedepot	Duracell	004133303575	CR123 3-Volt High Power Lithium Battery for Flashlights, Security Devices, and Home Safety and Automation (6-Pack)	in_scope	CR123A	6	title	lithium_primary	no	
+homedepot	Duracell	004133303661	Coppertop Power Boost AA Alkaline Batteries for Household Devices (6-Pack), Double A Batteries	in_scope	AA	6	title	alkaline	no	coppertop
+homedepot	Duracell	004133303961	Duracell Coppertop 9V Battery, 2 Pack, Long-lasting Power, All-Purpose Alkaline Battery for your Devices	in_scope	9V	2	title	alkaline	no	coppertop
+homedepot	Duracell	004133304161	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (6-Pack), Triple A Batteries	in_scope	AAA	6	title	alkaline	no	coppertop
+homedepot	Duracell	004133304285	Coppertop Power Boost AA and AAA Alkaline Batteries for Household Devices (48-Pack), Triple A and Double A Batteries	multi_size	multiple	48	title	alkaline	no	coppertop
+homedepot	Duracell	004133304289	Coppertop C and D Alkaline Batteries for Household Devices (8-Pack)	multi_size	multiple	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133304304	CR2450 3-Volt Lithium Coin Battery for Key Fob, Car Remote, and Watch (2-Pack)	in_scope	CR2450	2	title	lithium_primary	no	
+homedepot	Duracell	004133304306	Coppertop C Alkaline Batteries for Household Devices (8-Pack)	in_scope	C	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133304308	Rechargeable Ion Speed 1000 NiMh Battery Charger with AA Batteries Included (8-Pack)	bundle	AA	8	title	nimh	yes	rechargeable
+homedepot	Duracell	004133304309	Coppertop Power Boost AA Alkaline Batteries for Household Devices (48-Pack), Double A Batteries	in_scope	AA	48	title	alkaline	no	coppertop
+homedepot	Duracell	004133304310	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (48-Pack), Triple A Batteries	in_scope	AAA	48	title	alkaline	no	coppertop
+homedepot	Duracell	004133304311	Coppertop 9-Volt Alkaline Batteries for Household Devices (8-Pack)	in_scope	9V	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133304652	Coppertop 9-Volt Alkaline Batteries for Household Devices (4-Pack)	in_scope	9V	4	title	alkaline	no	coppertop
+homedepot	Duracell	004133304964	Coppertop Alkaline AA Batteries (10-Pack), Double A Batteries	in_scope	AA	10	title	alkaline	no	coppertop
+homedepot	Duracell	004133305125	Coppertop D Alkaline Batteries for Household Devices (8-Pack)	in_scope	D	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133305127	Coppertop C Alkaline Batteries for Household Devices (12-Pack)	in_scope	C	12	title	alkaline	no	coppertop
+homedepot	Duracell	004133305801	Coppertop AA Battery (8-Pack)	in_scope	AA	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133305803	AAA CopperTop Alkaline Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133305810	Coppertop Alkaline AA Double A Batteries for Consumer Electronics (4-Pack)	in_scope	AA	4	title	alkaline	no	coppertop
+homedepot	Duracell	004133305811	Coppertop AAA Triple A Alkaline Battery for Consumer Electronics (4-Pack)	in_scope	AAA	4	title	alkaline	no	coppertop
+homedepot	Duracell	004133305921	Coppertop C Alkaline Battery for Consumer Electronics (8-Pack)	in_scope	C	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133305922	Coppertop D Alkaline Battery for Consumer Electronics (8-Pack)	in_scope	D	8	title	alkaline	no	coppertop
+homedepot	Duracell	004133313848	Coppertop C Alkaline Batteries for Household Devices (4-Pack)	in_scope	C	4	title	alkaline	no	coppertop
+homedepot	Duracell	004133317064	Coppertop Alkaline AAA Battery (10-Pack), Triple A Batteries	in_scope	AAA	10	title	alkaline	no	coppertop
+homedepot	Duracell	004133366129	303/357/76 1.5-Volt Silver Oxide Button Battery for Watches, Devices, and Calculators (3-Pack)	in_scope	SR44	3	title	silver_oxide	no	
+homedepot	Duracell	004133366150	Coppertop Specialty A23 Batteries for Key Fobs, Car Alarms, and GPS Trackers (2-Pack)	in_scope	23A	2	title	alkaline	no	coppertop
+homedepot	Duracell	004133366186	CR2450 3-Volt Lithium Coin Battery for Key Fob, Car Remote, and Watch (1-Pack)	in_scope	CR2450	1	title	lithium_primary	no	
+homedepot	Duracell	004133366385	CR2016 3-Volt Lithium Coin Battery with Child Safety Features for Key Fobs (2-Pack)	in_scope	CR2016	2	title	lithium_primary	no	
+homedepot	Duracell	004133366391	CR2032 3-Volt Lithium Coin Battery with Child Safety Features for Apple AirTag and Key Fobs (4-Pack)	in_scope	CR2032	4	title	lithium_primary	no	
+homedepot	Duracell	5018772	303/357/76 1.5-Volt Silver Oxide Button Battery for Watches, Devices, and Calculators (6-Pack)	in_scope	SR44	6	title	silver_oxide	no	
+homedepot	Duracell	5018773	CR2032 3-Volt Lithium Coin Battery with Child Safety Features for Apple AirTag and Key Fobs (8-Pack)	in_scope	CR2032	8	title	lithium_primary	no	
+homedepot	Duracell	5018775	CR2032 3-Volt Lithium Coin Battery with Child Safety Features for Apple AirTag and Key Fobs (12-Pack)	in_scope	CR2032	12	title	lithium_primary	no	
+homedepot	Duracell	5018776	303/357/76 1.5-Volt Silver Oxide Button Battery for Watches, Devices, and Calculators (12-Pack)	in_scope	SR44	12	title	silver_oxide	no	
+homedepot	Duracell	5018777	CR2032 3-Volt Lithium Coin Battery with Child Safety Features for Apple AirTag and Key Fobs (16-Pack)	in_scope	CR2032	16	title	lithium_primary	no	
+homedepot	Duracell	5018779	CR2025 3-Volt Lithium Coin Battery with Child Safety Features for Key Fobs (4-Pack)	in_scope	CR2025	4	title	lithium_primary	no	
+homedepot	Duracell	5018780	Coppertop 9-Volt Alkaline Batteries for Household Devices (12-Pack)	in_scope	9V	12	title	alkaline	no	coppertop
+homedepot	Duracell	5018781	CR2025 3-Volt Lithium Coin Battery with Child Safety Features for Key Fobs (8-Pack)	in_scope	CR2025	8	title	lithium_primary	no	
+homedepot	Duracell	5018782	CR2450 3-Volt Lithium Coin Battery for Key Fob, Car Remote, and Watch (4-Pack)	in_scope	CR2450	4	title	lithium_primary	no	
+homedepot	Duracell	5018783	Coppertop Power Boost AA Alkaline Batteries for Household Devices (72-Pack), Double A Batteries	in_scope	AA	72	title	alkaline	no	coppertop
+homedepot	Duracell	5018784	Coppertop Power Boost AA Alkaline Batteries for Household Devices (96-Pack), Double A Batteries	in_scope	AA	96	title	alkaline	no	coppertop
+homedepot	Duracell	5018786	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (72-Pack), Triple A Batteries	in_scope	AAA	72	title	alkaline	no	coppertop
+homedepot	Duracell	5018788	Coppertop Power Boost AAA Alkaline Batteries for Household Devices (96-Pack), Triple A Batteries	in_scope	AAA	96	title	alkaline	no	coppertop
+homedepot	Duracell	5018789	Coppertop Power Boost AA and AAA Alkaline Batteries for Household Devices (96-Pack), Triple A and Double A Batteries	multi_size	multiple	96	title	alkaline	no	coppertop
+homedepot	ECHO	LC-56V4A6BBF	6-Port 56V Simultaneous Rapid Field Charger with Cooling Fans Locking Lid and Wheeled Transport Case with Folding Handle	charger	other	1	assumed_single	unknown	unknown	
+homedepot	ECHO	PDM-204TD	Power Distribution Manager for Commercial Battery Fleet Charging Systems for 20 Amp Circuit Expandable to 16 Chargers	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	Eggtronic	IQP10-K	Invisa-Qi Pro 10-Watt Kit	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	Energizer	2016BP-2	2016 Batteries (2-Pack), 3V Lithium Coin Batteries	in_scope	CR2016	2	title	lithium_primary	no	
+homedepot	Energizer	2025BP-2N	CR2025 Batteries (2-Pack), 3V Lithium Coin Batteries	in_scope	CR2025	2	title	lithium_primary	no	
+homedepot	Energizer	2025BP-4	CR2025 Batteries (4-Pack), 3V Lithium Coin Batteries	in_scope	CR2025	4	title	lithium_primary	no	
+homedepot	Energizer	2025VBP-2N	2025 Batteries (2 Pack), 3V Lithium Coin Batteries	in_scope	CR2025	2	title	lithium_primary	no	
+homedepot	Energizer	2032BP-2N	CR2032 Batteries (2-Pack), 3V Lithium Coin Batteries	in_scope	CR2032	2	title	lithium_primary	no	
+homedepot	Energizer	2032BP-4	Energizer 2032 Batteries (4-Pack), 3V Lithium Coin Batteries	in_scope	CR2032	4	title	lithium_primary	no	
+homedepot	Energizer	2032BP-6	2032 Batteries (6-Pack), 3V Lithium Coin Batteries	in_scope	CR2032	6	title	lithium_primary	no	
+homedepot	Energizer	2032VBP-2N	2032 Batteries (2 Pack), 3V Lithium Coin Batteries	in_scope	CR2032	2	title	lithium_primary	no	
+homedepot	Energizer	2032VBP-4	2032 Batteries (4 Pack), 3V Lithium Coin Batteries	in_scope	CR2032	4	title	lithium_primary	no	
+homedepot	Energizer	2032VBP-6	2032 Batteries (6 Pack), 3V Lithium Coin Batteries	in_scope	CR2032	6	title	lithium_primary	no	
+homedepot	Energizer	357BPZ-3N	357/303 Batteries (3-Pack), 1.5V Silver Oxide Button Cell Batteries	in_scope	SR44	3	title	silver_oxide	no	
+homedepot	Energizer	522BP-2	MAX 9V Batteries (2-Pack), 9-Volt Alkaline Batteries	in_scope	9V	2	title	alkaline	no	max
+homedepot	Energizer	522SBP6H	MAX 9V Batteries (6-Pack), 9-Volt Alkaline Batteries	in_scope	9V	6	title	alkaline	no	max
+homedepot	Energizer	529-1	MAX 6-Volt Battery (1-Pack), 6V Alkaline Battery	size_outside_vocabulary	other	1	title	alkaline	no	max
+homedepot	Energizer	A23BPZ-2	A23 Batteries (2-Pack), 12V Miniature Alkaline Specialty Batteries	in_scope	23A	2	title	alkaline	no	
+homedepot	Energizer	CHVCMWB-4	Recharge Value Charger for NiMH Rechargeable AA and AAA Batteries	charger	multiple	1	assumed_single	nimh	yes	
+homedepot	Energizer	E302293600	2450 Lithium Coin Battery, 2 Pack	in_scope	CR2450	2	title	lithium_primary	no	
+homedepot	Energizer	E304597600	MAX AAA Batteries (36 Pack), Triple A Alkaline Batteries Household Use	in_scope	AAA	36	title	alkaline	no	max
+homedepot	Energizer	E91BP-4	MAX AA Batteries (4-Pack), Double A Alkaline Batteries	in_scope	AA	4	title	alkaline	no	max
+homedepot	Energizer	E91LP-16	MAX AA Batteries (16-Pack), Double A Alkaline Batteries	in_scope	AA	16	title	alkaline	no	max
+homedepot	Energizer	E91MP-8	MAX AA Batteries (8-Pack), Double A Alkaline Batteries	in_scope	AA	8	title	alkaline	no	max
+homedepot	Energizer	E91SBP36H	MAX AA Batteries (36-Pack), Double A Alkaline Batteries	in_scope	AA	36	title	alkaline	no	max
+homedepot	Energizer	E91SBP36H	MAX AA Batteries (36-Pack), Double A Alkaline Batteries 2 -Pack, 72- Count for Household Use	in_scope	AA	72	title	alkaline	no	max
+homedepot	Energizer	E91SBP36H	MAX AA Batteries (36-Pack), Double A Alkaline Batteries 3 Pack, 108 Count for Household Use	in_scope	AA	108	title	alkaline	no	max
+homedepot	Energizer	E92BP-4	MAX AAA Batteries (4-Pack), Triple A Alkaline Batteries	in_scope	AAA	4	title	alkaline	no	max
+homedepot	Energizer	E92LP-16	MAX AAA Batteries (16-Pack), Triple A Alkaline Batteries	in_scope	AAA	16	title	alkaline	no	max
+homedepot	Energizer	E92MP-8	MAX AAA Batteries (8-Pack), Triple A Alkaline Batteries	in_scope	AAA	8	title	alkaline	no	max
+homedepot	Energizer	E92SBP30H	MAX AAA Batteries (30-Pack), Triple A Alkaline Batteries	in_scope	AAA	30	title	alkaline	no	max
+homedepot	Energizer	E93BP-4	MAX C Batteries (4-Pack), C Cell Alkaline Batteries	in_scope	C	4	title	alkaline	no	max
+homedepot	Energizer	E93FP-8	MAX C Batteries (8-Pack), C Cell Alkaline Batteries	in_scope	C	8	title	alkaline	no	max
+homedepot	Energizer	E95BP-4	MAX D Batteries (4-Pack), D Cell Alkaline Batteries	in_scope	D	4	title	alkaline	no	max
+homedepot	Energizer	E95FP-8	MAX D Batteries (8-Pack), D Cell Alkaline Batteries	in_scope	D	8	title	alkaline	no	max
+homedepot	Energizer	ECR1632BP	CR1632 Battery (1-Pack), 3V Lithium Coin Battery	in_scope	CR1632	1	title	lithium_primary	no	
+homedepot	Energizer	ECR2450BP	CR2450 Battery (1-Pack), 3V Lithium Coin Battery	in_scope	CR2450	1	title	lithium_primary	no	
+homedepot	Energizer	EL123BP-6	3-Volt 123 Lithium Battery (6-Pack)	in_scope	CR123A	6	title	lithium_primary	no	
+homedepot	Energizer	EL1CR2BP2	CR2 Lithium Batteries (2-Pack), 3V Photo Batteries	in_scope	CR2	2	title	lithium_primary	no	
+homedepot	Energizer	HD-ENRBATT3	MAX D Batteries (16-Pack), D Cell Alkaline Batteries	in_scope	D	16	title	alkaline	no	max
+homedepot	Energizer	HD-ENRBATT7	MAX C Batteries (16-Pack), C Cell Alkaline Batteries	in_scope	C	16	title	alkaline	no	max
+homedepot	Energizer	L522BP2	Ultimate Lithium 9V Batteries (2-Pack), Lithium 9-Volt Batteries	in_scope	9V	2	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	L91SBP-4	Ultimate Lithium AA Batteries (4-Pack), 1.5V Lithium Double A Batteries	in_scope	AA	4	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	L91SBP-8	Ultimate Lithium AA Batteries (16-Count), 1.5-Volt Lithium Double A Batteries	in_scope	AA	16	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	L91SBP-8	Ultimate Lithium AA Batteries (8-Pack), 1.5V Lithium Double A Batteries	in_scope	AA	8	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	L92PFP-8	Ultimate AAA Lithium Batteries Consumer Electronics Flashlight 8-Pack, Household Use	in_scope	AAA	8	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	L92SBP-4	Ultimate Lithium AAA Batteries (4-Pack), Lithium Triple A Batteries	in_scope	AAA	4	title	lithium_primary	no	ultimate-lithium
+homedepot	Energizer	NH12BP-4	Power Plus Rechargeable AAA Batteries (4-Pack), 800 mAh Triple A Batteries	in_scope	AAA	4	title	nimh	yes	recharge-power-plus
+homedepot	Energizer	NH15BP-4	Power Plus Rechargeable AA Batteries (4-Pack), Double A Rechargeable Batteries	in_scope	AA	4	title	nimh	yes	recharge-power-plus
+homedepot	Energizer	NH15BP-8	Power Plus Rechargeable AA Batteries (8-Pack), Double A Batteries	in_scope	AA	8	title	nimh	yes	recharge-power-plus
+homedepot	GoGreen Power	24011	AA Alkaline Battery (24 per Pack)	in_scope	AA	24	title	alkaline	no	
+homedepot	GoGreen Power	24012	AAA Alkaline Battery (24 per Pack)	in_scope	AAA	24	title	alkaline	no	
+homedepot	GoGreen Power	24013	C Alkaline Battery (12 per Pack)	in_scope	C	12	title	alkaline	no	
+homedepot	GoGreen Power	24014	D Alkaline Battery (12 per Pack)	in_scope	D	12	title	alkaline	no	
+homedepot	GoGreen Power	24015	9-Volt Alkaline Battery (12-Pack)	in_scope	9V	12	title	alkaline	no	
+homedepot	GoGreen Power	24048-2	Alkaline Eco-Friendly AA 96PK Batteries	in_scope	AA	96	title	alkaline	no	
+homedepot	HDX	004133305763	AAA Alkaline Battery (24-Pack), Triple A Batteries For Consumer Electronics	in_scope	AAA	24	title	alkaline	no	
+homedepot	HDX	004133305765	AAA Alkaline Battery (60-Pack), Triple A Batteries For Consumer Electronics	in_scope	AAA	60	title	alkaline	no	
+homedepot	HDX	004133305766	9-Volt Alkaline Battery (12-Pack) For Consumer Electronics	in_scope	9V	12	title	alkaline	no	
+homedepot	HDX	004133305767	C Alkaline Battery (12-Pack) For Consumer Electronics	in_scope	C	12	title	alkaline	no	
+homedepot	HDX	004133305879	AA Alkaline Battery (24-Pack), Double A Batteries For Consumer Electronics	in_scope	AA	24	title	alkaline	no	
+homedepot	HDX	004133305880	AAA Alkaline Battery (24-Pack), Triple A Batteries For Consumer Electronics	in_scope	AAA	24	title	alkaline	no	
+homedepot	HDX	2032-6	CR2032 3-Volt Lithium Button Battery for Consumer Electronics (6-Pack)	in_scope	CR2032	6	title	lithium_primary	no	
+homedepot	HDX	7111-12PDQ	D Alkaline Battery (12-Pack)	in_scope	D	12	title	alkaline	no	
+homedepot	HDX	7151-60PDQ	HDX AA Alkaline Non-Rechargeable Battery Consumer Electronics 60-Pack	in_scope	AA	60	title	alkaline	no	
+homedepot	HDX	7151-60QP	AA Alkaline Battery (60-Pack)	in_scope	AA	60	title	alkaline	no	
+homedepot	HDX	7151712032	Battery Multipack (AAA 24ct, AA 24ct, and CR2032 4ct)	multi_size	multiple	unknown	none	unknown	unknown	
+homedepot	HDX	7171-20S	Alkaline AAA Battery (20-Pack)	in_scope	AAA	20	title	alkaline	no	
+homedepot	HDX	7171-24PDQ	HDX AAA 24-Pack PDQ Ultra Digital	in_scope	AAA	24	title	alkaline	no	
+homedepot	HDX	7171-24QP	AAA Alkaline Battery (24-Pack)	in_scope	AAA	24	title	alkaline	no	
+homedepot	HDX	7171-60PDQ	HDX AAA 60-Pack PDQ Ultra Digital	in_scope	AAA	60	title	alkaline	no	
+homedepot	HDX	7171-60PDQ	HDX AAA Alkaline Non-Rechargeable Batteries Consumer Electronics 60-Pack	in_scope	AAA	60	title	alkaline	no	
+homedepot	HDX	7171-60QP	AAA Alkaline Battery (60-Pack)	in_scope	AAA	60	title	alkaline	no	
+homedepot	HDX	7181-12PDQ	9-Volt Alkaline Battery (12-Pack)	in_scope	9V	12	title	alkaline	no	
+homedepot	HDX	7181-12PDQ	HDX 9V 12-Pack PDQ	in_scope	9V	12	title	alkaline	no	
+homedepot	Impecca	AE2IM-100B	AA Alkaline Platinum Battery (100-Pack)	in_scope	AA	100	title	alkaline	no	
+homedepot	KENWOOD	KNB-81L	ProTalk 2-Way Radio Built-In Lithium Ion Battery for Consumer Electronics	device_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	KISAE	DMT1230	Abso 30A DC to DC Smart Battery Charger	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	Kidde	21026967	9-Volt Smoke Detector Replacement Batteries	in_scope	9V	1	assumed_single	unknown	unknown	
+homedepot	Kidde	21026968	AA Smoke Detectors Batteries, Consumer Electronics, Manufacture Approved, 2-Year Warranty, 4-Batteries Total	in_scope	AA	4	title	unknown	unknown	
+homedepot	Kidde	21026968-40	AA Smoke Detectors Batteries, Consumer Electronics, Manufacture Approved, 2-Year Warranty, 40-Batteries Total	in_scope	AA	40	title	unknown	unknown	
+homedepot	Kidde	693814	9-Volt Smoke Detector Replacement Batteries (10-Pack)	in_scope	9V	10	title	unknown	unknown	
+homedepot	Klein Tools	29035	Fast Charger, 288-Watt Power Supply with Anderson Powerpole	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	LUMABASE	36920	Lithium CR2032 Batteries (20-Count)	in_scope	CR2032	20	title	lithium_primary	no	
+homedepot	MIGHTY MAX BATTERY	BTJUG5	2 qt.t Battery Filler Jug	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	HYDROSTK	Battery Hydrometer Acid Tester Electrolyte Density Checker	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3437576	Smart Charger for 8.4V - 1600mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437577	Smart Charger for 8.4V - 1500mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437578	Smart Charger for 8.4V - 1200mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437579	Smart Charger for 8.4V - 1100mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437580	Smart Charger for 9.6V - 1600mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437581	Smart Charger for 9.6V - 1500mAh NiMH AIRSOFT Battery	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437594	Smart Charger for 8.4V-9.6V NiMH For AIRSOFT G36C	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3437596	Smart Charger for 8.4V-9.6V NiMH For AIRSOFT PULSE R72	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440215	8.4V NiMH 1600mAh Battery for AK-47 Tactical Spetsnaz FPS-255 Airsoft	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440216	8. 4V NiMH 1600mAh Replacement Battery for AK Airsoft AEG Rifle UM-234	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440219	8.4V NiMH 1600mAh REPLACES CYMA AK47 RIS AIRSOFT AEG GUN RIFLE 039C	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440229	8.4V NiMH 1600mAh Replaces AK Airsoft Stick Battery #603234	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440231	8.4V NiMH 1600mAh Replaces Crosman AK-S Pulse R76 Airsoft Rifle	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440237	8.4V NiMH 1600mAh Replaces 420 FPS CYMA AK47 CAW CM028C VPower Series	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440272	8.4V NiMH 1600mAh Replaces DE AK47-S Fully Automatic Electric AEG Rifle	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440280	8.4V NiMH 1600mAh Replaces Elite Force HK Licensed MP5K Series SMG	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440502	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR TR15-RL + CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440503	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR GC16-RL + SMART CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440504	9.6-Volt 1600mAh NiMH Butterfly Airsoft Battery for GC16-DST Plus Smart Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440505	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR TR16 A3/A2 plus CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440507	9.6v 1600mAh NiMH BUTTERFLY BATTERY FOR TR16 R4/R4C + SMART CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440511	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR GC16 + SMART CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440514	9.6v 1600mAh NiMH BUTTERFLY AIRSOFT BATTERY FOR G4 CQB-H + SMART CHARGER	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440565	8.4V NiMH 1600mAh Replaces Boyi DBoys AK74 Airsoft Rifle RK10 plus Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440575	8.4V NiMH 1600mAh Replaces AK Airsoft Stick Battery Mini #11329 plus Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440579	8.4V NiMH 1600mAh Replaces TSD AK47 AK74 Airsoft ERBAT20 Battery + Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440589	8.4V 1600mAh Replaces 430 FPS CYMA AK-74 CM040C VPower Series + Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3440594	8.4V NiMH 1600mAh Replaces Galaxy MP5K Airsoft Gun Rifle MGB + Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440596	8.4V 1600mAh Replaces Crosman Airsoft Pulse R76 Repeater + Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3440599	8.4V 1600mAh Replaces CYMA AK47 TSF Tactical RIS CM028U Gearbox + Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3440603	8.4V 1600mAh Replaces CYMA Full Metal AK-74UN Airsoft Rifle + Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3440606	8.4V NiMH 1600mAh Replaces DBoy Kalash AK-74M Airsoft AEG plus Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440609	8.4-Volt NiMH 1600 mAh Replaces DE AK47 RIS Airsoft AEG Rifle Plus Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440615	8.4V NiMH 1600mAh Replaces Snow Wolf M41A Pulse Airsoft Rifle plus Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3440626	8.4V 1600mAh Replaces JG AK74UN EBB Metal Electric Airsoft + Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3456582	8.4V NiMH 1600mAh Mini Butterfly Battery Pack	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456698	8.4V Butterfly Mini Ni-Mh Airsoft Battery-Pack for T30162	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456711	8. 4V 1600mAh Butterfly Replaces Elite Force M4 RIS CQC Airsoft Carbine	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3456758	8.4V 1600mAh NiMH Butterfly Replaces Elite Force ARES M4 CQB AEG Rifle	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456767	8.4-Volt 1600mAh Butterfly Replaces GG Airsoft Top TR16 CQW GT EBB AEG	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3456774	8. 4V 1600mAh NiMH Butterfly Replaces GG Combat Machine M4 Raider AEG	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456796	8.4V 1600mAh NiMH BUTTERFLY REPLACES KWA KM4 SR7 DEVGRU M4 CQB RIS AEG	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456801	8.4V 1600mAh NiMH BUTTERFLY REPLACES SRC AIRSOFT M4 TCC RIS AEG RIFLE	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456908	8.4V 1600mAh Butterfly NiMH AEG Battery w/ Mini Tamiya + 8V Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456931	8.4V 1600mAh Butterfly Replaces Classic Army M15A4 Carbine+ 8V Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3456943	8.4V 1600mAh NiMH Butterfly Replaces AK M4 CQB RIS AEG + 8V Charger	bundle	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3456975	8.4V 1600mAh Butterfly for Cybergun CYMA Colt M4 CQBR RIS + 8V Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3457014	8.4-Volt 1600mAh Butterfly Replaces KWA KM4 SR10 2GX M4 AEG Plus 8-Volt Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3457015	8.4V 1600mAh Butterfly Replaces KingArms Colt M933 M4 AEG + 8V Charger	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3457024	8.4V 1600mAh BUTTERFLY REPLACES KWA KM4 SR7 DEVGRU M4 AEG + 8V CHARGER	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3457025	8.4V 1600mAh BUTTERFLY FOR SOCOM BARRETT REC7 10.5 M4 AEG + 8V CHARGER	bundle	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3457036	8.4-Volt 1600mAh Butterfly for UMAREX GG HK MP5 SD5 COVERT Plus 8-Volt Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458872	7.5V 600mAh Replacement Battery for Motorola HNN9056, HNN9056a	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458873	7.5V 600mAh Replacement for Motorola HNN9044A HNN9044AR	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458874	7.5V 600mAh Walkie Talkie Battery Replacement For HNN9044	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458879	7.5V 600mAh Battery for Motorola SPIRIT 2-Way Radio	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458893	ML-HNN9044 Battery for Motorola Radius SP21 2-Way Radio - 2 Pack	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458899	HNN9044 Replacement for Motorola HNN9056, HNN9056a - 3 Pack	device_pack	unknown	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458900	HNN9044 Replacement for Motorola HNN9044A, HNN9044AR - 3 Pack	device_pack	unknown	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458902	HNN9044 Walkie Talkie Replacement For HNN9044-3 Pack	device_pack	unknown	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458910	HNN9044 Replacement for Motorola HNN9056, HNN9056a - 4 Pack	device_pack	unknown	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458911	HNN9044 Replacement for Motorola HNN9044A, HNN9044AR - 4 Pack	device_pack	unknown	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458917	HNN9044 Battery for Motorola PRO1150 2-Way Radio - 4 Pack	device_pack	unknown	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458929	HNN9044 Replacement Battery for MOTOROLA Radius Radio - 4 Pack	device_pack	unknown	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3458931	HNN9044 NiCD Battery for MOTOROLA Radius Radio - 2 Pack	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464178	BATTERY AND RADIATOR FILLER JUG TYPE	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464179	CONVENTIONAL BATTERY FILLER JUG TYPE	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464180	MARINE/BOAT BATTERY FILLER JUG TYPE	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464189	Battery Filler Jug for Filling and Adding Water to Wet Batteries	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464190	Auto Shut Off 2 Quart Capacity Battery Filler	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464442	Automotives Battery Hydrometer Tester	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464445	Battery Hydrometer Tester, Acid, Electrolyte, Lead Flooded	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3464447	Battery Hydrometer Tester Specific Gravity Check Tool	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471762	14.4v Battery for Roomba Discovery 400 410 418 4000 APS 4905	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471773	14.4V NiCD Battery for iRobot Roomba 400 4000 Series-NIB 001	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471777	Vacuum Battery For iRobot Roomba 4000 Discovery/Dirt Dog	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471792	14.4V NiCD Battery for iRobot Roomba 4110,4130,4150	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471795	14.4V NiCD Battery for iRobot Roomba 4230,4232,4260,4296	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471805	Battery For iRobot Roomba 500 510 530 535 550 560 Robot APS	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471810	14.4V NiCD Battery For iRobot Roomba 500 600 700 Series	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3471819	14.4V NiCD Replacement Battery for iRobot Roomba 80501	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3484024	Battery for iRobot Roomba 500 510 532 530 540 550 560 570 580 590	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3484038	Battery For iRobot Roomba APC 400 4230 4232 4250 410 405 416 4188 Serie	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3484039	Battery for iRobot Roomba Discovery 400410 418 4000 4296 4270 APS 4905	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3484042	Battery For iRobot Roomba APC 4230 4232 4250 410 405 416 4188 - 2 Pack	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3494232	Wire Harness Replacement for RBC12 APC SU3000RM3U	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495912	MLHNN9044 Battery for Motorola PRO1150, SP10, SP21 - 2 Pack	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495915	7.5V 600mAh Battery for Motorola Spirit PRO SU22C, SU220 - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495916	7.5V 600mAh Battery for Motorola SPIRIT 2-Way Radio - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495917	7.5V 600mAh Replaces Motorola Spirit PRO SV21, SV12, SV22 - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495919	ML-HNN9044 Replacement Battery for Motorola PRO1150, SP10, SP21 (2-Pack)	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495920	7.5V 600mAh Replacement Battery for Motorola HNN9056, HNN9056a - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495921	7.5V 600mAh Battery for Motorola SP10 Model P24RRC23F2BA - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495926	7.5V 600mAh Battery for Motorola Spirit MV12CV, MV21C, MV21CV - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495927	7.5V 600mAh Battery for Motorola Series MU21CV, MU22CVS, MU24CV - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495928	7.5V 600mAh Battery for Motorola Spirit MV22, MV22CV, MU11 - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495941	7.5V 600mAh Replacement for Motorola HNN9044A, HNN9044AR - 3 Pack	device_pack	other	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495942	7.5V 600mAh Replaces Motorola Radius Two Way Radio Battery - 3 Pack	device_pack	other	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495950	7.5V 600mAh Battery for Motorola SP10 Model P24RRC23F2BA - 3 Pack	device_pack	other	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495952	7.5V 600mAh Replaces Motorola Spirit PRO SV22C, SU210, SU22 - 3 Pack	device_pack	other	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495955	7.5V 600mAh Battery for Motorola Spirit MV12CV, MV21C, MV21CV - 3 Pack	device_pack	other	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495963	7.5V 600mAh Battery for Motorola Series MU21CV, MU22CVS, MU24CV - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495971	7.5V 600mAh Battery for Motorola SPIRIT 2-Way Radio - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495972	7.5V 600mAh Replaces Motorola Spirit PRO SV22C, SU210, SU22 - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495976	7.5V 600mAh Walkie Talkie Battery Replacement For HNN9044 - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495977	7.5V 600mAh Replacement for Motorola HNN9044A, HNN9044AR - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3495980	7.5V 600mAh Replacement Battery for Motorola HNN9056, HNN9056a - 4 Pack	device_pack	other	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3496104	14.4v Battery for Roomba Discovery 400 410 418 4000 APS 4905 - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3496106	14. 4v Battery for iRobot Roomba 416 4210 4170 Vacuum Cleaner-2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497039	24V Scooter and Wheelchair Battery Charger 7170371737	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497040	24-Volt 3Amp Invacare Pronto M41P9000 XDT Battery Charger for Medical Equipment	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497041	24V 3Amp Pride Jazzy Select 6 and Select 6 Ultra Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497046	24V 3Amp Bruno PWC-2300 Wheelchair Scooter Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497049	24V 3Amp Dalton Primechair Scooter Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497052	24V 3Amp Golden Technologies LiteRider (GL110/GL140) Scooter Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497054	24V 3Amp Jazzy Select 6 Ultra Scooter Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497057	24V 3Amp Scooter Battery Charger for Rascal 320 PC	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497064	24V 3Amp Wheelchair Charger for Shoprider Jimmie (UL8WPB/UL8WPBS)	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497076	24V 3Amp Battery for Soneil Scooter/Electric Wheelchair Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497078	24 Volt 2A 3 Stage Automatic Charger/Maintainer 24BC2000TU-1 - 71703	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497086	24V 2Amp Scooter Battery Charger for Go-Go Sport (S73/S74)	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497089	24V 2Amp Currie e-ride PHAT PHANTOM FLYER SE PHANTOM Scooter Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3497112	24V 2A Electric Scooter Charger for Go-Go Elite Traveller Plus HD US	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3512590	6-Volt Solar Panel Charger with Alligator Clips	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3512877	6-Volt SOLAR PANEL DEER FEEDER 6-Volt BATTERY CHARGER	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3512890	6-Volt Solar Panel Charger for American Hunter DE645DC Game Feeder Battery	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3512898	6-Volt Solar Panel Charger for Wildgame Innovations Game Feeder Battery	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3512996	6-Volt Solar Panel Charger for 6-Volt 12Ah Deer Game Feeder Battery	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3521460	14.4V Vacuum Battery Replacement for Roomba 400 Battery - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3535678	8.4V NiMH 1600mAh Replacement Battery for Airsoft AEG Rifle Gun 48122	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3535854	9.6v 1600mAh NiMH Butterfly Airsoft Battery for AK / AEG'S	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3535857	8.4V NiMH 1600mAh Replacement Battery for Airsoft GG UMG UMP	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3535861	8.4V 1600mAh Battery for Airsoft M16 M4 M4A1 RIS Raider AEG Rifle Gun	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3536206	14.4V Vacuum Battery for iRobot Roomba 5250 Discovery/Pro Elite	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3536217	14.4v NiCD Battery Replacement for iRobot Roomba 521, 531, 534, 536	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3536218	14.4v NiCD Battery Replacement for iRobot Roomba 625,572,571,564	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX3536336	9.6v 1600mAh NiMH Battery for Electric Airsoft Military Gun	device_pack	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	MAX3537021	14.4V Vacuum Battery for iRobot Roomba 400 Series Robotics - 2 Pack	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX4129733	Mighty Max Replacement Charger for 12-Volt peg perego ride on toy	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX4129734	Mighty Max Replacement Charger for 6 Volt peg perego Ride on Toy	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX4149708	6 Volt Ride on Toy Charger Compatible with Peg Perego Thomas The Train-IAKB0509	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX4149734	12 Volt Ride on Toy Charger Compatible with Peg Perego Case IH Magnum Tractor - IGOR0055	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	MAX4149736	12-Volt Ride-On Toys Charger Replacement for Case IH Peg Perego Ride on Toys	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-24V2A	24-Volt 2 Amp Wheelchair Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-24V3A	24-Volt 3 Amp Wheelchair Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-24V5A	24-Volt 5 Amp Wheelchair Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-24V8A	24-Volt 8 Amp Automatic Smart Battery Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-8496CH38	Smart Charger for 8.4-Volt - 9.6-Volt NiMH Battery Packs with Mini Tamiya Connector	charger	other	1	assumed_single	nimh	yes	
+homedepot	MIGHTY MAX BATTERY	ML-HNN9044MP210	Battery for Motorola PRO1150, SP10, SP21 (2-Pack)	device_pack	unknown	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-HNN9044MP3	Battery for Motorola PRO1150, SP10, SP21 (3-Pack)	device_pack	unknown	3	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-HNN9044MP4	Battery for Motorola PRO1150, SP10, SP21 (4-Pack)	device_pack	unknown	4	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-NTN8294	Replacement Battery with CLIP for Motorola XTS3000	device_pack	unknown	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-RMB400	14.4-Volt NICD 2000 MAH Replacement Battery for Roomba 400 Series	device_pack	other	1	assumed_single	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-RMB400MP211	14.4v 2000M AH Replacement for Roomba 400 Series (2-Pack)	device_pack	other	2	title	unknown	unknown	
+homedepot	MIGHTY MAX BATTERY	ML-RMB500MP2	14.4v NICD 2000M AH Replacement for Roomba 500 Series (2-Pack)	device_pack	other	2	title	unknown	unknown	
+homedepot	MOTOROLA	HKNN4013	DLR Series Standard Lithium-Ion Battery	device_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	MOTOROLA	PMNN4434	RM Series 2100 mAh Lithium-Ion Battery	device_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	MOTOROLA	PMNN4497	CLS Replacement Lithium-Ion Battery	device_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	Mighty Max Battery	MAX3456949	8.4-Volt 1600mAh Butterfly Replaces HK VFC HK416 CQB Rifle Plus 8-Volt Charger	charger	other	1	assumed_single	unknown	unknown	
+homedepot	Mighty Max Battery	MAX3494255	Wire Harness Replacement for RBC12 APC SU5000RMXLT5U	accessory	unknown	1	assumed_single	unknown	unknown	
+homedepot	Mighty Max Battery	MAX4057472	Mighty Max Replacement wire harnes for 12-Volt 12Ah peg perego ride on toy	vehicle_battery	unknown	1	assumed_single	unknown	unknown	
+homedepot	Mighty Max Battery	MAX4140991	100-Watt 12-Volt, High Efficiency Monocrystalline Flexible Lightweight Solar Panel for RV, Marine, Cabin, Van, Farm	device	unknown	1	assumed_single	unknown	unknown	
+homedepot	Mighty Max Battery	MAX4149735	12 Volt Ride on Toy Charger Compatible with Peg Perego, John Deere, Polaris	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	Mighty Max Battery	MAX4149744	12 Volt Ride on Toy Charger Compatible with Peg Perego 12V Ride On	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	Milwaukee	48-11-2131	REDLITHIUM Lithium-Ion Rechargeable USB 3.0 AH Battery	power_tool_pack	unknown	1	assumed_single	li_ion	yes	
+homedepot	Milwaukee	48-59-2013	REDLITHIUM USB Charger and Portable Power Source Kit	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	NATURE POWER	80081	Solar Powered Smartphone Charger with 8000mAh Li-Polymer Battery and 5-Watt LED Light (4-Pack)	bundle	unknown	4	title	li_ion	yes	
+homedepot	Panasonic	PBK3MCCA12FA	Eneloop AA NIMH rechargeable batteries (12-pack)	in_scope	AA	12	title	nimh	yes	eneloop
+homedepot	Panasonic	PBK4HCCA8BA	eneloop pro AAA High Capacity Ni-MH Rechargeable Batteries (8-Pack)	in_scope	AAA	8	title	nimh	yes	eneloop-pro
+homedepot	Panasonic	PBK4MCCA12FA	eneloop Ni-MH AAA Rechargeable Batteries (12-Pack)	in_scope	AAA	12	title	nimh	yes	eneloop
+homedepot	Panasonic	PBK4MCCA8BA	eneloop Ni-MH AAA Rechargeable Batteries (8-Pack)	in_scope	AAA	8	title	nimh	yes	eneloop
+homedepot	Panasonic	PCR2016P/10W	CR2016 Lithium Coin Cell Batteries (10-Pack)	in_scope	CR2016	10	title	lithium_primary	no	
+homedepot	Panasonic	PCR2025P/10W	CR2025 Lithium Coin Cell Batteries (10-Pack)	in_scope	CR2025	10	title	lithium_primary	no	
+homedepot	Panasonic	PCR2032P/10W	CR2032 Lithium Coin Cell Batteries (10-pack)	in_scope	CR2032	10	title	lithium_primary	no	
+homedepot	Panasonic	PKKJ17KHC82A	eneloop pro Power Pack Includes 8AA, 2AAA Ni-MH Rechargeable Batteries, Advanced Charger and Plastic Storage Case	bundle	unknown	1	assumed_single	nimh	yes	eneloop-pro
+homedepot	Panasonic	PKKJ55M3A4BA	eneloop Advanced Individual Battery 3-Hour Quick Charger with 4 AAA eneloop Rechargeable Batteries Included	bundle	AAA	4	title	nimh	yes	eneloop
+homedepot	Panasonic	PLR03XE/48PC	Platinum Power AAA Alkaline Batteries (48-Pack)	in_scope	AAA	48	title	alkaline	no	platinum-power
+homedepot	Panasonic	PLR6XE/48PC	Platinum Power AA Alkaline Batteries (48-Pack)	in_scope	AA	48	title	alkaline	no	platinum-power
+homedepot	Panther Vision	BAT-277841	Panther Power CR2032 3-Volt Batteries 3-Volt Lithium Coin Cell Replaceable (4-Pack)	in_scope	CR2032	4	title	lithium_primary	no	
+homedepot	Rayovac	813-2T	High Energy D Batteries (2 Pack), Alkaline D Cell Batteries for Household Use	in_scope	D	2	title	alkaline	no	high-energy
+homedepot	Rayovac	814-2T	High Energy C Cell Alkaline Batteries Household Use 2-Pack	in_scope	C	2	title	alkaline	no	high-energy
+homedepot	Rayovac	815-10TJ	High Energy AA Batteries (10-Pack), Double A Alkaline Batteries	in_scope	AA	10	title	alkaline	no	high-energy
+homedepot	Rayovac	815-16LTFUS	Fusion AA Batteries (16-Pack)	in_scope	AA	16	title	alkaline	no	fusion
+homedepot	Rayovac	815-4T	High Energy AA Batteries (4-Pack), Double A Alkaline Batteries	in_scope	AA	4	title	alkaline	no	high-energy
+homedepot	Rayovac	815-8TFUS	Fusion Alkaline AA Card (8-Pack)	in_scope	AA	8	title	alkaline	no	fusion
+homedepot	Rayovac	824-10TJ	High Energy AAA Batteries (10-Pack), Triple A Alkaline Batteries	in_scope	AAA	10	title	alkaline	no	high-energy
+homedepot	Rayovac	824-4T	High Energy AAA Batteries (4 Pack), Alkaline Triple A Batteries for Household Use	in_scope	AAA	4	title	alkaline	no	high-energy
+homedepot	Rayovac	A1604-12PPJ	High Energy 9V Batteries (12-Pack), Alkaline 9 Volt Batteries	in_scope	9V	12	title	alkaline	no	high-energy
+homedepot	Rayovac	A1604-2TFUS	Fusion 9-Volt Batteries, Alkaline 9-Volt Batteries (2-Pack)	in_scope	9V	2	title	alkaline	no	fusion
+homedepot	Rayovac	A1604-2TJ	High Energy 9V Batteries (2-Pack), Alkaline 9 Volt Batteries	in_scope	9V	2	title	alkaline	no	high-energy
+homedepot	Rayovac	KECR2025-6G	2025 Lithium Coin Batteries (6-Pack)	in_scope	CR2025	6	title	lithium_primary	no	
+homedepot	Rayovac	KECR2032-8G	2032 Lithium Coin Batteries (8-Pack)	in_scope	CR2032	8	title	lithium_primary	no	
+homedepot	Renata	88100	3-Volt 68 mAh Lithium Coin 5 Tear Strip	in_scope	unknown	5	title	unknown	unknown	
+homedepot	Ring	B08CKJV9Z6	Charging Station for Quick Release Battery Pack	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	SKYSHALO	CYCDQ10A2FL0FII02001V5-S609	Marine 2-Bank 10A 12V Charger, IP68 Waterproof, for Lithium-Ion NCM, Lead-Acid Batteries RV	charger	unknown	1	assumed_single	li_ion	yes	
+homedepot	SKYSHALO	CYCDQ10A3FL0F2GIR001V5-S606	Marine Battery Charger 3-Bank 10A 12V Onboard Boat Charger IP68 Waterproof Smart On-Board Battery Charger	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	SKYSHALO	CYCDQ10A4FL0OT17T001V5-S529	Marine Battery Charger 4-Bank 10A 12V Onboard Boat Charger Waterproof Smart On-Board Battery Charger	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	SKYSHALO	LDQSCD612V2A4D4DCV5-S310	Smart Battery Charger, 8-Amp,Fully-Automatic Charger Maintainer,LiFePO4 Lead-Acid (AGM / Gel / SLA) Car Battery Charger	charger	unknown	1	assumed_single	li_ion	yes	
+homedepot	Tzumi	5352HD	Hypercharge Fast Wireless Charging Pad	charger	unknown	1	assumed_single	unknown	unknown	
+homedepot	UPG	16BAT-U (with 12V Tap)	16-Volt to 12-Volt 60 Ah I6 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	40598	12-Volt 26 Ah AGM Rechargeable Battery w/I2 Terminals	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	40870	6-Volt 380 Ah AGM Rechargeable Battery w/Auto Post & Stud L16 Terminals	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	71625	24-Volt 8A 3-Stage AGM/GEL Charger w/5.9 ft. Cordset	charger	other	1	assumed_single	unknown	unknown	
+homedepot	UPG	71696	24-Volt 2A 3-Stage AGM Charger w/5.9 ft. Cordset	charger	other	1	assumed_single	unknown	unknown	
+homedepot	UPG	71698	24-Volt 5A 3-Stage AGM/GEL Charger w/5.9 ft. Cordset	charger	other	1	assumed_single	unknown	unknown	
+homedepot	UPG	71699	24-Volt 3.5A 3-Stage AGM/GEL Charger w/5.9 ft. Cordset	charger	other	1	assumed_single	unknown	unknown	
+homedepot	UPG	UB-4D AGM	12-Volt 200 Ah L4 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB-8D AGM	12-Volt 250 Ah L4 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB-GC2 (Golf Cart)	6-Volt 200 Ah L5 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB-GC2 (Golf Cart) Gel	6-Volt 200 Ah L5 Terminal Sealed Lead Acid (SLA) GEL Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1208	12-Volt .08 Ah Amp Connector Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12100-S	12-Volt 10 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB121000 (Group 27)	12-Volt 100 Ah Z1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB121100 (Group 30H)	12-Volt 110 Ah FL1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB121100 (Group 30H)	12-Volt 110 Ah I6 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB121100 (Group 30H)	12-Volt 110 Ah L3 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12120	12-Volt 12 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12120	12-Volt 12 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB121350	12-Volt 135 Ah I6 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12150	12-Volt 15 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12180	12-Volt 18 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12180	12-Volt 18 Ah T4 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1222	12-Volt 2.2 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Terminal Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12220	12-Volt 22 Ah T4 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1229T	12-Volt 2.9 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12350 (Group U1)	12-Volt 35 Ah I2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12350 (Group U1)	12-Volt 35 Ah L1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1250	12-Volt 5 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1250	12-Volt 5 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12500	12-Volt 50 Ah I6 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12500	12-Volt 50 Ah L2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12550 (+ ON LEFT)	12-Volt 55 Ah (+ on left) Z1 Terminal Sealed Lead Acid (SLA) Rechargeable AGM Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12550 (Group 22NF)	12-Volt 55 Ah (+ on right) Z1 Terminal Sealed Lead Acid (SLA) Rechargeable AGM Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1270	12-Volt 7 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12750 (Group 24)	12-Volt 75 Ah Z1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1280	12-Volt 8 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1280	12-Volt 8 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1290	12-Volt 9 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12900 (Group 27)	12-Volt 90 Ah I4 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB12900 (Group 27)	12-Volt 90 Ah Z1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB1290F2	12-Volt 9 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	unknown	1	assumed_single	unknown	yes	
+homedepot	UPG	UB445	4-Volt 4.5 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB6120	6-Volt 12 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB6120	6-Volt 12 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB6130 TOY	6-Volt 13 Ah Negative F1 Positive F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB634	6-Volt 3.4 Ah F1 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB6420	6-Volt 42 Ah F2 Terminal Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	UPG	UB670	6-Volt 7 Ah F1 Sealed Lead Acid (SLA) AGM Rechargeable Battery	vehicle_battery	other	1	assumed_single	unknown	yes	
+homedepot	Yichuhaoxi	2-05527FPH005	3-in-1 Range Extender Wireless Charger Station, Charging Stand Dock in Rose 1-Pack	charger	unknown	1	title	unknown	unknown	
+homedepot	Zurn	85177	CR123 Lithium 3-Volt Battery (12-Pack)	in_scope	CR123A	12	title	lithium_primary	no	
+lowes	Duracell		Duracell 123 Lithium Batteries (2-Pack)	in_scope	CR123A	2	title	lithium_primary	no	
+lowes	Duracell		Duracell CR2016 Lithium Coin Batteries (2-Pack)	in_scope	CR2016	2	title	lithium_primary	no	
+lowes	Duracell		Duracell CR2025 Lithium Coin Batteries (2-Pack)	in_scope	CR2025	2	title	lithium_primary	no	
+lowes	Duracell		Duracell CR2032 Lithium Coin Batteries (2-Pack)	in_scope	CR2032	2	title	lithium_primary	no	
+lowes	Duracell		Duracell CR2032 Lithium Coin Batteries (4-Pack)	in_scope	CR2032	4	title	lithium_primary	no	
+lowes	Duracell		Duracell Coppertop Alkaline 9-Volt Batteries (2-Pack)	in_scope	9V	2	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline 9-Volt Batteries (4-Pack)	in_scope	9V	4	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline 9-Volt Battery (1-Pack)	in_scope	9V	1	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AA Batteries (10-Pack)	in_scope	AA	10	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AA Batteries (16-Pack)	in_scope	AA	16	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AA Batteries (24-Pack)	in_scope	AA	24	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AA Batteries (48-Pack)	in_scope	AA	48	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AA Batteries (6-Pack)	in_scope	AA	6	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AAA Batteries (16-Pack)	in_scope	AAA	16	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AAA Batteries (24-Pack)	in_scope	AAA	24	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AAA Batteries (4-Pack)	in_scope	AAA	4	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline C Batteries (2-Pack)	in_scope	C	2	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline C Batteries (4-Pack)	in_scope	C	4	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline C Batteries (8-Pack)	in_scope	C	8	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline D Batteries (2-Pack)	in_scope	D	2	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline D Batteries (4-Pack)	in_scope	D	4	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Coppertop Alkaline D Batteries (8-Pack)	in_scope	D	8	title	alkaline	no	coppertop
+lowes	Duracell		Duracell Optimum Alkaline AA Batteries (12-Pack)	in_scope	AA	12	title	alkaline	no	optimum
+lowes	Duracell		Duracell Optimum Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	optimum
+lowes	Duracell		Duracell Rechargeable NiMH AA Batteries (4-Pack)	in_scope	AA	4	title	nimh	yes	rechargeable
+lowes	Duracell		Duracell Rechargeable NiMH AAA Batteries (4-Pack)	in_scope	AAA	4	title	nimh	yes	rechargeable
+lowes	Energizer		Energizer Recharge Universal Rechargeable NiMH AA Batteries (8-Pack)	in_scope	AA	8	title	nimh	yes	recharge-universal
+lowes	Energizer		Energizer Ultimate Lithium AA Batteries (12-Pack)	in_scope	AA	12	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	2016BP-2	Energizer CR2016 Lithium Coin Batteries (2-Pack)	in_scope	CR2016	2	title	lithium_primary	no	
+lowes	Energizer	2025BP-2	Energizer CR2025 Lithium Coin Batteries (2-Pack)	in_scope	CR2025	2	title	lithium_primary	no	
+lowes	Energizer	2032BP-2	Energizer CR2032 Lithium Coin Batteries (2-Pack)	in_scope	CR2032	2	title	lithium_primary	no	
+lowes	Energizer	2032BP-4	Energizer CR2032 Lithium Coin Batteries (4-Pack)	in_scope	CR2032	4	title	lithium_primary	no	
+lowes	Energizer	2450BP-2	Energizer CR2450 Lithium Coin Batteries (2-Pack)	in_scope	CR2450	2	title	lithium_primary	no	
+lowes	Energizer	357BPZ-3	Energizer 357/303 Silver Oxide Button Batteries (3-Pack)	in_scope	SR44	3	title	silver_oxide	no	
+lowes	Energizer	522BP	Energizer MAX Alkaline 9-Volt Battery (1-Pack)	in_scope	9V	1	title	alkaline	no	max
+lowes	Energizer	522BP-2	Energizer MAX Alkaline 9-Volt Batteries (2-Pack)	in_scope	9V	2	title	alkaline	no	max
+lowes	Energizer	522BP-4	Energizer MAX Alkaline 9-Volt Batteries (4-Pack)	in_scope	9V	4	title	alkaline	no	max
+lowes	Energizer	522SBP6H	Energizer MAX Alkaline 9-Volt Batteries (6-Pack)	in_scope	9V	6	title	alkaline	no	max
+lowes	Energizer	A23BPZ-2	Energizer A23 Alkaline Batteries (2-Pack)	in_scope	23A	2	title	alkaline	no	
+lowes	Energizer	A76BPZ-2	Energizer A76 LR44 Alkaline Button Batteries (2-Pack)	in_scope	LR44	2	title	alkaline	no	
+lowes	Energizer	E90BP-2	Energizer N Alkaline Batteries (2-Pack)	in_scope	N	2	title	alkaline	no	
+lowes	Energizer	E91BP-12	Energizer MAX Alkaline AA Batteries (12-Pack)	in_scope	AA	12	title	alkaline	no	max
+lowes	Energizer	E91BP-24	Energizer MAX Alkaline AA Batteries (24-Pack)	in_scope	AA	24	title	alkaline	no	max
+lowes	Energizer	E91BP-4	Energizer MAX Alkaline AA Batteries (4-Pack)	in_scope	AA	4	title	alkaline	no	max
+lowes	Energizer	E91LP-16	Energizer MAX Alkaline AA Batteries (16-Pack)	in_scope	AA	16	title	alkaline	no	max
+lowes	Energizer	E91MP-8	Energizer MAX Alkaline AA Batteries (8-Pack)	in_scope	AA	8	title	alkaline	no	max
+lowes	Energizer	E91SBP36H	Energizer MAX Alkaline AA Batteries (36-Pack)	in_scope	AA	36	title	alkaline	no	max
+lowes	Energizer	E92BP-12	Energizer MAX Alkaline AAA Batteries (12-Pack)	in_scope	AAA	12	title	alkaline	no	max
+lowes	Energizer	E92BP-24	Energizer MAX Alkaline AAA Batteries (24-Pack)	in_scope	AAA	24	title	alkaline	no	max
+lowes	Energizer	E92BP-4	Energizer MAX Alkaline AAA Batteries (4-Pack)	in_scope	AAA	4	title	alkaline	no	max
+lowes	Energizer	E92LP-16	Energizer MAX Alkaline AAA Batteries (16-Pack)	in_scope	AAA	16	title	alkaline	no	max
+lowes	Energizer	E92MP-8	Energizer MAX Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	max
+lowes	Energizer	E92SBP30H	Energizer MAX Alkaline AAA Batteries (30-Pack)	in_scope	AAA	30	title	alkaline	no	max
+lowes	Energizer	E93BP-2	Energizer MAX Alkaline C Batteries (2-Pack)	in_scope	C	2	title	alkaline	no	max
+lowes	Energizer	E93BP-4	Energizer MAX Alkaline C Batteries (4-Pack)	in_scope	C	4	title	alkaline	no	max
+lowes	Energizer	E93FP-8	Energizer MAX Alkaline C Batteries (8-Pack)	in_scope	C	8	title	alkaline	no	max
+lowes	Energizer	E95BP-2	Energizer MAX Alkaline D Batteries (2-Pack)	in_scope	D	2	title	alkaline	no	max
+lowes	Energizer	E95BP-4	Energizer MAX Alkaline D Batteries (4-Pack)	in_scope	D	4	title	alkaline	no	max
+lowes	Energizer	E95FP-8	Energizer MAX Alkaline D Batteries (8-Pack)	in_scope	D	8	title	alkaline	no	max
+lowes	Energizer	E96BP-2	Energizer AAAA Alkaline Batteries (2-Pack)	in_scope	AAAA	2	title	alkaline	no	
+lowes	Energizer	EL123APB2	Energizer 123 Lithium Batteries (2-Pack)	in_scope	CR123A	2	title	lithium_primary	no	
+lowes	Energizer	L522BP	Energizer Ultimate Lithium 9-Volt Battery (1-Pack)	in_scope	9V	1	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	L91SBP-4	Energizer Ultimate Lithium AA Batteries (4-Pack)	in_scope	AA	4	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	L91SBP-8	Energizer Ultimate Lithium AA Batteries (8-Pack)	in_scope	AA	8	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	L92BP-4	Energizer Ultimate Lithium AAA Batteries (4-Pack)	in_scope	AAA	4	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	L92SBP-8	Energizer Ultimate Lithium AAA Batteries (8-Pack)	in_scope	AAA	8	title	lithium_primary	no	ultimate-lithium
+lowes	Energizer	NH12BP-4	Energizer Recharge Power Plus Rechargeable NiMH AAA Batteries (4-Pack)	in_scope	AAA	4	title	nimh	yes	recharge-power-plus
+lowes	Energizer	NH15BP-4	Energizer Recharge Power Plus Rechargeable NiMH AA Batteries (4-Pack)	in_scope	AA	4	title	nimh	yes	recharge-power-plus
+lowes	Rayovac		Rayovac High Energy Alkaline 9-Volt Batteries (2-Pack)	in_scope	9V	2	title	alkaline	no	high-energy
+lowes	Rayovac		Rayovac High Energy Alkaline AA Batteries (24-Pack)	in_scope	AA	24	title	alkaline	no	high-energy
+lowes	Rayovac		Rayovac High Energy Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	high-energy
+lowes	Rayovac	813-4T	Rayovac High Energy Alkaline D Batteries (4-Pack)	in_scope	D	4	title	alkaline	no	high-energy
+lowes	Rayovac	814-4T	Rayovac High Energy Alkaline C Batteries (4-Pack)	in_scope	C	4	title	alkaline	no	high-energy
+lowes	Rayovac	815-4T	Rayovac High Energy Alkaline AA Batteries (4-Pack)	in_scope	AA	4	title	alkaline	no	high-energy
+lowes	Rayovac	815-8TFUS	Rayovac Fusion Alkaline AA Batteries (8-Pack)	in_scope	AA	8	title	alkaline	no	fusion
+lowes	Rayovac	824-8TFUS	Rayovac Fusion Alkaline AAA Batteries (8-Pack)	in_scope	AAA	8	title	alkaline	no	fusion
+fleetfarm	ACDelco	98228	ACDelco AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	
+fleetfarm	ACDelco	98227	ACDelco AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	
+fleetfarm	Duracell	DL20162PK	Duracell 2016 Lithium Coin Battery - 2 Pk	in_scope	CR2016	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL20252PK	Duracell 2025 Lithium Coin Battery - 2 Pk	in_scope	CR2025	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL20322PK	Duracell 2032 Lithium Coin Battery - 2 Pk	in_scope	CR2032	2	title	lithium_primary	no	
+fleetfarm	Duracell	DL202324PK	Duracell 2032 Lithium Coin Battery - 4 Pk	in_scope	CR2032	4	title	lithium_primary	no	
+fleetfarm	Duracell	DL2450	Duracell 2450 Lithium Coin Battery - 1 Pk	in_scope	CR2450	1	title	lithium_primary	no	
+fleetfarm	Duracell	DLCR22PK	Duracell CR2 Lithium Battery - 2 Pk	in_scope	CR2	2	title	lithium_primary	no	
+fleetfarm	Duracell	80283163	Duracell Coppertop 9V Alkaline Batteries - 4 Pk	in_scope	9V	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1604B2Z	Duracell Coppertop 9V Batteries - 2 Pk	in_scope	9V	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B24Z	Duracell Coppertop AA Alkaline Battery - 24 Pk	in_scope	AA	24	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN15RT12Z	Duracell Coppertop AA Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B16BPK	Duracell Coppertop AA Batteries - 16 Pk.	in_scope	AA	16	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B20Z	Duracell Coppertop AA Batteries - 20 Pk	in_scope	AA	20	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B4Z	Duracell Coppertop AA Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1500B8Z	Duracell Coppertop AA Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B20Z	Duracell Coppertop AAA Alkaline Batteries - 20 Pk	in_scope	AAA	20	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B12BCD	Duracell Coppertop AAA Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN24B16BPK	Duracell Coppertop AAA Batteries - 16 Pk.	in_scope	AAA	16	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B24Z	Duracell Coppertop AAA Batteries - 24 Pk	in_scope	AAA	24	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B4Z	Duracell Coppertop AAA Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN2400B8Z	Duracell Coppertop AAA Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1400B2Z	Duracell Coppertop C Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1400R4ZX	Duracell Coppertop C Batteries - 4 Pk	in_scope	C	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	80287053	Duracell Coppertop C Batteries - 8 Pk	in_scope	C	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1300B2Z	Duracell Coppertop D Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	coppertop
+fleetfarm	Duracell	MN1300R4Z	Duracell Coppertop D Batteries - 4 Pk	in_scope	D	4	title	alkaline	no	coppertop
+fleetfarm	Duracell	8028757	Duracell Coppertop D Batteries - 8 Pk	in_scope	D	8	title	alkaline	no	coppertop
+fleetfarm	Duracell	DL1232PK	Duracell DL123A Lithium 3V Battery	in_scope	CR123A	1	assumed_single	lithium_primary	no	
+fleetfarm	Duracell	MN21/232PK	Duracell MN 21/23 12V Alkaline Battery - 2 Pk	in_scope	23A	2	title	alkaline	no	
+fleetfarm			Duracell Optimum AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B4PRT	Duracell Optimum AA Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B6PRT	Duracell Optimum AA Alkaline Batteries - 6 Pk	in_scope	AA	6	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT1500B8PRT	Duracell Optimum AA Alkaline Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B12PRT	Duracell Optimum AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B4PRT	Duracell Optimum AAA Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B6PRT	Duracell Optimum AAA Alkaline Batteries - 6 Pk	in_scope	AAA	6	title	alkaline	no	optimum
+fleetfarm	Duracell	OPT2400B8PRT	Duracell Optimum AAA Alkaline Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	optimum
+fleetfarm	Duracell	66155	Duracell Rechargeable AA Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	rechargeable
+fleetfarm	Duracell	66160	Duracell Rechargeable AAA Batteries - 4 Pk	in_scope	AAA	4	title	nimh	yes	rechargeable
+fleetfarm	Energizer	ECR1216BP	Energizer 1216 Lithium Coin Battery - 1 Pk	in_scope	CR1216	1	title	lithium_primary	no	
+fleetfarm	Energizer	EL123APB2	Energizer 123 Lithium 3V Photo Batteries - 2 Pk	in_scope	CR123A	2	title	lithium_primary	no	
+fleetfarm	Energizer	EL123BP-6	Energizer 123 Lithium 3V Photo Batteries - 6 Pk	in_scope	CR123A	6	title	lithium_primary	no	
+fleetfarm	Energizer	2016BP-2N	Energizer 2016 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2016	2	title	lithium_primary	no	
+fleetfarm	Energizer	2025BP-2N	Energizer 2025 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2025	2	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-2N	Energizer 2032 3V Lithium Coin Batteries - 2 Pk	in_scope	CR2032	2	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-4	Energizer 2032 3V Lithium Coin Batteries - 4 Pk	in_scope	CR2032	4	title	lithium_primary	no	
+fleetfarm	Energizer	ECR2450BP	Energizer 2450 Lithium Coin Battery - 1 Pk	in_scope	CR2450	1	title	lithium_primary	no	
+fleetfarm	Energizer	357BPZ-3	Energizer 357/303 Button Cell Batteries - 3 Pk	in_scope	SR44	3	title	silver_oxide	no	
+fleetfarm	Energizer	364BPZ	Energizer 364 Silver Oxide Button Battery - 1 Pk	in_scope	SR621	1	title	silver_oxide	no	
+fleetfarm	Energizer	377BPZ	Energizer 377 Silver Oxide Button Cell Battery - 1 Pk	in_scope	SR626	1	title	silver_oxide	no	
+fleetfarm	Energizer	379BPZ	Energizer 379 Silver Oxide Button Battery - 1 Pk	in_scope	SR521	1	title	silver_oxide	no	
+fleetfarm	Energizer	389BPZ	Energizer 389 Silver Oxide Button Battery - 1 Pk	in_scope	SR1130	1	title	silver_oxide	no	
+fleetfarm	Energizer	392BPZ	Energizer 392 Silver Oxide Button Cell Battery - 1 Pk	in_scope	SR41	1	title	silver_oxide	no	
+fleetfarm	Energizer	2025BP-4	Energizer 4 pk. 2025 3V Lithium Coin Batteries	in_scope	CR2025	4	title	lithium_primary	no	
+fleetfarm	Energizer	2032BP-6	Energizer 6 pk. 2032 Batteries 3V Lithium Coin Batteries	in_scope	CR2032	6	title	lithium_primary	no	
+fleetfarm	Energizer	L522BP	Energizer 9V Ultimate Lithium Battery	in_scope	9V	1	assumed_single	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	A23BPZ-2	Energizer A23 Miniature Alkaline Batteries - 2 Pk	in_scope	23A	2	title	alkaline	no	
+fleetfarm	Energizer	A544BPZ	Energizer A544 6V Miniature Alkaline Small Battery - 1 Pk	size_outside_vocabulary	other	1	title	alkaline	no	
+fleetfarm	Energizer	A76BPZ-C5	Energizer A76 Miniature Alkaline Button Battery - 1 Pk	in_scope	LR44	1	title	alkaline	no	
+fleetfarm	Energizer	E96BP-2	Energizer AAAA Miniature Batteries - 2 Pk	in_scope	AAAA	2	title	alkaline	no	
+fleetfarm	Energizer	EL1CR2BP2	Energizer CR2 Batteries - 2 Pk	in_scope	CR2	2	title	lithium_primary	no	
+fleetfarm	Energizer	EL1CR2BP	Energizer CR2 Battery - 1 Pk	in_scope	CR2	1	title	lithium_primary	no	
+fleetfarm	Energizer	10CR-6ENRUS	Energizer Hearing Aid Batteries Size 10 Yellow Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm	Energizer	13CR-6ENRUS	Energizer Hearing Aid Batteries Size 13 Orange Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm			Energizer Hearing Aid Batteries Size 13 Orange Tab - 8 Pk	size_outside_vocabulary	other	8	title	unknown	unknown	
+fleetfarm	Energizer	L522BP-2	Energizer Lithium 9V Batteries - 2 Pk	in_scope	9V	2	title	lithium_primary	no	
+fleetfarm	Energizer	522BP	Energizer MAX 9V Alkaline Batteries	in_scope	9V	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E91LP-16	Energizer MAX AA Alkaline Batteries - 16 Pk	in_scope	AA	16	title	alkaline	no	max
+fleetfarm	Energizer	E91BP-4	Energizer MAX AA Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	max
+fleetfarm	Energizer	E91MP-8	Energizer MAX AA Alkaline Batteries - 8 Pk	in_scope	AA	8	title	alkaline	no	max
+fleetfarm	Energizer	E92LP-16	Energizer MAX AAA Alkaline Batteries - 16 Pk	in_scope	AAA	16	title	alkaline	no	max
+fleetfarm	Energizer	E92BP-4	Energizer MAX AAA Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	max
+fleetfarm	Energizer	E92MP-8	Energizer MAX AAA Alkaline Batteries - 8 Pk	in_scope	AAA	8	title	alkaline	no	max
+fleetfarm	Energizer	529-1	Energizer MAX Alkaline 6-Volt Battery - 1 Pk	size_outside_vocabulary	other	1	title	alkaline	no	max
+fleetfarm	Energizer	E93BP-2	Energizer MAX C Cell Alkaline Batteries	in_scope	C	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E95BP-2	Energizer MAX D Cell Alkaline Batteries	in_scope	D	1	assumed_single	alkaline	no	max
+fleetfarm	Energizer	E90BP-2	Energizer N 1.5V Alkaline Small Batteries - 2 Pk	in_scope	N	2	title	alkaline	no	
+fleetfarm	Energizer	NH15BP-2	Energizer Rechargeable AA Batteries - 2 Pk	in_scope	AA	2	title	nimh	yes	
+fleetfarm	Energizer	NH12BP-2	Energizer Rechargeable AAA Batteries - 2 Pk	in_scope	AAA	2	title	nimh	yes	
+fleetfarm	Energizer	1209	Energizer Super Heavy-Duty 1209 6-Volt Spring Lantern Battery	size_outside_vocabulary	other	1	assumed_single	zinc_carbon	no	
+fleetfarm			Energizer Ultimate Lithium AA Batteries - 12 Pk	in_scope	AA	12	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91BP-2	Energizer Ultimate Lithium AA Batteries - 2 Pk	in_scope	AA	2	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91SBP-4	Energizer Ultimate Lithium AA Batteries - 4 Pk	in_scope	AA	4	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L91SBP-8	Energizer Ultimate Lithium AA Batteries - 8 Pk	in_scope	AA	8	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L92SBP-4	Energizer Ultimate Lithium AAA Batteries	in_scope	AAA	1	assumed_single	lithium_primary	no	ultimate-lithium
+fleetfarm			Energizer Ultimate Lithium AAA Batteries - 12 Pk	in_scope	AAA	12	title	lithium_primary	no	ultimate-lithium
+fleetfarm	Energizer	L92SBP-8	Energizer Ultimate Lithium AAA Batteries - 8 Pk	in_scope	AAA	8	title	lithium_primary	no	ultimate-lithium
+fleetfarm			Eveready Gold 9V Alkaline Batteries - 2 Pk.	in_scope	9V	2	title	alkaline	no	gold
+fleetfarm			Eveready Gold 9V Alkaline Battery - 1 Pk.	in_scope	9V	1	title	alkaline	no	gold
+fleetfarm			Eveready Gold AA Alkaline Batteries - 16 Pk.	in_scope	AA	16	title	alkaline	no	gold
+fleetfarm	Eveready	A91BP-4	Eveready Gold AA Alkaline Batteries - 4 Pk.	in_scope	AA	4	title	alkaline	no	gold
+fleetfarm	Eveready	A91BP-8	Eveready Gold AA Alkaline Batteries - 8 Pk.	in_scope	AA	8	title	alkaline	no	gold
+fleetfarm	Eveready	A92BP-4	Eveready Gold AAA Alkaline Batteries - 4 Pk.	in_scope	AAA	4	title	alkaline	no	gold
+fleetfarm			Eveready Gold AAA Alkaline Batteries - 8 Pk.	in_scope	AAA	8	title	alkaline	no	gold
+fleetfarm	Eveready	A93BP-2	Eveready Gold C Alkaline Batteries - 2 Pk.	in_scope	C	2	title	alkaline	no	gold
+fleetfarm	Eveready	A93BP-4	Eveready Gold C Alkaline Batteries - 4 Pk.	in_scope	C	4	title	alkaline	no	gold
+fleetfarm			Eveready Gold C Alkaline Batteries - 8 Pk.	in_scope	C	8	title	alkaline	no	gold
+fleetfarm	Eveready	A95BP-2	Eveready Gold D Alkaline Batteries - 2 Pk.	in_scope	D	2	title	alkaline	no	gold
+fleetfarm			Eveready Gold D Alkaline Batteries - 4 Pk.	in_scope	D	4	title	alkaline	no	gold
+fleetfarm			FUSION AA Rechargeable LED Batteries	in_scope	AA	1	assumed_single	unknown	yes	
+fleetfarm			FUSION AAA Rechargeable LED Batteries	in_scope	AAA	1	assumed_single	unknown	yes	
+fleetfarm	Heath/Zenith	SL-6198-B	Heath/Zenith A23 12-Volt Replacement Battery	in_scope	23A	1	assumed_single	alkaline	no	
+fleetfarm	Hot Shot	ALKDP2	Hot Shot 6 Pk. C Alkaline Batteries	in_scope	C	6	title	alkaline	no	
+fleetfarm	Hy-Ko Products	KC900	Hy-Ko Products Fob Battery CR1620	in_scope	CR1620	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC901	Hy-Ko Products Fob Battery CR2016	in_scope	CR2016	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC902	Hy-Ko Products Fob Battery Cr2025	in_scope	CR2025	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC903	Hy-Ko Products Fob Battery Cr2032	in_scope	CR2032	1	assumed_single	lithium_primary	no	
+fleetfarm	Hy-Ko Products	KC904	Hy-Ko Products Key Fob Battery A23	in_scope	23A	1	assumed_single	alkaline	no	
+fleetfarm			Moonrays Rechargeable Ni-MH - AAA Batteries - 4 Pk.	in_scope	AAA	4	title	nimh	yes	
+fleetfarm			Moonrays Rechargeable Ni-MH AAA Batteries - 4 Pk.	in_scope	AAA	4	title	nimh	yes	
+fleetfarm			PetSafe 6V Alkaline Replacement Battery	device_pack	other	1	assumed_single	alkaline	no	
+fleetfarm	PetSafe	RFA-67D-11	PetSafe 6V Lithium Replacement Batteries - 2 Pk	device_pack	other	2	title	unknown	unknown	
+fleetfarm	Powermax	98215	Powermax 9V ACDelco Alkaline Batteries - 1 Pk	in_scope	9V	1	title	alkaline	no	
+fleetfarm	Powermax	98210	Powermax AA ACDelco Alkaline Batteries - 4 Pk	in_scope	AA	4	title	alkaline	no	
+fleetfarm	Powermax	PM98271	Powermax AA Alkaline Batteries - 24 Pk	in_scope	AA	24	title	alkaline	no	
+fleetfarm	Powermax	PM98274	Powermax AA Alkaline Batteries - 48 Pk	in_scope	AA	48	title	alkaline	no	
+fleetfarm	Powermax	98209	Powermax AAA ACDelco Alkaline Batteries - 4 Pk	in_scope	AAA	4	title	alkaline	no	
+fleetfarm	Powermax	PM98272	Powermax AAA Alkaline Batteries - 24 Pk	in_scope	AAA	24	title	alkaline	no	
+fleetfarm	Powermax	PM98273	Powermax AAA Alkaline Batteries - 48 Pk	in_scope	AAA	48	title	alkaline	no	
+fleetfarm	Powermax	98213	Powermax C ACDelco Alkaline Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	
+fleetfarm	Powermax	98214	Powermax D ACDelco Alkaline Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	
+fleetfarm			Rayovac 6V Spring Terminal Battery	size_outside_vocabulary	other	1	assumed_single	unknown	unknown	
+fleetfarm	Rayovac	A1604-2J	Rayovac 9V Alkaline Batteries - 2 Pk	in_scope	9V	2	title	alkaline	no	
+fleetfarm	Rayovac	A1604-4TJ	Rayovac 9V Alkaline Batteries - 4 Pk	in_scope	9V	4	title	alkaline	no	
+fleetfarm	Rayovac	A1604-8PPJ	Rayovac 9V Alkaline Batteries - 8 Pk	in_scope	9V	8	title	alkaline	no	
+fleetfarm	Rayovac	815-30PPTK	Rayovac AA Alkaline Batteries - 30 Pk	in_scope	AA	30	title	alkaline	no	
+fleetfarm	Rayovac	815-48BXJ	Rayovac AA Alkaline Batteries - 48 Pk	in_scope	AA	48	title	alkaline	no	
+fleetfarm			Rayovac AA Alkaline Batteries - 6 Pk	in_scope	AA	6	title	alkaline	no	
+fleetfarm	Rayovac	815-2J	Rayovac AA Alkaline Battery - 2 Pk	in_scope	AA	2	title	alkaline	no	
+fleetfarm	Rayovac	LD715-4OPA	Rayovac AA NiMh Rechargeable Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	
+fleetfarm	Rayovac	PL715-4B	Rayovac AA NiMh Rechargeable Plus Batteries - 4 Pk	in_scope	AA	4	title	nimh	yes	
+fleetfarm	Rayovac	ROV 824-12	Rayovac AAA Alkaline Batteries - 12 Pk	in_scope	AAA	12	title	alkaline	no	
+fleetfarm			Rayovac AAA Alkaline Batteries - 48 Pk	in_scope	AAA	48	title	alkaline	no	
+fleetfarm			Rayovac AAA Alkaline Battery - 2 Pk	in_scope	AAA	2	title	alkaline	no	
+fleetfarm	Rayovac	LD724-4OPA	Rayovac AAA NiMh Rechargeable Batteries - 4 Pk	in_scope	AAA	4	title	nimh	yes	
+fleetfarm	Rayovac	814-12PPJ	Rayovac C Alkaline Batteries - 12 Pk	in_scope	C	12	title	alkaline	no	
+fleetfarm	Rayovac	814-2J	Rayovac C Alkaline Batteries - 2 Pk	in_scope	C	2	title	alkaline	no	
+fleetfarm	Rayovac	814-4TJ	Rayovac C Alkaline Batteries - 4 Pk	in_scope	C	4	title	alkaline	no	
+fleetfarm	Rayovac	814-8PPJ	Rayovac C Alkaline Batteries - 8 Pk	in_scope	C	8	title	alkaline	no	
+fleetfarm	Rayovac	813-12PPJ	Rayovac D Alkaline Batteries - 12 Pk	in_scope	D	12	title	alkaline	no	
+fleetfarm	Rayovac	813-2J	Rayovac D Alkaline Batteries - 2 Pk	in_scope	D	2	title	alkaline	no	
+fleetfarm	Rayovac	813-4TJ	Rayovac D Alkaline Batteries - 4 Pk	in_scope	D	4	title	alkaline	no	
+fleetfarm	Rayovac	813-8PPJ	Rayovac D Alkaline Batteries - 8 Pk	in_scope	D	8	title	alkaline	no	
+fleetfarm	Rayovac	815-12T	Rayovac High Energy AA Alkaline Batteries - 12 Pk	in_scope	AA	12	title	alkaline	no	high-energy
+fleetfarm	Rayovac	815-16LT	Rayovac High Energy AA Alkaline Batteries - 16 Pk	in_scope	AA	16	title	alkaline	no	high-energy
+fleetfarm	Rayovac	824-16T	Rayovac High Energy AAA Alkaline Batteries - 16 Pk	in_scope	AAA	16	title	alkaline	no	high-energy
+fleetfarm	Rayovac	824-30PPTK	Rayovac High Energy AAA Alkaline Batteries - 30 Pk	in_scope	AAA	30	title	alkaline	no	high-energy
+fleetfarm	Streamlight	85175	Streamlight CR123A Lithium Batteries - 2 Pk	in_scope	CR123A	2	title	lithium_primary	no	
+fleetfarm	Walker's	GWP-BAT013	Walker's Premium Hearing Aid #13 Air Cell Replacement Batteries - 4 Pk	device_pack	other	4	title	unknown	unknown	

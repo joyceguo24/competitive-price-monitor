@@ -1,0 +1,14 @@
+{
+  "https://www.fleetfarm.com/robots.txt": { "file": "robots.txt", "status": 200 },
+  "https://www.fleetfarm.com/sitemap.xml": { "file": "sitemap.xml", "status": 200 },
+  "https://www.fleetfarm.com/sitemap/0.xml": { "file": "sitemap-0.xml", "status": 200 },
+  "https://www.fleetfarm.com/sitemap/1.xml": { "file": "sitemap-1.xml", "status": 200 },
+  "https://www.fleetfarm.com/detail/duracell-coppertop-aa-batteries-20-pk/0000000068567": { "file": "page-duracell-aa-20.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/energizer-max-aa-alkaline-batteries-16-pk/0000000218193": { "file": "page-energizer-max-aa-16.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/powermax-aa-alkaline-batteries-48-pk/0000101809399": { "file": "page-powermax-aa-48.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/energizer-2032-3v-lithium-coin-batteries-2-pk/0000000069516": { "file": "page-energizer-2032-2.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/eveready-gold-9v-alkaline-battery-1-pk-/0000000236152": { "file": "page-eveready-9v-1.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/rayovac-aa-nimh-rechargeable-batteries-4-pk/0000000258579": { "file": "page-rayovac-aa-nimh-4.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/energizer-max-c-cell-alkaline-batteries/0000000069588": { "file": "page-energizer-max-c.html", "status": 200 },
+  "https://www.fleetfarm.com/detail/duracell-coppertop-d-batteries-8-pk/0000000202770": { "file": "page-gone.html", "status": 404 }
+}

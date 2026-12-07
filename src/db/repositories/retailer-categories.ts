@@ -42,7 +42,7 @@ export function createRetailerCategoryRepository(executor: Executor) {
         )
         .run().changes,
 
-    /** Inserts or updates by (retailer, entry). Several entries per category are normal. */
+    /** Inserts or updates by (retailer, category, entry). Several entries per category are normal, and one entry may serve several categories. */
     upsert: (input: RetailerCategoryInput): Readonly<{ entry: RetailerCategory; outcome: UpsertOutcome }> => {
       const parsed = retailerCategoryInputSchema.safeParse(input)
       if (!parsed.success) {
@@ -55,6 +55,7 @@ export function createRetailerCategoryRepository(executor: Executor) {
         .where(
           and(
             eq(retailerCategories.retailerId, columns.retailerId),
+            eq(retailerCategories.categoryId, columns.categoryId),
             eq(retailerCategories.entryUrl, columns.entryUrl),
           ),
         )

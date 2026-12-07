@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadEnvFiles } from '@/config/load-env-files'
 import { DbError } from '@/db/errors'
-import { pacingSchema, parseJsonColumn, serializeJsonColumn } from '@/db/json-columns'
+import { pacingSchema, parseJsonColumn, productAttributesSchema, profileOfStoredAttributes, serializeJsonColumn } from '@/db/json-columns'
 import { inList, RETAILER_ROLES } from '@/db/schema'
 import { retailers } from '@/db/schema/catalog'
 
@@ -60,6 +60,39 @@ describe('JSON columns', () => {
 
   it('refuses to read a value that does not match the schema', () => {
     expect(() => parseJsonColumn(pacingSchema, '{"schema_version":1}', 'retailers.pacing')).toThrow(/retailers.pacing/)
+  })
+})
+
+describe('a product\'s attribute record, by profile', () => {
+  const key = (value: string) => ({ value, source: 'title', conflict: null })
+  const shared = {
+    pack_count: { value: 1, source: 'title', conflict: null },
+    brand: { value: 'milwaukee', source: 'structured_data', is_known: true },
+    product_line: { value: 'm18_fuel', source: 'title' },
+    performance_tier: 'premium',
+    capacity_mah: { value: null, source: 'none' },
+    is_multi_size: false,
+    attribute_conflict: false,
+  }
+  const tool = { schema_version: 2, profile: 'power_tools', size: key('hammer_drill'), chemistry: key('18_20v'), rechargeable: key('tool_only'), ...shared, details: { brushless: 'yes' } }
+  const battery = { schema_version: 1, size: key('AA'), chemistry: key('alkaline'), rechargeable: key('no'), ...shared, product_line: { value: 'max', source: 'title' }, performance_tier: 'standard' }
+
+  it('reads another profile\'s record (version 2) with its own keys and details, and names its profile', () => {
+    const stored = parseJsonColumn(productAttributesSchema, serializeJsonColumn(productAttributesSchema, tool, 'products.attributes'), 'products.attributes')
+    expect(stored).toEqual(tool)
+    expect(profileOfStoredAttributes(stored)).toBe('power_tools')
+  })
+
+  it('reads a battery\'s record (version 1) as it always did, as the batteries\' profile', () => {
+    const stored = parseJsonColumn(productAttributesSchema, JSON.stringify(battery), 'products.attributes')
+    expect(profileOfStoredAttributes(stored)).toBe('batteries')
+    expect(profileOfStoredAttributes(null)).toBe('batteries')
+  })
+
+  it('keeps a battery record to the battery vocabulary, and another record to a known profile', () => {
+    expect(() => serializeJsonColumn(productAttributesSchema, { ...battery, size: key('13_gal') }, 'products.attributes')).toThrow(DbError)
+    expect(() => serializeJsonColumn(productAttributesSchema, { ...tool, profile: 'lumber' }, 'products.attributes')).toThrow(DbError)
+    expect(() => serializeJsonColumn(productAttributesSchema, { ...tool, details: undefined }, 'products.attributes')).toThrow(DbError)
   })
 })
 

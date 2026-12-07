@@ -2,13 +2,9 @@
   "search_metadata": {
     "id": "6b0589f02f42f2f5022ed5a9",
     "status": "Success",
-    "json_endpoint": "https://serpapi.com/searches/suXmL8XG-S7asD7uLbhCKJZa8rcR89sYKbyAKjjZHVE/6b0589f02f42f2f5022ed5a9.json",
-    "markdown_endpoint": "https://serpapi.com/searches/suXmL8XG-S7asD7uLbhCKJZa8rcR89sYKbyAKjjZHVE/6b0589f02f42f2f5022ed5a9.md",
     "created_at": "2026-11-24 12:58:24 UTC",
     "processed_at": "2026-11-24 12:58:24 UTC",
     "home_depot_url": "https://www.homedepot.com/b/N-5yc1v/Ntt-batteries?Nao=0",
-    "raw_html_file": "https://serpapi.com/searches/suXmL8XG-S7asD7uLbhCKJZa8rcR89sYKbyAKjjZHVE/6b0589f02f42f2f5022ed5a9.html",
-    "prettify_html_file": "https://serpapi.com/searches/suXmL8XG-S7asD7uLbhCKJZa8rcR89sYKbyAKjjZHVE/6b0589f02f42f2f5022ed5a9.prettify",
     "total_time_taken": 1.66
   },
   "search_parameters": {

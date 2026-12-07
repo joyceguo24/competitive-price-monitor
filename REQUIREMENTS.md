@@ -1,7 +1,7 @@
 # Pricing Intelligence Agent — Requirements & Discovery Doc
 
-> **Status:** Revision 2.1 — Phase 0 scope and decisions are fixed. The feasibility spike (P0.0) and the foundation (P0.1) are done; the build continues at P0.2.
-> **Last Updated:** 2026-11-24
+> **Status:** Revision 2.4 — Fleet Farm replaced Lowe's as "us" on 2026-12-03 (decision #21), read from its own product pages, against Home Depot store 4928 in East Appleton, Wisconsin; the first run with real prices on both sides ended on 2026-12-04. Every build step, P0.0 to P0.8, is built. Phase 0 is not closed: exit criterion 3 still needs a person's audit of the matches. Revision 2.3 narrowed decision #15 and added one hold; both changes are Claude's, kept on 2026-11-28 when Joyce left the choice to Claude (Section 11, #15).
+> **Last Updated:** 2026-12-04
 > **Owner:** Joyce
 > **Design doc:** [Engineering Design & Implementation Plan](https://claude.ai/artifact/LMqwjFQXjCJN9dPv18pmF4)
 
@@ -26,7 +26,7 @@
 - [x] **Is this an internal tool, a SaaS product, or a consulting deliverable?** Research project
 - [x] **What pricing authority does the user have?** N/A — recommendations only, no real price changes
 - [x] **Cost/margin data?** Simulated. Once real SKUs are scraped, generate a CSV with simulated cost, margin, and volume data
-- [x] **Budget?** $0 for data — no paid proxy services or data providers. Build our own scrapers. The only permitted spend is optional Claude API calls for matching, hard-capped at $5 per pipeline run (Section 11, #13). The pipeline must complete with no API key
+- [x] **Budget?** $0 for data — no paid proxy services or paid data providers. After the spike, data comes from SerpApi's free plan and a hand-entered sheet, with no scraper of our own (#19, #20). The only permitted spend is optional Claude API calls for matching, hard-capped at $5 per pipeline run (Section 11, #13). The pipeline must complete with no API key
 - [x] **Update frequency?** Weekly. In Phase 0 a run is started by hand from the dashboard; nothing may assume runs are exactly 7 days apart
 
 ---
@@ -122,7 +122,7 @@ The SKU counts and match difficulty above are estimates made before any page was
 - **Weekly refresh:** she re-reads the same products and adds a new dated price for each (about 20–30 minutes).
 - The pipeline's file-import path loads the CSV. Size, chemistry and pack count are still derived from the title by the normalizer, so hand entry stays small.
 - **All KPIs describe this sample, not Lowe's whole battery catalog,** and the dashboard says so.
-- **Simulated stand-in for development (added 2026-11-24):** `data/simulated/lowes-batteries-simulated.csv` holds 77 made-up rows in the same columns, so the import path can be built before the real sample exists. Its prices are invented and nothing in it was read from lowes.com. Every item number starts with `SIM-`; the importer marks such rows as simulated, the dashboard labels any result that includes them, and the file never goes in `data/import/lowes/`. Details in `data/simulated/README.md`.
+- **Simulated stand-in for development (added 2026-11-24):** `data/simulated/lowes-batteries-simulated.csv` holds made-up rows for 77 products in the same columns (three dates by 2026-11-27), so the import path can be built before the real sample exists. Its prices are invented and nothing in it was read from lowes.com. Every item number starts with `SIM-`; the importer marks such rows as simulated, the dashboard labels any result that includes them, and the file never goes in `data/import/lowes/`. Details in `data/simulated/README.md`.
 
 **Data to collect per SKU:**
 - SKU / Item number
@@ -185,7 +185,7 @@ These replace the earlier "Playwright stealth first" idea. They were revised on 
 2. **No tool reads lowes.com.** Its Terms prohibit it.
 3. **Two sources, one pipeline behind them.** *API* (Home Depot) and *import* (Lowe's CSV). Everything after acquisition is identical for both, and the source is swappable per retailer.
 4. **API call budget:** the free plan allows 250 calls a month. The pipeline counts calls, refuses to start a run that would exceed the remaining budget, and never repeats a call whose response is already archived for that run.
-5. **Weekly refresh uses listing calls only** (about 13). Product-detail calls (UPC, pack quantity, specifications) are made once per product and again only for new products.
+5. **A refresh needs listing calls only:** about 20, for one "batteries" search (20, 20 and 19 pages on 24, 25 and 27 November 2026; the estimate before the build was 13). Product-detail calls (UPC, pack quantity, specifications) are made once per product, and again only for a new product or a changed title. They are held to 25 a run, so a run costs about 45 calls until every compared product has had its call.
 6. **Every API response and every imported file is archived** as a raw snapshot, so parsers can be fixed and re-run without calling again.
 7. **Store pinning:** every Home Depot response is checked for store 6891 before its prices are accepted. A response naming another store is rejected (an unpinned call silently returns a store in Maine).
 8. **The API key is read from an environment variable,** never written in code or committed.
@@ -232,7 +232,7 @@ UNDETERMINED
 
 Two former tiers are not matches and are not stored as product pairs:
 
-- **Category benchmark** (old Tier 4) is an aggregate computed in the Compare stage for products with no match.
+- **Category benchmark** (old Tier 4) is an aggregate computed in the Compare stage for products with no match. It is not built in Phase 0: a product with no match is listed as such.
 - **No match** (old Tier 5) is simply the absence of an accepted match.
 
 Each match also has a review status (auto-accepted, awaiting review, approved, rejected). A human decision is permanent: re-running the matcher never overturns it or resurrects a rejected pair.
@@ -267,7 +267,7 @@ Attributes are normalized in an explicit stage before matching (design doc §6).
 
 ### Key Questions
 
-- [x] **What confidence threshold triggers a recommendation?** A recommendation needs an accepted `exact` or `equivalent` match with confidence ≥ 0.85 and a pack-count ratio between 0.5× and 2×. `comparable` matches are display-only
+- [x] **What confidence threshold triggers a recommendation?** A recommendation needs an accepted `exact` match with confidence ≥ 0.85. Until 2026-11-27 an `equivalent` match with a pack-count ratio between 0.5× and 2× also counted; it is now compared and shown, and moves no price (#15, changed by Claude). `comparable` matches are display-only
 - [x] **Who validates matches?** Human-in-the-loop. High-confidence rule matches are auto-accepted; everything else waits in the review page. In the first run, every auto-accepted match is audited by hand once
 - [x] **How do we handle multi-packs vs singles?** Normalize to per-unit price. If one Lowe's product matches several competitor pack sizes, one primary match is chosen by a fixed rule (design doc §9.2)
 - [ ] **How do we handle bundles/kits?** (e.g., tool + battery + charger kit) — not a batteries question; mixed-size assortments are out of scope in Phase 0
@@ -319,6 +319,8 @@ Attributes are normalized in an explicit stage before matching (design doc §6).
 - **Order of precedence when they conflict:** margin floor > maximum change > price ending > strategy target. A price ending is never allowed to push a price below the floor.
 - **Floor correction:** a product already priced below its floor gets a recommendation to raise it, whether or not it has a match.
 - **Competitor on promotion:** compare against the promotional price and flag it. **Competitor out of stock:** hold.
+- **Which matches move a price** (since 2026-11-27, Claude's change to #15): an accepted same-item (`exact`) match only. A match with another pack size is compared, shown and counted in the comparison figures, and holds.
+- **Competitor price in doubt** (since 2026-11-27, Claude's rule): hold when the competitor's price stands apart from the one other pack size near it and the listing does not show its stock. Either doubt alone only flags the recommendation. A price that two or more nearby pack sizes stand against already held.
 - **Price increases** are allowed and flagged.
 - **Costs are simulated:** generated once per SKU from its first observed price with a fixed seed, so margin moves when price moves. The algorithm and its invariants are in design doc §10–§11.
 
@@ -407,7 +409,7 @@ Use the current stable version of each package at the time of P0.1; version-sens
 
 The seven-table sketch from revision 1 is superseded. It had no place for store, seller, availability, per-URL fetch state, match evidence, review state, costs, strategy settings or run grouping.
 
-The Phase 0 model has fifteen tables, defined once in design doc §4:
+The Phase 0 model was designed with fifteen tables, defined once in design doc §4:
 
 ```
 retailers, categories, retailer_categories, products, price_observations,
@@ -415,11 +417,13 @@ pipeline_runs, jobs, fetch_tasks, snapshots, matches, llm_calls,
 product_costs, strategy_configs, comparisons, price_recommendations
 ```
 
+The build added five, so the database has twenty: `worker_lease` (one worker at a time, P0.2), `sheet_imports` and `sheet_import_issues` (the Lowe's price sheets and their refused rows, P0.4), and `golden_sources` and `golden_labels` (the hand-labelled matching sample, P0.6).
+
 Do not redefine columns here; change them in the design doc.
 
 ### 8.3 Pipeline Flow
 
-The dashboard stepper shows five stages: **Categories > Scrape > Match > Compare > Recommend**. Behind them the worker runs these jobs in order:
+The dashboard stepper shows five stages: **Categories > Collect > Match > Compare > Recommend** (the second was called Scrape before the build; nothing is scraped). Behind them the worker runs these jobs in order:
 
 ```
 1. ACQUIRE           — Lowe's, then Home Depot: discover listings, fetch detail pages, archive snapshots
@@ -468,7 +472,7 @@ Details and what they mean for the design are in `docs/spike/P0.0-findings.md`. 
 
 - Run no scraper of our own; do **not** rotate user agents, use stealth plugins or use proxies. If a site refuses us, stop
 - No tool reads lowes.com
-- Keep volume small: about 13 API calls a week, inside a counted monthly budget
+- Keep volume small: about 20 API calls a run, and about 45 while compared products still wait for their product call, inside a counted monthly budget
 - Archive every API response and imported file so nothing is fetched twice to fix a parser
 - Keep the data private: research use only, nothing republished
 - File import stays available as a fallback for either retailer
@@ -487,13 +491,13 @@ The steps below replace 0a–0f from revision 1. The main change is the order: t
 |------|------|-----|-----------|
 | **P0.0** | Feasibility spike (throwaway) — **DONE 2026-11-24** | — new | A one-page findings note: acquisition mode per retailer, where each field can be read, and saved pages to use as test fixtures. Outcome: Home Depot through SerpApi, Lowe's by CSV. Original gate: If neither browser nor assisted mode works for Lowe's, stop and re-plan |
 | **P0.1** | Foundation: repo, scaffold, schema, seeds, config, test setup — **DONE 2026-11-24** | 0a | A fresh clone installs, migrates, seeds and passes tests |
-| **P0.2** | Dashboard shell + job runner (web app and worker) | 0b | Starting a run from the dashboard drives a no-op job through every state; killing the worker mid-job and restarting resumes it; cancel works |
-| **P0.3** | Acquisition layer + Home Depot through SerpApi (#20) | 0d | A real Home Depot batteries run completes inside the monthly call budget; every response is archived and checked for store 6891; an interrupted run resumes without repeating calls; a quota or API error stops the job with a clear state |
-| **P0.4** | Lowe's from the hand-entered CSV | 0c | The CSV imports with row-level validation errors shown in the dashboard; re-importing the same file changes nothing; a new week's prices add observations only |
-| **P0.5** | Normalization | — new | Exit criterion 2 below, checked on the full Home Depot run and the Lowe's sample after P0.4 |
-| **P0.6** | Matching + review page + golden set | 0e | Exit criterion 3 below |
-| **P0.7** | Simulated costs, comparison, recommendations | 0f | Exit criteria 4 and 5 below |
-| **P0.8** | Second run a week later + hardening | — new | Exit criterion 6 below |
+| **P0.2** | Dashboard shell + job runner (web app and worker) — **DONE 2026-11-24** | 0b | Starting a run from the dashboard drives a no-op job through every state; killing the worker mid-job and restarting resumes it; cancel works |
+| **P0.3** | Acquisition layer + Home Depot through SerpApi (#20) — **DONE 2026-11-24** | 0d | A real Home Depot batteries run completes inside the monthly call budget; every response is archived and checked for store 6891; an interrupted run resumes without repeating calls; a quota or API error stops the job with a clear state |
+| **P0.4** | Lowe's from the hand-entered CSV — **DONE 2026-11-25**, checked with a made-up sheet; no real sheet has been entered | 0c | The CSV imports with row-level validation errors shown in the dashboard; re-importing the same file changes nothing; a new week's prices add observations only |
+| **P0.5** | Normalization — **DONE 2026-11-25** | — new | Exit criterion 2 below, checked on the full Home Depot run and the Lowe's sample after P0.4 |
+| **P0.6** | Matching + review page + golden set — **BUILT 2026-11-26**; its exit criterion is open (see below) | 0e | Exit criterion 3 below |
+| **P0.7** | Simulated costs, comparison, recommendations — **DONE 2026-11-27**, on made-up Lowe's prices | 0f | Exit criteria 4 and 5 below |
+| **P0.8** | Second run a week later + hardening — **DONE 2026-11-27**; run 4 came three days after run 1, at the owner's request | — new | Exit criterion 6 below |
 
 P0.0 comes first and P0.1 depends on it. P0.1 notes: the folder is not a git repository yet (initialize it first), and `create-next-app` refuses a folder that already contains `REQUIREMENTS.md` and `.claude/` — scaffold in a temporary folder and move the result into the repository root.
 
@@ -505,6 +509,23 @@ P0.0 comes first and P0.1 depends on it. P0.1 notes: the folder is not a git rep
 4. Every recommendation is traceable to the two price observations, the match, the cost row and the strategy settings that produced it.
 5. No recommendation violates the margin floor, and no product with a cost row is left below its floor.
 6. A second weekly run adds observations without duplicating products or resurrecting rejected matches.
+
+**Where Phase 0 stands (2026-11-27)**
+
+Every build step is built. Home Depot's search has been read three times for real, on 24, 25 and 27 November 2026 (runs 1, 2 and 4). Run 4 is the only run that did every step in one go: run 1 came before the later steps were built, run 2 failed at its product calls and kept its search prices, and run 3 collected nothing. The Lowe's side has only ever been the made-up sheet in `data/simulated/`, and costs are simulated by design.
+
+| Criterion | Where it stands |
+|---|---|
+| 1 | Met in the browser tests, which start a run from the dashboard and watch every step, against saved responses. Every real run was started from the command line; the dashboard shows their steps and jobs. |
+| 2 | Met on what is on file. 153 of the 156 compared Home Depot products (98%) have both a price in their newest reading and complete attributes: 2 hide their price and 1 lacks an attribute. All 77 made-up Lowe's products have both. Not shown on real Lowe's products. |
+| 3 | **Open.** Every pair the rules accepted agrees with its label, but the labels and the audit are Claude's, made at the owner's request on made-up Lowe's rows. A person has to label and audit once real Lowe's products are in. |
+| 4 | Met. A recommendation opens to its two price readings, the match, the cost row and the strategy settings. |
+| 5 | Met on both compared runs. No recommended price is under the 15% floor, and every price that stood under it is raised to it. The costs are simulated. |
+| 6 | Met on 27 November. Run 4 added 77 Lowe's and 477 Home Depot price readings, duplicated no product and no reading, and left the 7 rejected pairs rejected. It came three days after the first run and two after the last search, not a week, and no product has been delisted on real data yet: that takes two searches in a row. |
+
+**After the build (2026-11-27):** Claude tightened two recommendation rules and compared run 4 again under them. Only a same-item match moves a price now, and a competitor price in doubt holds ours. What changed, why, and the figures before and after are in revision 2.3; whose decision it is and how it stands is in Section 11 (#15 and Still Open, F). No exit criterion changed: criteria 4 and 5 are met under the new settings as they were under the old.
+
+Described in this file or the design and not built: the category benchmark, the adjudicator's spend on the Settings page, approving or rejecting a recommendation, and confirming a flagged price in the dashboard. The adjudicator itself is built and tested against a stand-in, and is not connected, by decision: no model has been called.
 
 **Not in Phase 0:** other retailers and categories; scheduling; a strategy editing screen (settings are displayed, and edited in a seed file); what-if simulator; product roles; strategies beyond match and beat-by-5%; MAP; shipping, loyalty and member pricing; image or embedding similarity; exports beyond one recommendations CSV; login; deployment; notifications.
 
@@ -543,11 +564,11 @@ Gate: Phase 1 is not planned in detail until Phase 0 has met its exit criteria. 
 
 ## 11. Decisions
 
-Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change.
+Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-23. Rows 12–16 were added and confirmed by Joyce on 2026-11-23. Rows 17–18 are design defaults that are cheap to change. Row 21 was decided by Joyce on 2026-12-03; the Home Depot store it names is Claude's choice, and the row says so. Row 15 was narrowed on 2026-11-27 by Claude, not by Joyce. On 2026-11-28 she asked whether it should go back and told Claude to do what it thought best; Claude kept it. The row says so.
 
 | # | Decision | Options | Status | Resolution |
 |---|----------|---------|--------|------------|
-| 1 | Build vs buy data collection | Build scrapers / Use proxy API / Use data provider | **DECIDED** | Build our own (Playwright driving real Chrome), $0 data budget. See #12 for what "our own" may not include |
+| 1 | Build vs buy data collection | Build scrapers / Use proxy API / Use data provider | **DECIDED** | Build our own (Playwright driving real Chrome), $0 data budget. See #12 for what "our own" may not include. Outcome after the spike: no scraper of our own (#19, #20) |
 | 2 | MVP output format | CLI + CSV / Web dashboard / Both | **DECIDED** | **Frontend dashboard** — Next.js app showing each pipeline step visually |
 | 3 | Matching approach | Rule-based only / Rule + LLM hybrid / Full LLM | **DECIDED** | Rule-based first (UPC > exact model > normalized attributes; no fuzzy model matching). Claude API only for same-brand pairs the rules cannot decide |
 | 4 | First category | Batteries / Trash Bags / Light Bulbs | **DECIDED** | **Batteries** — commodity, clear attributes, easy to validate |
@@ -561,22 +582,24 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 | 12 | Anti-bot posture | Stealth + UA rotation / Honest browser | **DECIDED** | No stealth, no user-agent rotation, no proxies. We do not hide automation. Outcome after the spike: no scraper of our own at all (#19, #20). Originally: Real Chrome, headed, one profile. If blocked: stop, then assisted capture or file import |
 | 13 | LLM spend | None / Capped / Uncapped | **DECIDED** | Optional. Hard cap per pipeline run, default $5. Model is configurable: default `claude-opus-5-5` at low effort (about $3 for a first full run, estimated); `claude-haiku-5-5` is the cheap alternative (about $0.10). The golden set decides whether the cheaper model is accurate enough |
 | 14 | Batteries scope | Whole retail category / Consumer cells only | **DECIDED** | Single-size consumer cells: AA, AAA, C, D, 9V, coin/button, specialty (CR123A, 23A, N, AAAA), including rechargeable NiMH. Everything else is stored but out of scope |
-| 15 | What may drive a recommendation | Any match / Exact only / Exact + equivalent | **DECIDED** | Accepted `exact` and `equivalent` matches, confidence ≥ 0.85, pack ratio 0.5–2×. `comparable` (cross-brand) is display-only |
+| 15 | What may drive a recommendation | Any match / Exact only / Exact + equivalent | **DECIDED** 2026-11-23 as exact + equivalent. **Narrowed 2026-11-27 by Claude, and kept on 2026-11-28**, when Joyce asked whether it should go back and left the choice to Claude | Accepted `exact` matches only, confidence ≥ 0.85. An `equivalent` match (pack ratio 0.5–2×) is compared, shown and counted in the comparison figures, and moves no price. `comparable` (cross-brand) is display-only. Why it was narrowed: a larger pack costs less a cell, about 12% for each doubling at Home Depot, which is about as much as the largest change allowed in one run, so a change resting on another pack size could not be told from the difference between pack sizes. In run 4, 17 of the 53 changes under Match rested on one. Claude recommended this in its P0.7 and P0.8 reports and made the change when told to do the next steps. It is one strategy setting, `eligible_match_types`; `README.md`, "Changing a strategy", says how to put it back. To be looked at again once real Lowe's prices are in. If too few real products turn out to have a same-item match, the next step is to correct for pack size, or to act on another pack size only where the difference between pack sizes cannot explain the move. It is not to go back to the uncorrected rule |
 | 16 | Margin definition | Markup on cost / Gross margin on price | **DECIDED** | Gross margin on price: (price − cost) ÷ price. Floor 15% |
 | 17 | Marketplace (3P) offers | Include / Exclude | **DECIDED** | Record the seller where visible; exclude non-1P from comparison |
 | 18 | Scheduling | Cron / Manual | **DECIDED** | Manual trigger in Phase 0 |
 | 19 | Where Lowe's data comes from | Automated / Saved pages / Hand-entered / Different retailer | **DECIDED** 2026-11-23 | Hand-entered CSV sample of 60–100 in-scope batteries, refreshed weekly by Joyce. No tool reads lowes.com. Reason: Lowe's Terms prohibit automated retrieval and the site blocks it. Twelve other retailers were checked as replacements; none was usable for same-product battery matching (Section 4.1, findings note) |
 | 20 | Home Depot collection | Own scraper / Data API / Saved pages / Hand-entered | **DECIDED** 2026-11-24 | A third-party data API: **SerpApi**, free plan (250 searches a month), pinned to store 6891 (Bronx Terminal). No manual step. Our own script-driven browser was tried once and refused by Home Depot, and under #12 we do not hide automation. Tested with four calls (findings note, Finding 6): store-level prices, model numbers, UPCs and pack quantities are returned. SerpApi collects from homedepot.com itself, without Home Depot's stated permission; Joyce accepted that trade-off |
+| 21 | Whose prices are "ours" | Hand-entered Lowe's sheet / Fleet Farm's own pages / Neither | **DECIDED** 2026-12-03 by Joyce ("use fleet farm and compare with home depot instead of lowes") | **Fleet Farm** takes Lowe's seat, read from its own product pages. Of 26 retailers checked (findings note, Findings 3 and 7) it is the only one whose terms ban no automated access, whose `robots.txt` allows the pages, that answers a plain request sent under an honest name, and that sells name-brand batteries. A run reads `robots.txt`, the sitemap (again once a week) and about 150 battery pages, one request every 5 seconds under `price-research-check/0.1`; the first refusal or bot check stops it and leaves the site alone for a day, and nothing is retried around it (#12). The price is the site's online price; its pages name no store. Fleet Farm's licence is for "personal, noncommercial use", which fits this private tool. **Home Depot is pinned to store 4928 (East Appleton, WI 54915)**, in Fleet Farm's home market, rather than the Bronx: Claude's choice on 2026-12-03, since Home Depot prices differ by store and Fleet Farm trades in the Upper Midwest only; another store is pinned with `HOMEDEPOT_STORE_ID` and `HOMEDEPOT_STORE_ZIP` on a new database. Lowe's stays possible with `SELF_RETAILER=lowes`, on a database of its own: real and made-up "us" prices never share one, so the database of 22 November to 3 December, with the made-up Lowe's sheet, is kept in `data/archive/` |
 
 ### Still Open
 
 | # | Item | Who | Needed by |
 |---|------|-----|-----------|
-| A | Stores (#8). Home Depot: Bronx Terminal, store 6891, zip 10451 (settled). Lowe's: the store she reads prices for, to be named when she starts the CSV | Joyce | P0.4 |
+| A | Stores (#8). With Fleet Farm as ours (#21): its online price, and Home Depot store 4928, East Appleton, WI (Claude's choice). With Lowe's: Home Depot store 6891, Bronx Terminal, and the Lowe's store she reads prices for | Joyce | P0.4 |
 | B | ~~Read both Terms of Use pages~~ Done 2026-11-23; outcome is decisions #19 and #20 | — | — |
 | C | App at the repository root or in a subdirectory. Default if nothing is said: repository root | Joyce | P0.1 |
 | D | ~~How Home Depot data comes in~~ Done 2026-11-24: SerpApi (#20) | — | — |
 | E | Whether SerpApi can browse a Home Depot subcategory directly (`hd_filter_tokens`). If not, one keyword search per battery size plus a scope filter | First call of P0.3 | P0.3 |
+| F | ~~Whether the two rules Claude tightened on 2026-11-27 stay~~ Settled 2026-11-28: Joyce asked whether they should go back and left the choice to Claude, which kept both. To be looked at again once real Lowe's prices show how many products have only another pack size (#15) | — | — |
 
 ---
 
@@ -620,7 +643,7 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 
 ## Next Steps
 
-> All 20 decisions are DECIDED. Open items are in Section 11 under "Still Open".
+> All 20 decisions are DECIDED; #15 was narrowed by Claude on 2026-11-27 and kept on 2026-11-28, when Joyce left the choice to Claude. Open items are in Section 11 under "Still Open".
 
 1. ~~Review this doc together~~ DONE
 2. ~~Make decisions on Section 11~~ DONE (2026-11-23)
@@ -629,7 +652,9 @@ Rows 1–11 are from revision 1; rows 1, 3, 7, 8 and 10 were refined on 2026-11-
 5. ~~P0.0: Feasibility spike~~ DONE (2026-11-24) — Home Depot through SerpApi (#20); results and test fixtures in `docs/spike/P0.0-findings.md` and `spike/fixtures/serpapi/`
 6. **Joyce: start the Lowe's CSV** — template at `data/lowes-batteries-template.csv`; can run in parallel with step 7
 7. ~~P0.1 foundation~~ — done 2026-11-24 (`README.md` has the setup commands)
-8. **P0.2 → P0.8** — in the order given in Section 10, each step closed by its exit gate
+8. ~~P0.2 dashboard shell and job runner~~ — done 2026-11-24 (the pipeline steps ran placeholder jobs until each real stage was built)
+9. ~~P0.3 → P0.8~~ — built 2026-11-24 to 2026-11-27, in the order given in Section 10. Not every exit gate is closed: see "Where Phase 0 stands" there
+10. **Open after the build:** the real Lowe's sheet (step 6); then a person's labels and audit of the matches on those products (exit criterion 3); and the next run, which decides whether the 9 Home Depot products missing on 27 November are delisted
 
 Do **not** start with "Phase 0a: `npx create-next-app`" from the old handoff note. That order is superseded by Section 10.
 
@@ -673,3 +698,41 @@ Made after the feasibility spike (P0.0). Evidence is in `docs/spike/P0.0-finding
 | Stack versions | "Next.js 14+", "Drizzle ORM (or Prisma)" | Current stable Next.js; Drizzle (8.1) | 14 is two majors old; one ORM must be chosen |
 | Build order | 0a setup → 0b dashboard → 0c/0d scrapers → 0e → 0f | P0.0 spike → P0.1 … P0.8, with exit criteria (Section 10) | The riskiest unknown was scheduled after the infrastructure |
 | Status | Header "Discovery / Brainstorming", footer "Ready to build" | One status line; open items listed in Section 11 | Contradictory |
+
+### Revision 2.2 — 2026-11-27
+
+Made at the end of the build (P0.8), to bring this file in line with what was built. No decision changed.
+
+| Area | Revision 2.1 | Revision 2.2 | Why |
+|------|--------------|--------------|-----|
+| Status | "The build continues at P0.3" | Every step is built; where each exit criterion stands is in Section 10 | The build went on to P0.8 |
+| Call volume | About 13 listing calls a refresh (4.4, Section 9) | About 20, and about 45 a run while product calls are outstanding | One "batteries" search runs to 19 or 20 pages; product calls are held to 25 a run |
+| Data model | Fifteen tables (8.2) | Twenty: the build added five | A worker lease, the price sheets and their refused rows, and the golden set |
+| Stepper | Categories > Scrape > … (8.3) | Categories > Collect > … | Nothing is scraped |
+| Category benchmark | Computed in the Compare stage (5.1) | Not built in Phase 0 | Left out in P0.7 |
+| Simulated sheet | 77 made-up rows (4.1) | 77 products on three dates | A second and a third date were added for the later runs |
+| Discovery answer on budget | "Build our own scrapers" (Section 1) | Points to #19 and #20 | The answer predated the spike |
+
+### Revision 2.3 — 2026-11-27
+
+Made the same day as revision 2.2, after run 4. **Both changes are Claude's.** Claude recommended them in its reports on P0.7 and P0.8 and made them when Joyce said to do the next steps. She did not confirm either by name, and the first changes a decision she confirmed on 2026-11-23. On 2026-11-28 she asked whether the rules should go back and told Claude to do what it thought best; Claude kept both, for the reasons in the table. Both are settings of the strategies, and each is put back with one line (`README.md`, "Changing a strategy"). Every figure below rests on made-up Lowe's prices and simulated costs.
+
+| Area | Revision 2.2 | Revision 2.3 | Why |
+|------|--------------|--------------|-----|
+| Recommendation eligibility (5, 6.4, #15) | `exact` and `equivalent` matches move a price | `exact` only. `equivalent` is compared, shown and counted in the comparison figures, and holds | A larger pack costs less a cell, about 12% for each doubling at Home Depot. That is about as much as the largest change allowed in one run (15%), so a change resting on another pack size cannot be told from the difference between pack sizes. In run 4, 17 changes under each strategy rested on one |
+| Competitor price in doubt (6.4) | Flagged; the price still moved ours | Holds ours when the price stands apart from the one other pack size near it and its stock is not shown. Either doubt alone still only flags | One nearby pack size cannot say which of two prices is the odd one, and a listing that hides its stock may not be on sale. In run 4 this holds one price, which had been cut by the full 15% |
+| Run 4 under Match | 25 cuts, 28 rises, 24 holds; +$138.80 a week | 13 cuts, 23 rises, 41 holds; +$238.21 a week | Compared again under the new settings; no call was made |
+| Run 4 under Beat by 5% | 39 cuts, 22 rises, 16 holds; −$499.52 a week | 26 cuts, 18 rises, 33 holds; −$318.93 a week | As above |
+| Status of #15 | DECIDED by Joyce | Narrowed by Claude on 2026-11-27 and kept on 2026-11-28, when Joyce left the choice to Claude | A decision the owner confirmed does not change without a record of who changed it |
+
+### Revision 2.4 — 2026-12-03
+
+Joyce chose Fleet Farm as "us" in place of Lowe's: "use fleet farm and compare with home depot instead of lowes, replace data with real ones we can scrape from the website". She also allowed one Home Depot collection through SerpApi for the first run.
+
+| Area | Revision 2.3 | Revision 2.4 | Why |
+|------|--------------|--------------|-----|
+| Whose prices are "us" (#19, #21) | Lowe's, from a hand-entered sheet; only a made-up sheet was ever entered | Fleet Farm, read from its own product pages; Lowe's stays possible with `SELF_RETAILER=lowes` on a database of its own | Lowe's cannot be read automatically, and no real sheet was entered. Fleet Farm is the only one of 26 retailers checked that allows honest automated collection (findings note, Finding 7) |
+| Our own collector (#1, #12) | None: "no scraper of our own at all" | One, for Fleet Farm only: `robots.txt` honoured, one request every 5 seconds, an honest user agent, the first refusal stops it and nothing is retried | Fleet Farm's terms ban no automated access and its site answers plain requests. #12 holds as it stood: nothing is hidden |
+| Home Depot store (#8, open item A) | 6891, Bronx Terminal | 4928, East Appleton, WI 54915: Claude's choice | Home Depot prices differ by store, and Fleet Farm trades in the Upper Midwest only. The Bronx store stays the one for the Lowe's mode |
+| The database | Real Home Depot runs 1 to 4 beside the made-up Lowe's sheet | A fresh one; the old one is kept in `data/archive/` | Real and made-up "us" prices never share a database |
+

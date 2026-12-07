@@ -1,17 +1,21 @@
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { PROFILE_IDS } from '@/core/profiles/types'
 import type { Executor } from '../connection'
 import { DbError } from '../errors'
 import { categories } from '../schema'
 import { SLUG_PATTERN, type UpsertOutcome } from './retailers'
+
+export const MAX_PRIORITY = 999
 
 const categoryInputSchema = z.object({
   slug: z.string().regex(SLUG_PATTERN),
   name: z.string().trim().min(1),
   /** Slug of the parent category, or null for a root. */
   parentSlug: z.string().regex(SLUG_PATTERN).nullable(),
-  matchingProfile: z.string().regex(SLUG_PATTERN),
-  priority: z.number().int().min(0),
+  /** How the category's products are read, matched and grouped: one of the profiles the code knows (`src/core/profiles`). */
+  matchingProfile: z.enum(PROFILE_IDS),
+  priority: z.number().int().min(0).max(MAX_PRIORITY),
   isActive: z.boolean(),
 })
 
@@ -57,6 +61,22 @@ export function createCategoryRepository(executor: Executor) {
     findById,
     findBySlug,
 
+    /** The category and every active category below it. */
+    findActiveSubtreeIds: (rootId: number): readonly number[] => {
+      // `path` guards against a parent loop in the data, which SQLite cannot rule out.
+      const below = (id: number, path: ReadonlySet<number>): readonly number[] => [
+        id,
+        ...executor
+          .select()
+          .from(categories)
+          .where(eq(categories.parentId, id))
+          .all()
+          .filter((child) => child.isActive && !path.has(child.id))
+          .flatMap((child) => below(child.id, new Set([...path, child.id]))),
+      ]
+      return below(rootId, new Set([rootId]))
+    },
+
     findChildren: (parentId: number): readonly Category[] =>
       executor
         .select()
@@ -64,6 +84,31 @@ export function createCategoryRepository(executor: Executor) {
         .where(eq(categories.parentId, parentId))
         .orderBy(asc(categories.priority), asc(categories.slug))
         .all(),
+
+    setActive: (id: number, isActive: boolean, now: number): Category => {
+      const category = executor
+        .update(categories)
+        .set({ isActive, updatedAt: now })
+        .where(eq(categories.id, id))
+        .returning()
+        .get()
+      if (category === undefined) throw new DbError('not_found', `Category ${id} does not exist`)
+      return category
+    },
+
+    setPriority: (id: number, priority: number, now: number): Category => {
+      if (!Number.isInteger(priority) || priority < 0 || priority > MAX_PRIORITY) {
+        throw new DbError('invalid_input', `Priority must be a whole number from 0 to ${MAX_PRIORITY}`)
+      }
+      const category = executor
+        .update(categories)
+        .set({ priority, updatedAt: now })
+        .where(eq(categories.id, id))
+        .returning()
+        .get()
+      if (category === undefined) throw new DbError('not_found', `Category ${id} does not exist`)
+      return category
+    },
 
     /** Inserts or updates by slug. A row that already holds these values is left untouched. */
     upsertBySlug: (input: CategoryInput, now: number): Readonly<{ category: Category; outcome: UpsertOutcome }> => {

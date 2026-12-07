@@ -5,6 +5,7 @@ import {
   cents,
   centsFromApiNumber,
   centsFromDecimalString,
+  decimalStringFromCents,
   divideRounded,
   formatCents,
   MoneyError,
@@ -72,6 +73,26 @@ describe('formatCents', () => {
     [-250, '-$2.50'],
   ])('formats %s', (input, expected) => {
     expect(formatCents(cents(input))).toBe(expected)
+  })
+})
+
+describe('decimalStringFromCents', () => {
+  it.each([
+    [1587, '15.87'],
+    [5, '0.05'],
+    [0, '0.00'],
+    [123450, '1234.50'],
+    [-250, '-2.50'],
+  ])('writes %s for a file', (input, expected) => {
+    expect(decimalStringFromCents(cents(input))).toBe(expected)
+  })
+
+  it('is read back by centsFromDecimalString', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 100_000_000 }), (amount) => {
+        expect(centsFromDecimalString(decimalStringFromCents(cents(amount)))).toBe(amount)
+      }),
+    )
   })
 })
 

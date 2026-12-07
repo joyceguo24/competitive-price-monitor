@@ -1,0 +1,24 @@
+{
+ "search_metadata": {
+  "status": "Success"
+ },
+ "search_parameters": {
+  "engine": "home_depot_product",
+  "product_id": "308040296",
+  "store_id": "6891",
+  "delivery_zip": "10451"
+ },
+ "product_results": {
+  "product_id": "308040296",
+  "title": "Coppertop Power Boost AA Alkaline Batteries for Household Devices (24-Pack), Double A Batteries",
+  "link": "https://www.homedepot.com/p/Duracell-Coppertop-Power-Boost-AA-Alkaline-Batteries-for-Household-Devices-24-Pack-Double-A-Batteries-004133300057/308040296",
+  "model_number": "004133300057",
+  "price": 21.87,
+  "brand": {
+   "name": "Duracell"
+  },
+  "fulfillment": {
+   "store": "Bronx Terminal"
+  }
+ }
+}

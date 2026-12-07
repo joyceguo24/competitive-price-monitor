@@ -1,0 +1,24 @@
+{
+ "search_metadata": {
+  "status": "Success"
+ },
+ "search_parameters": {
+  "engine": "home_depot_product",
+  "product_id": "320744454",
+  "store_id": "6891",
+  "delivery_zip": "10451"
+ },
+ "product_results": {
+  "product_id": "320744454",
+  "title": "AA Alkaline Battery (60-Pack)",
+  "link": "https://www.homedepot.com/p/HDX-AA-Alkaline-Battery-60-Pack-7151-60QP/320744454",
+  "model_number": "7151-60QP",
+  "price": 19.87,
+  "brand": {
+   "name": "HDX"
+  },
+  "fulfillment": {
+   "store": "Bronx Terminal"
+  }
+ }
+}

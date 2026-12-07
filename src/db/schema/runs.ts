@@ -10,6 +10,7 @@ import {
   RUN_STATUSES,
   RUN_TRIGGERS,
   SNAPSHOT_KINDS,
+  wholeNumbers,
 } from './enums'
 
 export const pipelineRuns = sqliteTable(
@@ -62,6 +63,26 @@ export const jobs = sqliteTable(
     index('jobs_status_queued_idx').on(table.status, table.queuedAt),
     enumCheck('jobs_stage_check', table.stage, JOB_STAGES),
     enumCheck('jobs_status_check', table.status, JOB_STATUSES),
+  ],
+)
+
+/**
+ * The single-worker lease: at most one row. A worker takes it inside a write
+ * transaction, which SQLite serializes, so two workers can never both hold it.
+ * The holder renews `heartbeat_at`; a lease that is not renewed expires.
+ */
+export const workerLease = sqliteTable(
+  'worker_lease',
+  {
+    id: integer('id').primaryKey(),
+    workerId: text('worker_id').notNull(),
+    pid: integer('pid').notNull(),
+    startedAt: integer('started_at').notNull(),
+    heartbeatAt: integer('heartbeat_at').notNull(),
+  },
+  (table) => [
+    check('worker_lease_single_row_check', sql`${table.id} = 1`),
+    check('worker_lease_whole_numbers_check', wholeNumbers(table.pid, table.startedAt, table.heartbeatAt)),
   ],
 )
 

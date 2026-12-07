@@ -1,0 +1,1 @@
+ALTER TABLE `comparisons` ADD `details` text;

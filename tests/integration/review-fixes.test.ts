@@ -28,6 +28,10 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true })
 })
 
+const readJournal = (folder: string) => JSON.parse(readFileSync(path.join(folder, 'meta', '_journal.json'), 'utf8'))
+/** How many migrations the project really has. */
+const REAL_MIGRATIONS: number = readJournal(MIGRATIONS_FOLDER).entries.length
+
 /** A copy of the real migrations plus one more, the way drizzle-kit would have written it. */
 function folderWithExtraMigration(sql: string, whenOffset: number): string {
   const folder = path.join(scratch, 'drizzle')
@@ -35,9 +39,10 @@ function folderWithExtraMigration(sql: string, whenOffset: number): string {
   const journalFile = path.join(folder, 'meta', '_journal.json')
   const journal = JSON.parse(readFileSync(journalFile, 'utf8'))
   const last = journal.entries.at(-1)
-  const entry = { ...last, idx: last.idx + 1, when: last.when + whenOffset, tag: '0001_extra' }
+  const tag = `${String(last.idx + 1).padStart(4, '0')}_extra`
+  const entry = { ...last, idx: last.idx + 1, when: last.when + whenOffset, tag }
   writeFileSync(journalFile, JSON.stringify({ ...journal, entries: [...journal.entries, entry] }))
-  writeFileSync(path.join(folder, '0001_extra.sql'), sql)
+  writeFileSync(path.join(folder, `${tag}.sql`), sql)
   return folder
 }
 
@@ -59,18 +64,22 @@ describe('applyMigrations', () => {
 
     const status = applyMigrations(database, folderWithExtraMigration(rebuild, 1))
 
-    expect(status).toEqual({ expected: 2, applied: 2, isCurrent: true })
+    expect(status).toEqual({ expected: REAL_MIGRATIONS + 1, applied: REAL_MIGRATIONS + 1, isCurrent: true })
     expect(database.sqlite.pragma('foreign_keys', { simple: true })).toBe(1)
     expect(createRetailerRepository(database.db).findAll()).toHaveLength(2)
     const homeDepot = createRetailerRepository(database.db).findBySlug('homedepot')
-    expect(createRetailerCategoryRepository(database.db).findByRetailer(homeDepot?.id ?? 0)).toHaveLength(10)
+    expect(createRetailerCategoryRepository(database.db).findByRetailer(homeDepot?.id ?? 0)).toHaveLength(1)
   })
 
   it('restores foreign keys and reports failure when a migration breaks', () => {
     const folder = folderWithExtraMigration('CREATE TABLE `retailers` (`id` integer);', 1)
     expect(() => applyMigrations(database, folder)).toThrow()
     expect(database.sqlite.pragma('foreign_keys', { simple: true })).toBe(1)
-    expect(getMigrationStatus(database.sqlite, folder)).toMatchObject({ applied: 1, expected: 2, isCurrent: false })
+    expect(getMigrationStatus(database.sqlite, folder)).toMatchObject({
+      applied: REAL_MIGRATIONS,
+      expected: REAL_MIGRATIONS + 1,
+      isCurrent: false,
+    })
   })
 
   it('fails instead of reporting success when a migration dated in the past is skipped', () => {
@@ -80,7 +89,7 @@ describe('applyMigrations', () => {
 
   it('refuses a migration that leaves a row pointing at nothing', () => {
     seedDatabase(database.db, FIXED_NOW)
-    const folder = folderWithExtraMigration('DELETE FROM `categories` WHERE `slug` = \'batteries-aa\';', 1)
+    const folder = folderWithExtraMigration('DELETE FROM `categories` WHERE `slug` = \'batteries\';', 1)
     expect(() => applyMigrations(database, folder)).toThrow(/broken foreign key/)
   })
 })
@@ -187,9 +196,9 @@ describe('seed retirement', () => {
 
     const summary = seedDatabase(database.db, FIXED_NOW + 1)
 
-    expect(summary).toEqual({ inserted: 0, updated: 2, unchanged: 23 })
+    expect(summary).toEqual({ inserted: 0, updated: 2, unchanged: 14 })
     expect(database.db.select().from(retailerCategories).where(eq(retailerCategories.id, stale.id)).get()?.isActive).toBe(false)
     expect(createStrategyConfigRepository(database.db).findActive().map((row) => row.name)).toEqual(['Match', 'Beat by 5%'])
-    expect(seedDatabase(database.db, FIXED_NOW + 2)).toEqual({ inserted: 0, updated: 0, unchanged: 23 })
+    expect(seedDatabase(database.db, FIXED_NOW + 2)).toEqual({ inserted: 0, updated: 0, unchanged: 14 })
   })
 })

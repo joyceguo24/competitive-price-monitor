@@ -12,8 +12,33 @@ describe('loadEnv', () => {
       anthropicApiKey: undefined,
       serpApiKey: undefined,
       serpApiMonthlyCallBudget: 250,
+      acquireReplayDelayMs: 0,
+      lowesImportSource: 'folder',
+      selfRetailer: 'fleetfarm',
       simulationSeed: 20261124,
     })
+  })
+
+  it('reads whose prices are ours, and refuses a retailer it does not know', () => {
+    expect(loadEnv({ SELF_RETAILER: 'lowes' }).selfRetailer).toBe('lowes')
+    expect(loadEnv({ SELF_RETAILER: ' ' }).selfRetailer).toBe('fleetfarm')
+    expect(() => loadEnv({ SELF_RETAILER: 'walmart' })).toThrow(EnvError)
+  })
+
+  it('reads a Home Depot store to pin only with its zip code, and only as digits', () => {
+    expect(loadEnv({ HOMEDEPOT_STORE_ID: '6891', HOMEDEPOT_STORE_ZIP: '10451' }).homeDepotStore).toEqual({ id: '6891', zip: '10451' })
+    expect(loadEnv({ HOMEDEPOT_STORE_ID: '', HOMEDEPOT_STORE_ZIP: '' }).homeDepotStore).toBeUndefined()
+    for (const values of [{ HOMEDEPOT_STORE_ID: '6891' }, { HOMEDEPOT_STORE_ZIP: '10451' }, { HOMEDEPOT_STORE_ID: 'x1', HOMEDEPOT_STORE_ZIP: '10451' }, { HOMEDEPOT_STORE_ID: '6891', HOMEDEPOT_STORE_ZIP: '1045' }]) {
+      expect(() => loadEnv(values), JSON.stringify(values)).toThrow(EnvError)
+    }
+  })
+
+  it('reads how long a saved response takes to arrive, and refuses a wait that is not sensible', () => {
+    expect(loadEnv({ ACQUIRE_REPLAY_DELAY_MS: '1500' }).acquireReplayDelayMs).toBe(1_500)
+    expect(loadEnv({ ACQUIRE_REPLAY_DELAY_MS: '' }).acquireReplayDelayMs).toBe(0)
+    for (const value of ['-1', '1.5', 'soon', '60001']) {
+      expect(() => loadEnv({ ACQUIRE_REPLAY_DELAY_MS: value }), value).toThrow(EnvError)
+    }
   })
 
   it('reads and coerces every variable', () => {
@@ -65,5 +90,23 @@ describe('loadEnv', () => {
 
   it('rejects an LLM model outside the allowed list', () => {
     expect(() => loadEnv({ LLM_MODEL: 'some-other-model' })).toThrow(EnvError)
+  })
+
+  it('reads the Lowe\'s store number as text and where price sheets come from', () => {
+    expect(loadEnv({})).toMatchObject({ lowesStoreNumber: undefined, lowesImportSource: 'folder' })
+    expect(loadEnv({ LOWES_STORE_NUMBER: ' 0432 ', LOWES_IMPORT_SOURCE: 'simulated' })).toMatchObject({
+      lowesStoreNumber: '0432',
+      lowesImportSource: 'simulated',
+    })
+    expect(loadEnv({ LOWES_STORE_NUMBER: '  ', LOWES_IMPORT_SOURCE: ' ' })).toMatchObject({ lowesStoreNumber: undefined, lowesImportSource: 'folder' })
+  })
+
+  it.each([
+    ['LOWES_STORE_NUMBER', 'SIM-0000'],
+    ['LOWES_STORE_NUMBER', '12 34'],
+    ['LOWES_STORE_NUMBER', '1234567'],
+    ['LOWES_IMPORT_SOURCE', 'anywhere'],
+  ])('rejects %s=%s', (name, value) => {
+    expect(() => loadEnv({ [name]: value })).toThrow(new EnvError([name]))
   })
 })
