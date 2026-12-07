@@ -16,7 +16,7 @@ const publicSans = Public_Sans({
 })
 
 export const metadata: Metadata = {
-  title: { default: 'Pricing Intelligence', template: '%s · Pricing Intelligence' },
+  title: { default: 'Competitive Price Monitor', template: '%s · Competitive Price Monitor' },
   description: 'Competitive price monitoring: our battery prices against The Home Depot',
 }
 

@@ -116,7 +116,7 @@ export function Brand({ onNavigate, tone = 'navy' }: Readonly<{ onNavigate?: () 
       )}
     >
       <span aria-hidden="true" className={cn('size-2.5', tone === 'navy' ? 'bg-warm' : 'bg-navy')} />
-      Pricing Intelligence
+      Competitive Price Monitor
     </Link>
   )
 }
